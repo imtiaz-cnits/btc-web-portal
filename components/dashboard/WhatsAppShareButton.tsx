@@ -18,22 +18,93 @@ interface NoticeItem {
 
 const toBengaliDigits = (numStr: string | number) => {
   const bengaliDigits = ["০", "১", "২", "৩", "৪", "৫", "৬", "৭", "৮", "৯"];
-  return numStr.toString().replace(/\d/g, (d) => bengaliDigits[parseInt(d)]);
+  return numStr.toString().replace(/\d/g, (d) => bengaliDigits[parseInt(d, 10)]);
 };
 
-const formatBengaliDate = (dateVal: any) => {
+const toAsciiDigits = (str: string) =>
+  str.replace(/[০-৯]/g, (d) => String("০১২৩৪৫৬৭৮৯".indexOf(d)));
+
+/**
+ * Always formats date as dd-mm-yyyy (day-month-year) in Bengali digits
+ * using Asia/Dhaka timezone and explicit DD-MM-YYYY / YYYY-MM-DD parsing
+ * so day and month NEVER swap (e.g. 08-12-2026 -> ০৮-১২-২০২৬ইং).
+ */
+const formatBengaliDate = (dateVal: any): string => {
   if (!dateVal) return "";
-  if (typeof dateVal === "string" && /[০-৯]/.test(dateVal)) return dateVal;
-  try {
-    const date = new Date(dateVal);
-    if (isNaN(date.getTime())) return toBengaliDigits(dateVal.toString());
-    const day = String(date.getDate()).padStart(2, "0");
-    const month = String(date.getMonth() + 1).padStart(2, "0");
-    const year = String(date.getFullYear());
-    return `${toBengaliDigits(day)}/${toBengaliDigits(month)}/${toBengaliDigits(year)}ইং`;
-  } catch (e) {
-    return toBengaliDigits(dateVal.toString());
+
+  if (dateVal instanceof Date) {
+    if (isNaN(dateVal.getTime())) return "";
+    const formatted = new Intl.DateTimeFormat("en-GB", {
+      timeZone: "Asia/Dhaka",
+      day: "2-digit",
+      month: "2-digit",
+      year: "numeric",
+    })
+      .format(dateVal)
+      .replace(/\//g, "-");
+    return `${toBengaliDigits(formatted)}ইং`;
   }
+
+  const rawStr = String(dateVal).trim();
+  if (!rawStr) return "";
+
+  const asciiStr = toAsciiDigits(rawStr).replace(/ইং$/u, "").trim();
+
+  // 1. ISO date string like 2026-12-08T17:59:59.999Z -> Asia/Dhaka timezone
+  if (/^\d{4}-\d{2}-\d{2}T/.test(asciiStr)) {
+    const parsedIso = new Date(asciiStr);
+    if (!isNaN(parsedIso.getTime())) {
+      const formatted = new Intl.DateTimeFormat("en-GB", {
+        timeZone: "Asia/Dhaka",
+        day: "2-digit",
+        month: "2-digit",
+        year: "numeric",
+      })
+        .format(parsedIso)
+        .replace(/\//g, "-");
+      return `${toBengaliDigits(formatted)}ইং`;
+    }
+  }
+
+  const datePart = asciiStr.split(/\s+/)[0];
+
+  // 2. Explicit DD-MM-YYYY or DD/MM/YYYY — NEVER pass to new Date()!
+  const dmyMatch = datePart.match(/^(\d{1,2})[-\/](\d{1,2})[-\/](\d{4})$/);
+  if (dmyMatch) {
+    const day = dmyMatch[1].padStart(2, "0");
+    const month = dmyMatch[2].padStart(2, "0");
+    const year = dmyMatch[3];
+    return `${toBengaliDigits(day)}-${toBengaliDigits(month)}-${toBengaliDigits(year)}ইং`;
+  }
+
+  // 3. Explicit YYYY-MM-DD or YYYY/MM/DD
+  const ymdMatch = datePart.match(/^(\d{4})[-\/](\d{1,2})[-\/](\d{1,2})$/);
+  if (ymdMatch) {
+    const year = ymdMatch[1];
+    const month = ymdMatch[2].padStart(2, "0");
+    const day = ymdMatch[3].padStart(2, "0");
+    return `${toBengaliDigits(day)}-${toBengaliDigits(month)}-${toBengaliDigits(year)}ইং`;
+  }
+
+  // 4. Fallback standard JS Date in Asia/Dhaka timezone
+  try {
+    const parsed = new Date(asciiStr);
+    if (!isNaN(parsed.getTime())) {
+      const formatted = new Intl.DateTimeFormat("en-GB", {
+        timeZone: "Asia/Dhaka",
+        day: "2-digit",
+        month: "2-digit",
+        year: "numeric",
+      })
+        .format(parsed)
+        .replace(/\//g, "-");
+      return `${toBengaliDigits(formatted)}ইং`;
+    }
+  } catch {
+    // ignore
+  }
+
+  return `${toBengaliDigits(rawStr.replace(/\//g, "-"))}ইং`;
 };
 
 const parseTableMeta = (notice: NoticeItem) => {
@@ -77,7 +148,7 @@ const buildWhatsAppMessage = (notice: NoticeItem) => {
     lines.push(notice.title);
   }
 
-  // Line 3: শেষ তারিখ
+  // Line 3: শেষ তারিখ (dd-mm-yyyy)
   if (lastDate) {
     lines.push(`শেষ তারিখ: ${formatBengaliDate(lastDate)}`);
   }

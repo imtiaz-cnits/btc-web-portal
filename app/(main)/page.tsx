@@ -5,6 +5,7 @@ import AboutSection from "@/components/AboutSection";
 import ProjectsSection from "@/components/ProjectsSection";
 import ClientSlider from "@/components/ClientSlider";
 import HomeNoticesSection from "@/components/HomeNoticesSection";
+import PageBackgroundWatermark from "@/components/PageBackgroundWatermark";
 import prisma from "@/lib/prisma";
 import { formatDateDhaka, isNoticeExpired, sortNoticesByDates } from "@/lib/date";
 import { resolveNoticeFileUrl } from "@/lib/fileUrl";
@@ -72,21 +73,26 @@ export default async function HomePage() {
       year: notice.year || "",
       fileUrl: resolveNoticeFileUrl(notice.filePath),
       category: categoryMap[finalCategory] || "LTM",
+      tableData: notice.tableData || null,
     };
   });
 
   return (
-    <div className="home-page">
-      <Hero />
-      
-      {/* Tender Browse Section right below Hero */}
-      <HomeNoticesSection notices={homepageNotices} />
-      
-      <Services />
-      <StatsSection />
-      <AboutSection />
-      <ProjectsSection />
-      <ClientSlider />
+    <div className="home-page relative min-h-screen overflow-x-clip">
+      <PageBackgroundWatermark variant="modern" />
+
+      <div className="relative z-10">
+        <Hero />
+
+        {/* Tender Browse Section right below Hero */}
+        <HomeNoticesSection notices={homepageNotices} />
+
+        <Services />
+        <StatsSection />
+        <AboutSection />
+        <ProjectsSection />
+        <ClientSlider />
+      </div>
     </div>
   );
 }

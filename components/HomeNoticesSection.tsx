@@ -13,6 +13,7 @@ interface Notice {
   year?: string;
   fileUrl: string;
   category: string;
+  tableData?: string | null;
 }
 
 interface HomeNoticesSectionProps {
@@ -37,18 +38,18 @@ export default function HomeNoticesSection({ notices }: HomeNoticesSectionProps)
   const latestNotices = filtered.slice(0, 10);
 
   return (
-    <section className="bg-shade-1/20">
+    <section className="bg-transparent relative z-10 pb-8">
       <div className="custom-container">
 
         {/* Categories Tab selector */}
-        <div className="flex justify-center mb-8 select-none">
-          <div className="inline-flex flex-wrap justify-center gap-3 bg-white p-3 rounded-2xl border border-ac-2 shadow-sm">
+        <div className="flex justify-center mb-5 select-none">
+          <div className="inline-flex flex-wrap justify-center gap-1.5 bg-white/90 backdrop-blur-sm p-1.5 rounded-xl border border-emerald-200/70 shadow-sm">
             {tabs.map((tab) => (
               <button
                 key={tab.value}
                 onClick={() => setActiveTab(tab.value)}
-                className={`px-3 py-2 h-8 sm:px-8 rounded-xl font-bold text-xs sm:text-sm transition-all duration-300 uppercase tracking-wide cursor-pointer ${activeTab.toLowerCase() === tab.value.toLowerCase()
-                  ? "bg-primary text-white shadow-lg scale-105"
+                className={`px-3 py-1 h-7 sm:px-5 rounded-lg font-bold text-xs sm:text-[13px] transition-all duration-300 uppercase tracking-wide cursor-pointer ${activeTab.toLowerCase() === tab.value.toLowerCase()
+                  ? "bg-primary text-white shadow-md"
                   : "bg-transparent text-text-2 hover:bg-shade-1"
                   }`}
               >

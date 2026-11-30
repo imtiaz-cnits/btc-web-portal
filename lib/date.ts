@@ -62,6 +62,38 @@ export function formatDateDhaka(dateInput: Date | string | null | undefined): st
   }).format(date).replace(/\//g, "-");
 }
 
+/**
+ * Computes dynamic Bangladesh Fiscal Year (অর্থবছর), starting from July (Jun/Jul boundary):
+ * e.g. July 2026 – June 2027 -> "2026-2027"; July 2027 – June 2028 -> "2027-2028".
+ */
+export function getDynamicFiscalYear(dateInput?: Date | string | null): string {
+  const parsed = dateInput ? parseDateSafe(dateInput) : null;
+  const targetDate = parsed && !isNaN(parsed.getTime()) ? parsed : new Date();
+
+  let year: number;
+  let month: number;
+  try {
+    const dhakaStr = new Intl.DateTimeFormat("en-CA", {
+      timeZone: "Asia/Dhaka",
+      year: "numeric",
+      month: "2-digit",
+      day: "2-digit",
+    }).format(targetDate);
+    const [y, m] = dhakaStr.split("-").map(Number);
+    year = y;
+    month = m; // 1..12
+  } catch {
+    year = targetDate.getFullYear();
+    month = targetDate.getMonth() + 1;
+  }
+
+  // Bangladesh Fiscal Year runs July 1 to June 30
+  if (month >= 7) {
+    return `${year}-${year + 1}`;
+  }
+  return `${year - 1}-${year}`;
+}
+
 export function isDateBeforeDhaka(dateA: Date | string, dateB: Date | string): boolean {
   const dA = parseDateSafe(dateA);
   const dB = parseDateSafe(dateB);

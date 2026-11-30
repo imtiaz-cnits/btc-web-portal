@@ -7,6 +7,7 @@ import { sanitizeBijoyDeep, autoConvertBijoy } from "@/lib/bijoyToUnicode";
 import { parseNoticeTableData, tableSpecToRowsArray } from "@/lib/tableEngine/normalizer";
 import { sortRowsByTenderIdAsc } from "@/lib/tableEngine/sortRows";
 import { resolveNoticeFileUrl, buildNoticeDownloadFilename } from "@/lib/fileUrl";
+import { getDynamicFiscalYear } from "@/lib/date";
 
 interface Notice {
   id: string;
@@ -469,6 +470,7 @@ function TablePdfPreview({ tableData, category }: { tableData: string; title: st
               : 0;
 
           const totalCols = headers.length + (!hasSl ? 1 : 0);
+          const fiscalYear = getDynamicFiscalYear(table.noticeDateBlock || null);
 
           return (
             <div
@@ -501,7 +503,7 @@ function TablePdfPreview({ tableData, category }: { tableData: string; title: st
                         </th>
                       </tr>
                     )}
-                    {table.subTitle && (
+                    {(table.subTitle || fiscalYear) && (
                       <tr key="subtitle-row">
                         <th
                           colSpan={totalCols}
@@ -511,7 +513,7 @@ function TablePdfPreview({ tableData, category }: { tableData: string; title: st
                             color: "#000000",
                           }}
                         >
-                          {table.subTitle}
+                          {table.subTitle ? `${table.subTitle} ${fiscalYear}` : fiscalYear}
                         </th>
                       </tr>
                     )}
@@ -859,38 +861,32 @@ function TablePdfPreview({ tableData, category }: { tableData: string; title: st
 
               {(table.payOrderTo || true) && (
                 <div className="details-footer-block w-full bg-white grid grid-cols-2 text-black">
-                  <div className="details-footer-col p-2 flex flex-col justify-start">
-                    <div className="mb-1">
-                      <span
-                        className="details-footer-badge inline-flex items-center gap-1.5 px-2 py-0.5 rounded text-[11px] font-extrabold uppercase tracking-wider"
-                        style={{
-                          backgroundColor: table.headerBgColor || defaultHeaderBg,
-                          color: "#000000",
-                        }}
-                      >
-                        <Landmark size={13} className="flex-shrink-0" />
-                        BD Pay Order To :
-                      </span>
+                  <div className="details-footer-col flex items-stretch p-0">
+                    <div
+                      className="details-footer-label flex items-center px-2.5 py-2 text-[11px] font-extrabold uppercase tracking-wide flex-shrink-0"
+                      style={{
+                        backgroundColor: table.headerBgColor || defaultHeaderBg,
+                        color: "#000000",
+                      }}
+                    >
+                      BD/PAY ORDER TO :
                     </div>
-                    <div className="details-footer-text text-[13px] font-bold text-black leading-snug whitespace-pre-line pl-0.5">
+                    <div className="details-footer-text flex-1 flex flex-col justify-center px-2.5 py-1.5 text-[13px] font-bold text-black leading-snug whitespace-pre-line">
                       {table.payOrderTo || "N/A"}
                     </div>
                   </div>
 
-                  <div className="details-footer-col p-2 flex flex-col justify-start">
-                    <div className="mb-1">
-                      <span
-                        className="details-footer-badge inline-flex items-center gap-1.5 px-2 py-0.5 rounded text-[11px] font-extrabold uppercase tracking-wider"
-                        style={{
-                          backgroundColor: table.headerBgColor || defaultHeaderBg,
-                          color: "#000000",
-                        }}
-                      >
-                        <Info size={13} className="flex-shrink-0" />
-                        Contact Info / e-Tender Solutions :
-                      </span>
+                  <div className="details-footer-col flex items-stretch p-0">
+                    <div
+                      className="details-footer-label flex items-center px-2.5 py-2 text-[11px] font-extrabold uppercase tracking-wide flex-shrink-0"
+                      style={{
+                        backgroundColor: table.headerBgColor || defaultHeaderBg,
+                        color: "#000000",
+                      }}
+                    >
+                      CONTACT INFORMATION :
                     </div>
-                    <div className="details-footer-text text-[13px] font-bold text-black leading-snug pl-0.5">
+                    <div className="details-footer-text flex-1 flex flex-col justify-center px-2.5 py-1.5 text-[13px] font-bold text-black leading-snug">
                       <div>Engr. Md. Shah Alom B.Sc. Engr.(Civil)</div>
                       <div className="contact-info-line flex items-center gap-1">
                         <Phone size={11} strokeWidth={2.5} className="contact-info-icon flex-shrink-0 text-black" />
@@ -910,22 +906,19 @@ function TablePdfPreview({ tableData, category }: { tableData: string; title: st
               )}
 
               {table.bottomWarning && (
-                <div className="warning-footer-block w-full bg-white p-2 flex items-center gap-2.5 text-black">
-                  <div className="flex-shrink-0">
-                    <span
-                      className="warning-footer-badge inline-flex items-center gap-1.5 px-2 py-0.5 rounded text-[11px] font-extrabold uppercase tracking-wider text-white"
-                      style={{
-                        backgroundColor: "#dc2626",
-                        color: "#ffffff",
-                      }}
-                    >
-                      <AlertCircle size={13} className="flex-shrink-0 text-white" />
-                      INFORMATION :
-                    </span>
+                <div className="warning-footer-block w-full bg-white flex items-stretch p-0 text-black">
+                  <div
+                    className="warning-footer-label flex items-center px-2.5 py-2 text-[12px] font-extrabold uppercase tracking-wide flex-shrink-0"
+                    style={{
+                      backgroundColor: "#dc2626",
+                      color: "#ffffff",
+                    }}
+                  >
+                    INFORMATION :
                   </div>
                   <div
-                    className="warning-footer-text text-[13px] font-bold text-red-600 leading-snug pl-0.5 font-bangla"
-                    style={{ color: "#dc2626", fontFamily: "'Tiro Bangla', serif" }}
+                    className="warning-footer-text flex-1 flex items-center px-3 py-1.5 text-[16px] font-bold text-red-600 leading-snug font-bangla"
+                    style={{ color: "#dc2626", fontFamily: "'Tiro Bangla', serif", fontSize: "16px" }}
                   >
                     {table.bottomWarning}
                   </div>
@@ -1236,11 +1229,32 @@ function TableDownloadButton({
           font-weight: 700 !important;
           color: #000000 !important;
         }
+        .pdf-page-box .subtitle-row-inner {
+          display: flex !important;
+          align-items: center !important;
+          justify-content: space-between !important;
+          width: 100% !important;
+          gap: 8px !important;
+          padding: 0 4px !important;
+        }
+        .pdf-page-box .subtitle-spacer {
+          width: 130px !important;
+          display: inline-block !important;
+          flex-shrink: 0 !important;
+        }
+        .pdf-page-box .subtitle-fy-label {
+          font-size: 13px !important;
+          font-weight: 700 !important;
+          color: #000000 !important;
+          white-space: nowrap !important;
+          text-align: right !important;
+          flex-shrink: 0 !important;
+        }
         .pdf-page-box .details-footer-block {
           width: 100% !important;
           min-width: 100% !important;
           margin: 0 !important;
-          margin-top: 0 !important;
+          padding: 0 !important;
           border-top: none !important;
           border-left: 1px solid #000000 !important;
           border-right: 1px solid #000000 !important;
@@ -1254,37 +1268,46 @@ function TableDownloadButton({
           background: #ffffff !important;
         }
         .pdf-page-box .details-footer-col {
-          padding: 3px 6px !important;
+          padding: 0 !important;
+          margin: 0 !important;
+          display: flex !important;
+          align-items: stretch !important;
           box-sizing: border-box !important;
           border: none !important;
         }
         .pdf-page-box .details-footer-col:first-child {
           border-right: 1px solid #000000 !important;
         }
-        .pdf-page-box .details-footer-badge,
-        .pdf-page-box .details-footer-badge *,
-        .pdf-page-box .details-footer-badge svg {
-          color: #000000 !important;
-          stroke: #000000 !important;
-        }
-        .pdf-page-box .details-footer-badge {
-          display: inline-flex !important;
+        .pdf-page-box .details-footer-label {
+          width: 168px !important;
+          min-width: 168px !important;
+          flex-shrink: 0 !important;
+          display: flex !important;
           align-items: center !important;
-          gap: 4px !important;
-          font-size: 10.5px !important;
+          padding: 4px 8px !important;
+          border-right: 1px solid #000000 !important;
+          font-size: 11px !important;
           font-weight: 800 !important;
           text-transform: uppercase !important;
-          padding: 1.5px 5px !important;
-          border-radius: 4px !important;
-          margin-bottom: 2px !important;
+          white-space: nowrap !important;
+          line-height: 1.25 !important;
           color: #000000 !important;
           filter: brightness(1.3) !important;
+          box-sizing: border-box !important;
         }
         .pdf-page-box .details-footer-text, .pdf-page-box .details-footer-text * {
           font-size: 12px !important;
           font-weight: 700 !important;
           line-height: 1.3 !important;
           color: #000000 !important;
+        }
+        .pdf-page-box .details-footer-text {
+          flex: 1 !important;
+          display: flex !important;
+          flex-direction: column !important;
+          justify-content: center !important;
+          padding: 4px 8px !important;
+          box-sizing: border-box !important;
         }
         .pdf-page-box .contact-info-line {
           display: flex !important;
@@ -1307,7 +1330,7 @@ function TableDownloadButton({
           width: 100% !important;
           min-width: 100% !important;
           margin: 0 !important;
-          margin-top: 0 !important;
+          padding: 0 !important;
           border-top: none !important;
           border-left: 1px solid #000000 !important;
           border-right: 1px solid #000000 !important;
@@ -1316,31 +1339,39 @@ function TableDownloadButton({
           box-shadow: none !important;
           box-sizing: border-box !important;
           display: flex !important;
-          align-items: center !important;
-          gap: 6px !important;
-          padding: 3px 6px !important;
+          align-items: stretch !important;
           background-color: #ffffff !important;
           background: #ffffff !important;
         }
-        .pdf-page-box .warning-footer-badge {
-          display: inline-flex !important;
+        .pdf-page-box .warning-footer-label {
+          width: 168px !important;
+          min-width: 168px !important;
+          flex-shrink: 0 !important;
+          display: flex !important;
           align-items: center !important;
-          gap: 4px !important;
-          font-size: 10.5px !important;
+          padding: 4px 8px !important;
+          background-color: #dc2626 !important;
+          border-right: 1px solid #000000 !important;
+          font-size: 11.5px !important;
           font-weight: 800 !important;
           text-transform: uppercase !important;
-          padding: 1.5px 5px !important;
-          border-radius: 4px !important;
-          background-color: #dc2626 !important;
+          white-space: nowrap !important;
           color: #ffffff !important;
-          flex-shrink: 0 !important;
+          box-sizing: border-box !important;
         }
         .pdf-page-box .warning-footer-text, .pdf-page-box .warning-footer-text * {
-          font-size: 12px !important;
+          font-size: 16px !important;
           font-weight: 700 !important;
-          line-height: 1.3 !important;
+          line-height: 1.35 !important;
           color: #dc2626 !important;
           font-family: 'Tiro Bangla', serif !important;
+        }
+        .pdf-page-box .warning-footer-text {
+          flex: 1 !important;
+          display: flex !important;
+          align-items: center !important;
+          padding: 5px 10px !important;
+          box-sizing: border-box !important;
         }
       `;
       tempWrapper.appendChild(styleEl);
@@ -1565,7 +1596,7 @@ function TableDownloadButton({
         });
         pageEl
           .querySelectorAll(
-            "thead th, thead th *, .date-block-badge, .date-block-badge *, .details-footer-badge, .details-footer-badge *"
+            "thead th, thead th *, .date-block-badge, .date-block-badge *, .details-footer-label, .details-footer-label *"
           )
           .forEach((el: any) => {
             if (el.style) {
@@ -1663,7 +1694,7 @@ const NoticeTable: React.FC<NoticeTableProps> = ({ notices, category }) => {
   };
 
   const desktopDownloadBtn = (notice: Notice) => {
-    const cls = "bg-text-1 !text-secondary px-3.5 py-1.5 rounded-lg font-bold text-xs uppercase hover:bg-primary transition shadow-sm flex items-center gap-2 cursor-pointer";
+    const cls = "bg-text-1 !text-secondary px-2.5 py-1 rounded-lg font-bold text-[11px] uppercase hover:bg-primary transition shadow-sm flex items-center gap-1.5 cursor-pointer";
     if (notice.tableData) {
       return <TableDownloadButton notice={notice} className={cls} />;
     }
@@ -1717,32 +1748,32 @@ const NoticeTable: React.FC<NoticeTableProps> = ({ notices, category }) => {
   };
 
   return (
-    <div className="rounded-2xl border border-ac-2 shadow-sm bg-white overflow-hidden">
+    <div className="rounded-2xl border border-emerald-200/70 shadow-md shadow-emerald-950/5 bg-white/95 backdrop-blur-xs overflow-hidden">
       {/* Desktop View: Standard Table */}
       <div className="hidden md:block overflow-x-auto">
         <table className="w-full text-left border-collapse">
           <thead>
             <tr className="bg-shade-1 border-b border-ac-2">
-              <th className="py-2 px-3 font-bold text-[16px] uppercase text-base w-16">
+              <th className="py-1 px-2.5 font-bold text-[13.5px] uppercase w-14">
                 #
               </th>
-              <th className="py-2 px-3 font-bold text-[16px] uppercase text-base">
+              <th className="py-1 px-2.5 font-bold text-[13.5px] uppercase">
                 Procuring Entity / Title
               </th>
               {showPublishDate && (
-                <th className="py-2 px-3 font-bold text-[16px] uppercase text-base w-40 text-center">
+                <th className="py-1 px-2.5 font-bold text-[13.5px] uppercase w-36 text-center">
                   Publish Date
                 </th>
               )}
-              <th className="py-2 px-3 font-bold text-[16px] uppercase text-base w-40 text-center">
+              <th className="py-1 px-2.5 font-bold text-[13.5px] uppercase w-36 text-center">
                 Last Date
               </th>
               {isLotteryResult && (
-                <th className="py-2 px-3 font-bold text-[16px] uppercase text-base w-40 text-center">
+                <th className="py-1 px-2.5 font-bold text-[13.5px] uppercase w-36 text-center">
                   Lottery Date
                 </th>
               )}
-              <th className="py-2 px-3 font-bold text-[16px] uppercase text-base w-48 text-center">
+              <th className="py-1 px-2.5 font-bold text-[13.5px] uppercase w-44 text-center">
                 Action
               </th>
             </tr>
@@ -1752,18 +1783,20 @@ const NoticeTable: React.FC<NoticeTableProps> = ({ notices, category }) => {
               notices.map((notice, index) => (
                 <tr
                   key={notice.id}
-                  className="border-b border-ac-2 hover:bg-slate-50 transition-colors single_notice"
+                  className={`border-b border-ac-2 hover:bg-emerald-50/50 transition-colors single_notice ${
+                    index % 2 === 0 ? "bg-white" : "bg-slate-50/90"
+                  }`}
                 >
-                  <td className="py-2.5 px-3 text-text-2 font-medium text-base">{index + 1}</td>
-                  <td className="py-2.5 px-3">
-                    <h4 className="text-text-1 font-semibold leading-tight font-bangla text-base lg:text-lg flex items-center flex-wrap gap-1.5">
+                  <td className="py-1 px-2.5 text-text-2 font-medium text-[13.5px]">{index + 1}</td>
+                  <td className="py-1 px-2.5">
+                    <h4 className="text-text-1 font-semibold leading-snug font-bangla text-[14.5px] lg:text-[16px] flex items-center flex-wrap gap-1.5">
                       <span>{notice.title}</span>
                       {(() => {
                         const grpCount = getNoticeGroupCount(notice.tableData, notice.category);
                         if (grpCount > 0) {
                           return (
-                            <span className="text-slate-700 font-bold text-sm lg:text-base font-sans">
-                              ({toBengaliDigits(grpCount)} গ্রুপ)
+                            <span className="inline-flex items-center text-slate-700 bg-slate-100 border border-slate-200/80 px-1.5 py-0 rounded text-[10.5px] leading-[1.45] font-bold font-bangla">
+                              {toBengaliDigits(grpCount)} গ্রুপ
                             </span>
                           );
                         }
@@ -1772,29 +1805,29 @@ const NoticeTable: React.FC<NoticeTableProps> = ({ notices, category }) => {
                     </h4>
                   </td>
                   {showPublishDate && (
-                    <td className="py-2.5 px-3 text-center">
-                      <div className="inline-block bg-shade-1 px-3 py-1 rounded-full border border-primary/20 text-text-2 text-base font-bold">
+                    <td className="py-1 px-2.5 text-center">
+                      <div className="inline-block bg-shade-1 px-2 py-0.5 rounded-full border border-primary/20 text-text-2 text-[12px] lg:text-[13px] font-bold">
                         {notice.publishDate || "N/A"}
                       </div>
                     </td>
                   )}
-                  <td className="py-2.5 px-3 text-center">
-                    <div className="inline-block bg-shade-1 px-3 py-1 rounded-full border border-primary/20 text-text-2 text-base font-bold">
+                  <td className="py-1 px-2.5 text-center">
+                    <div className="inline-block bg-shade-1 px-2 py-0.5 rounded-full border border-primary/20 text-text-2 text-[12px] lg:text-[13px] font-bold">
                       {notice.date}
                     </div>
                   </td>
                   {isLotteryResult && (
-                    <td className="py-2.5 px-3 text-center">
-                      <div className="inline-block bg-shade-1 px-3 py-1 rounded-full border border-primary/20 text-emerald-600 text-base font-bold bg-green-50/50">
+                    <td className="py-1 px-2.5 text-center">
+                      <div className="inline-block bg-shade-1 px-2 py-0.5 rounded-full border border-primary/20 text-emerald-600 text-[12px] lg:text-[13px] font-bold bg-green-50/50">
                         {notice.lotteryDate || "N/A"}
                       </div>
                     </td>
                   )}
-                  <td className="py-2.5 px-3">
-                    <div className="flex items-center justify-center gap-2">
+                  <td className="py-1 px-2.5">
+                    <div className="flex items-center justify-center gap-1.5">
                       <Link
                         href={`/egp-notice/${notice.id}`}
-                        className="bg-primary hover:!text-secondary !text-white px-3 py-1.5 rounded-lg font-bold text-xs uppercase hover:bg-text-1 transition shadow-sm flex items-center gap-2 cursor-pointer"
+                        className="bg-primary hover:!text-secondary !text-white px-2.5 py-1 rounded-lg font-bold text-[11px] uppercase hover:bg-text-1 transition shadow-sm flex items-center gap-1.5 cursor-pointer"
                       >
                         <i className="fa-solid fa-eye"></i> View
                       </Link>
@@ -1823,9 +1856,11 @@ const NoticeTable: React.FC<NoticeTableProps> = ({ notices, category }) => {
           notices.map((notice, index) => (
             <div
               key={notice.id}
-              className="p-5 hover:bg-slate-50 transition-colors"
+              className={`p-4 hover:bg-emerald-50/40 transition-colors ${
+                index % 2 === 0 ? "bg-white" : "bg-slate-50/90"
+              }`}
             >
-              <div className="flex items-center justify-between mb-4">
+              <div className="flex items-center justify-between mb-3">
                 <div className="flex items-center gap-2">
                   <span className="w-7 h-7 rounded-full bg-primary/10 text-primary flex items-center justify-center font-bold text-xs">
                     {index + 1}
@@ -1854,14 +1889,14 @@ const NoticeTable: React.FC<NoticeTableProps> = ({ notices, category }) => {
                 </div>
               </div>
 
-              <h4 className="text-text-1 font-bold leading-snug font-bangla text-base mb-5 flex items-center flex-wrap gap-1.5">
+              <h4 className="text-text-1 font-bold leading-snug font-bangla text-base mb-4 flex items-center flex-wrap gap-2">
                 <span>{notice.title}</span>
                 {(() => {
                   const grpCount = getNoticeGroupCount(notice.tableData, notice.category);
                   if (grpCount > 0) {
                     return (
-                      <span className="text-slate-700 font-bold text-sm font-sans">
-                        ({toBengaliDigits(grpCount)} গ্রুপ)
+                      <span className="inline-flex items-center text-slate-700 bg-slate-100 border border-slate-200/80 px-2 py-0.5 rounded text-xs font-bold font-bangla">
+                        {toBengaliDigits(grpCount)} গ্রুপ
                       </span>
                     );
                   }
@@ -1872,9 +1907,9 @@ const NoticeTable: React.FC<NoticeTableProps> = ({ notices, category }) => {
               <div className="flex items-center gap-3">
                 <Link
                   href={`/egp-notice/${notice.id}`}
-                  className="flex-1 bg-primary hover:bg-text-1 hover:!text-secondary  !text-text-1 py-3 rounded-xl font-bold text-[11px] uppercase flex items-center justify-center gap-2 shadow-sm active:scale-95 transition-all cursor-pointer"
+                  className="flex-1 bg-primary hover:bg-text-1 hover:!text-white !text-white py-2.5 rounded-xl font-bold text-[11px] uppercase flex items-center justify-center gap-2 shadow-sm active:scale-95 transition-all cursor-pointer"
                 >
-                  <i className="fa-solid fa-eye"></i> View Detail
+                  <i className="fa-solid fa-eye text-white"></i> View Detail
                 </Link>
                 {canDownload(notice) && mobileDownloadBtn(notice)}
               </div>

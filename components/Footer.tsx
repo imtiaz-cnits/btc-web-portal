@@ -26,7 +26,7 @@ const Footer: React.FC = () => {
   };
 
   return (
-    <div className="footer_wrap">
+    <div className="footer_wrap relative z-20">
       {/* CTA Start */}
       <section className="cta_section bg-secondary px-[16px] pt-[80px] text-center">
         <div className="cta md:w-[50%] w-[100%] bg-primary mx-auto mb-[-30px] p-5 rounded-[24px] text-lg font-bold shadow-lg inline-block">

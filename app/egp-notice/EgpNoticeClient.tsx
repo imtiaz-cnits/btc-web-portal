@@ -2,6 +2,7 @@
 
 import React, { useState, useEffect } from "react";
 import NoticeTable from "@/components/NoticeTable";
+import PageBackgroundWatermark from "@/components/PageBackgroundWatermark";
 import { gsap } from "gsap";
 import { ScrollTrigger } from "gsap/ScrollTrigger";
 
@@ -83,76 +84,80 @@ export default function EgpNoticeClient({ initialNotices }: EgpNoticeClientProps
   }, []);
 
   return (
-    <div className="egp_notice_page bg-secondary overflow-hidden">
-      {/* Tabs System */}
-      <div className="tab_section mt-10 mb-6">
-        <div className="custom-container text-center">
-          <div className="text-center mb-8">
-            <h3 className="text-primary font-bold uppercase tracking-widest text-sm mb-2">
-              Tender Information
-            </h3>
-            <h2 className="text-3xl lg:text-4xl font-bold text-text-1 uppercase">
-              Browse Notices
-            </h2>
-          </div>
+    <div className="egp_notice_page relative min-h-screen overflow-x-clip">
+      <PageBackgroundWatermark variant="modern" />
 
-          <div className="inline-flex flex-wrap justify-center gap-3 bg-white px-3 py-2 rounded-2xl border border-ac-2 shadow-sm">
-            {tabs.map((tab) => (
+      <div className="relative z-10">
+        {/* Tabs System */}
+        <div className="tab_section pt-6 pb-4">
+          <div className="custom-container text-center">
+            <div className="text-center mb-4">
+              <h3 className="text-primary font-bold uppercase tracking-widest text-xs mb-1">
+                Tender Information
+              </h3>
+              <h2 className="text-[18px] font-bold text-text-1 uppercase">
+                Browse Notices
+              </h2>
+            </div>
+
+            <div className="inline-flex flex-wrap justify-center gap-1.5 bg-white/90 backdrop-blur-sm p-1.5 rounded-xl border border-emerald-200/70 shadow-sm">
+              {tabs.map((tab) => (
+                <button
+                  key={tab.value}
+                  onClick={() => setActiveTab(tab.value)}
+                  className={`px-3 sm:px-5 py-1 h-7 rounded-lg font-bold text-xs sm:text-[13px] transition-all duration-300 uppercase tracking-wide cursor-pointer ${activeTab.toLowerCase() === tab.value.toLowerCase()
+                    ? "bg-primary text-white shadow-md"
+                    : "bg-transparent text-text-2 hover:bg-shade-1"
+                    }`}
+                >
+                  {tab.label}
+                </button>
+              ))}
+            </div>
+          </div>
+        </div>
+
+        {/* Notices Table */}
+        <div className="table_section mb-6">
+          <div className="custom-container">
+            <NoticeTable notices={paginatedNotices} category={activeTab} />
+          </div>
+        </div>
+
+        {/* Pagination Controls */}
+        {totalPages > 1 && (
+          <div className="flex justify-center items-center gap-2 pb-12">
+            <button
+              onClick={() => setCurrentPage((p) => Math.max(1, p - 1))}
+              disabled={currentPage === 1}
+              className="w-9 h-9 rounded-xl bg-white/90 border border-emerald-200/70 flex items-center justify-center font-bold text-slate-600 hover:bg-slate-50 transition-all disabled:opacity-50 disabled:cursor-not-allowed cursor-pointer"
+            >
+              <i className="fa-solid fa-chevron-left"></i>
+            </button>
+
+            {Array.from({ length: totalPages }, (_, i) => i + 1).map((page) => (
               <button
-                key={tab.value}
-                onClick={() => setActiveTab(tab.value)}
-                className={`px-8 py-1 h-8 rounded-xl font-bold text-sm transition-all duration-300 uppercase tracking-wide cursor-pointer ${activeTab.toLowerCase() === tab.value.toLowerCase()
-                  ? "bg-primary text-white shadow-lg scale-105"
-                  : "bg-transparent text-text-2 hover:bg-shade-1"
+                key={page}
+                onClick={() => setCurrentPage(page)}
+                className={`w-9 h-9 rounded-xl font-bold text-sm transition-all cursor-pointer ${currentPage === page
+                  ? "bg-primary text-white shadow-lg"
+                  : "bg-white/90 border border-emerald-200/70 text-slate-600 hover:bg-slate-50"
                   }`}
               >
-                {tab.label}
+                {page}
               </button>
             ))}
-          </div>
-        </div>
-      </div>
 
-      {/* Notices Table */}
-      <div className="table_section mb-6">
-        <div className="custom-container">
-          <NoticeTable notices={paginatedNotices} category={activeTab} />
-        </div>
-      </div>
-
-      {/* Pagination Controls */}
-      {totalPages > 1 && (
-        <div className="flex justify-center items-center gap-2 mb-12">
-          <button
-            onClick={() => setCurrentPage((p) => Math.max(1, p - 1))}
-            disabled={currentPage === 1}
-            className="w-10 h-10 rounded-xl bg-white border border-ac-2 flex items-center justify-center font-bold text-slate-600 hover:bg-slate-50 transition-all disabled:opacity-50 disabled:cursor-not-allowed cursor-pointer"
-          >
-            <i className="fa-solid fa-chevron-left"></i>
-          </button>
-
-          {Array.from({ length: totalPages }, (_, i) => i + 1).map((page) => (
             <button
-              key={page}
-              onClick={() => setCurrentPage(page)}
-              className={`w-10 h-10 rounded-xl font-bold text-sm transition-all cursor-pointer ${currentPage === page
-                ? "bg-primary text-white shadow-lg"
-                : "bg-white border border-ac-2 text-slate-600 hover:bg-slate-50"
-                }`}
+              onClick={() => setCurrentPage((p) => Math.min(totalPages, p + 1))}
+              disabled={currentPage === totalPages}
+              className="w-9 h-9 rounded-xl bg-white/90 border border-emerald-200/70 flex items-center justify-center font-bold text-slate-600 hover:bg-slate-50 transition-all disabled:opacity-50 disabled:cursor-not-allowed cursor-pointer"
             >
-              {page}
+              <i className="fa-solid fa-chevron-right"></i>
             </button>
-          ))}
-
-          <button
-            onClick={() => setCurrentPage((p) => Math.min(totalPages, p + 1))}
-            disabled={currentPage === totalPages}
-            className="w-10 h-10 rounded-xl bg-white border border-ac-2 flex items-center justify-center font-bold text-slate-600 hover:bg-slate-50 transition-all disabled:opacity-50 disabled:cursor-not-allowed cursor-pointer"
-          >
-            <i className="fa-solid fa-chevron-right"></i>
-          </button>
-        </div>
-      )}
+          </div>
+        )}
+      </div>
     </div>
   );
 }

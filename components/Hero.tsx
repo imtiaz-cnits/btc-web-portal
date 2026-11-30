@@ -20,27 +20,15 @@ interface HeroProps {
 
 const Hero: React.FC<HeroProps> = () => {
   return (
-    <div className="hero bg-secondary overflow-hidden pt-[20px] pb-[20px]">
+    <div className="hero bg-transparent overflow-hidden pt-[18px] pb-[14px] relative z-10">
       <div className="custom-container mx-auto px-3">
         <div className="max-w-4xl mx-auto text-center">
-          <div className="flex justify-center items-center gap-[10px] mb-[16px]">
-            <span className="text-[12px] font-primary font-semibold text-text-1 bg-shade-1 px-[16px] py-[4px] rounded-[30px] uppercase tracking-wider">
-              Welcome to
-            </span>
-          </div>
-
-          <h1 className="text-[22px] md:text-[24px] lg:text-[26px] font-bold text-text-1 mb-[3px] uppercase font-primary leading-[1.15] tracking-tight">
-            Building Technology &
-            <span className="text-primary"> Consultant </span>
+          <h1 className="text-[18px] font-bold text-black mb-[3px] font-bangla leading-[1.35] tracking-tight">
+            বিল্ডিং টেকনোলজি অ্যান্ড কনসালটেন্ট
           </h1>
-          <h1 className="text-[22px] md:text-[24px] lg:text-[26px] font-bold text-text-1 mb-[12px] uppercase font-primary leading-[1.15] tracking-tight">
-            S. Alom EGP
-            <span className="text-primary"> Tender & Consultant </span>
-          </h1>
-
-          <p className="text-[13.5px] md:text-[14px] text-text-2 font-secondary max-w-3xl mx-auto leading-[18px] text-center">
-            We specialize in construction, building technology, and e-GP tender consulting, providing expert engineering solutions and bidding assistance for your projects.
-          </p>
+          <h2 className="text-[18px] font-bold text-primary mb-0 font-bangla leading-[1.35] tracking-tight">
+            এস. আলম ই-জিপি টেন্ডার অ্যান্ড কনসালটেন্ট
+          </h2>
         </div>
       </div>
     </div>

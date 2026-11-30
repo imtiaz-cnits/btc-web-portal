@@ -152,7 +152,7 @@ const Navbar: React.FC<NavbarProps> = ({ initialNotices = [] }) => {
   };
 
   return (
-    <div>
+    <div className="relative z-30">
       {/* Top Notice Board */}
       <div className="top_notice_board py-[6px] bg-[#ff253a]">
         <div className="text_marquee flex items-center overflow-hidden">

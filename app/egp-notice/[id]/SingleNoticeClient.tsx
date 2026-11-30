@@ -7,7 +7,9 @@ import { sanitizeBijoyDeep, autoConvertBijoy } from "@/lib/bijoyToUnicode";
 import { parseNoticeTableData, tableSpecToRowsArray } from "@/lib/tableEngine/normalizer";
 import { sortRowsByTenderIdAsc } from "@/lib/tableEngine/sortRows";
 import { resolveNoticeFileUrl, buildNoticeDownloadFilename } from "@/lib/fileUrl";
+import { getDynamicFiscalYear } from "@/lib/date";
 import PdfFullViewer from "@/components/PdfFullViewer";
+import PageBackgroundWatermark from "@/components/PageBackgroundWatermark";
 
 const formatDisplayDate = (dateStr: any) => {
   if (dateStr === null || dateStr === undefined) return "";
@@ -633,11 +635,32 @@ export default function SingleNoticeClient({
           font-weight: 700 !important;
           color: #000000 !important;
         }
+        .pdf-page-box .subtitle-row-inner {
+          display: flex !important;
+          align-items: center !important;
+          justify-content: space-between !important;
+          width: 100% !important;
+          gap: 8px !important;
+          padding: 0 4px !important;
+        }
+        .pdf-page-box .subtitle-spacer {
+          width: 130px !important;
+          display: inline-block !important;
+          flex-shrink: 0 !important;
+        }
+        .pdf-page-box .subtitle-fy-label {
+          font-size: 13px !important;
+          font-weight: 700 !important;
+          color: #000000 !important;
+          white-space: nowrap !important;
+          text-align: right !important;
+          flex-shrink: 0 !important;
+        }
         .pdf-page-box .details-footer-block {
           width: 100% !important;
           min-width: 100% !important;
           margin: 0 !important;
-          margin-top: 0 !important;
+          padding: 0 !important;
           border-top: none !important;
           border-left: 1px solid #000000 !important;
           border-right: 1px solid #000000 !important;
@@ -651,37 +674,46 @@ export default function SingleNoticeClient({
           background: #ffffff !important;
         }
         .pdf-page-box .details-footer-col {
-          padding: 3px 6px !important;
+          padding: 0 !important;
+          margin: 0 !important;
+          display: flex !important;
+          align-items: stretch !important;
           box-sizing: border-box !important;
           border: none !important;
         }
         .pdf-page-box .details-footer-col:first-child {
           border-right: 1px solid #000000 !important;
         }
-        .pdf-page-box .details-footer-badge,
-        .pdf-page-box .details-footer-badge *,
-        .pdf-page-box .details-footer-badge svg {
-          color: #000000 !important;
-          stroke: #000000 !important;
-        }
-        .pdf-page-box .details-footer-badge {
-          display: inline-flex !important;
+        .pdf-page-box .details-footer-label {
+          width: 168px !important;
+          min-width: 168px !important;
+          flex-shrink: 0 !important;
+          display: flex !important;
           align-items: center !important;
-          gap: 4px !important;
-          font-size: 10.5px !important;
+          padding: 4px 8px !important;
+          border-right: 1px solid #000000 !important;
+          font-size: 11px !important;
           font-weight: 800 !important;
           text-transform: uppercase !important;
-          padding: 1.5px 5px !important;
-          border-radius: 4px !important;
-          margin-bottom: 2px !important;
+          white-space: nowrap !important;
+          line-height: 1.25 !important;
           color: #000000 !important;
           filter: brightness(1.3) !important;
+          box-sizing: border-box !important;
         }
         .pdf-page-box .details-footer-text, .pdf-page-box .details-footer-text * {
           font-size: 12px !important;
           font-weight: 700 !important;
           line-height: 1.3 !important;
           color: #000000 !important;
+        }
+        .pdf-page-box .details-footer-text {
+          flex: 1 !important;
+          display: flex !important;
+          flex-direction: column !important;
+          justify-content: center !important;
+          padding: 4px 8px !important;
+          box-sizing: border-box !important;
         }
         .pdf-page-box .contact-info-line {
           display: flex !important;
@@ -704,7 +736,7 @@ export default function SingleNoticeClient({
           width: 100% !important;
           min-width: 100% !important;
           margin: 0 !important;
-          margin-top: 0 !important;
+          padding: 0 !important;
           border-top: none !important;
           border-left: 1px solid #000000 !important;
           border-right: 1px solid #000000 !important;
@@ -713,31 +745,39 @@ export default function SingleNoticeClient({
           box-shadow: none !important;
           box-sizing: border-box !important;
           display: flex !important;
-          align-items: center !important;
-          gap: 6px !important;
-          padding: 3px 6px !important;
+          align-items: stretch !important;
           background-color: #ffffff !important;
           background: #ffffff !important;
         }
-        .pdf-page-box .warning-footer-badge {
-          display: inline-flex !important;
+        .pdf-page-box .warning-footer-label {
+          width: 168px !important;
+          min-width: 168px !important;
+          flex-shrink: 0 !important;
+          display: flex !important;
           align-items: center !important;
-          gap: 4px !important;
-          font-size: 10.5px !important;
+          padding: 4px 8px !important;
+          background-color: #dc2626 !important;
+          border-right: 1px solid #000000 !important;
+          font-size: 11.5px !important;
           font-weight: 800 !important;
           text-transform: uppercase !important;
-          padding: 1.5px 5px !important;
-          border-radius: 4px !important;
-          background-color: #dc2626 !important;
+          white-space: nowrap !important;
           color: #ffffff !important;
-          flex-shrink: 0 !important;
+          box-sizing: border-box !important;
         }
         .pdf-page-box .warning-footer-text, .pdf-page-box .warning-footer-text * {
-          font-size: 12px !important;
+          font-size: 16px !important;
           font-weight: 700 !important;
-          line-height: 1.3 !important;
+          line-height: 1.35 !important;
           color: #dc2626 !important;
           font-family: 'Tiro Bangla', serif !important;
+        }
+        .pdf-page-box .warning-footer-text {
+          flex: 1 !important;
+          display: flex !important;
+          align-items: center !important;
+          padding: 5px 10px !important;
+          box-sizing: border-box !important;
         }
       `;
       tempWrapper.appendChild(styleEl);
@@ -960,7 +1000,7 @@ export default function SingleNoticeClient({
         });
         pageEl
           .querySelectorAll(
-            "thead th, thead th *, .date-block-badge, .date-block-badge *, .details-footer-badge, .details-footer-badge *"
+            "thead th, thead th *, .date-block-badge, .date-block-badge *, .details-footer-label, .details-footer-label *"
           )
           .forEach((el: any) => {
             if (el.style) {
@@ -1124,7 +1164,7 @@ export default function SingleNoticeClient({
       const clonedPrintArea = printAreaRef.current.cloneNode(true) as HTMLElement;
       clonedPrintArea
         .querySelectorAll(
-          "th:not(.print-office-name):not(.print-subtitle):not(.date-block-th), .date-block-badge, .details-footer-badge"
+          "th:not(.print-office-name):not(.print-subtitle):not(.date-block-th), .date-block-badge, .details-footer-label"
         )
         .forEach((el: any) => {
           if (el.style && el.style.backgroundColor) {
@@ -1151,13 +1191,23 @@ export default function SingleNoticeClient({
         const footerBlocks = Array.from(
           block.querySelectorAll(".details-footer-block, .warning-footer-block")
         );
+        if (footerBlocks.length > 0) {
+          const lastDataTr = tbodyEl.querySelector("tr:last-child");
+          if (lastDataTr) {
+            lastDataTr.querySelectorAll("td, th").forEach((cell: any) => {
+              if (cell.style) {
+                cell.style.setProperty("border-bottom", "none", "important");
+              }
+            });
+          }
+        }
         footerBlocks.forEach((footerEl) => {
           const tr = document.createElement("tr");
           tr.className = "print-footer-tr";
           const td = document.createElement("td");
           td.colSpan = maxCols;
           td.className = "print-footer-td";
-          td.style.cssText = "padding: 0 !important; border: 1px solid #000000 !important; background-color: #ffffff !important;";
+          td.style.cssText = "padding: 0 !important; border: none !important; background-color: transparent !important;";
           footerEl.remove();
           td.appendChild(footerEl);
           tr.appendChild(td);
@@ -1319,9 +1369,9 @@ export default function SingleNoticeClient({
                 width: 100% !important;
                 min-width: 100% !important;
                 max-width: 100% !important;
-                border-collapse: collapse !important;
+                border-collapse: separate !important;
                 border-spacing: 0 !important;
-                border: 1px solid #000000 !important;
+                border: none !important;
                 margin-top: 0 !important;
                 margin-bottom: 0 !important;
                 page-break-inside: auto !important;
@@ -1342,7 +1392,10 @@ export default function SingleNoticeClient({
               th, thead th, td, tbody td,
               .print-container th, .print-container td,
               .print-office-name, .print-subtitle, .date-block-th {
-                border: 1px solid #000000 !important;
+                border-top: none !important;
+                border-left: none !important;
+                border-right: 1px solid #000000 !important;
+                border-bottom: 1px solid #000000 !important;
                 border-color: #000000 !important;
                 padding: 2px 3px !important;
                 word-wrap: break-word !important;
@@ -1351,6 +1404,16 @@ export default function SingleNoticeClient({
                 box-sizing: border-box !important;
                 outline: none !important;
                 box-shadow: none !important;
+              }
+              .print-container thead tr:first-child > th,
+              .print-container thead tr:first-child > td,
+              .print-container table > tbody:first-child > tr:first-child > th,
+              .print-container table > tbody:first-child > tr:first-child > td {
+                border-top: 1px solid #000000 !important;
+              }
+              .print-container tr > th:first-child,
+              .print-container tr > td:first-child {
+                border-left: 1px solid #000000 !important;
               }
               .print-office-name, .print-container th.print-office-name {
                 font-size: 16pt !important;
@@ -1473,16 +1536,39 @@ export default function SingleNoticeClient({
               .print-footer-td,
               tbody td.print-footer-td,
               .print-container td.print-footer-td,
-              .print-container tbody td.print-footer-td {
+              .print-container tbody td.print-footer-td,
+              .print-container tr > td.print-footer-td:first-child {
                 padding: 0 !important;
-                border: 1px solid #000000 !important;
-                background-color: #ffffff !important;
+                border: none !important;
+                background-color: transparent !important;
+              }
+              .subtitle-row-inner {
+                display: flex !important;
+                align-items: center !important;
+                justify-content: space-between !important;
+                width: 100% !important;
+                gap: 8px !important;
+                padding: 0 4px !important;
+              }
+              .subtitle-spacer {
+                width: 130px !important;
+                display: inline-block !important;
+                flex-shrink: 0 !important;
+              }
+              .subtitle-fy-label {
+                font-size: 13px !important;
+                font-weight: 700 !important;
+                color: #000000 !important;
+                white-space: nowrap !important;
+                text-align: right !important;
+                flex-shrink: 0 !important;
               }
               .details-footer-block {
                 width: 100% !important;
                 min-width: 100% !important;
                 margin: 0 !important;
-                border: none !important;
+                padding: 0 !important;
+                border: 1px solid #000000 !important;
                 outline: none !important;
                 box-shadow: none !important;
                 box-sizing: border-box !important;
@@ -1493,30 +1579,31 @@ export default function SingleNoticeClient({
                 break-inside: avoid !important;
               }
               .details-footer-col {
-                padding: 3px 6px !important;
+                padding: 0 !important;
+                margin: 0 !important;
+                display: flex !important;
+                align-items: stretch !important;
                 box-sizing: border-box !important;
                 border: none !important;
               }
               .details-footer-col:first-child {
                 border-right: 1px solid #000000 !important;
               }
-              .details-footer-badge,
-              .details-footer-badge *,
-              .details-footer-badge svg {
-                color: #000000 !important;
-                stroke: #000000 !important;
-              }
-              .details-footer-badge {
-                display: inline-flex !important;
+              .details-footer-label {
+                width: 168px !important;
+                min-width: 168px !important;
+                flex-shrink: 0 !important;
+                display: flex !important;
                 align-items: center !important;
-                gap: 4px !important;
-                font-size: 10.5px !important;
+                padding: 4px 8px !important;
+                border-right: 1px solid #000000 !important;
+                font-size: 11px !important;
                 font-weight: 800 !important;
                 text-transform: uppercase !important;
-                padding: 1.5px 5px !important;
-                border-radius: 4px !important;
-                margin-bottom: 2px !important;
+                white-space: nowrap !important;
+                line-height: 1.25 !important;
                 color: #000000 !important;
+                box-sizing: border-box !important;
                 -webkit-print-color-adjust: exact !important;
                 print-color-adjust: exact !important;
               }
@@ -1525,6 +1612,14 @@ export default function SingleNoticeClient({
                 font-weight: 700 !important;
                 line-height: 1.3 !important;
                 color: #000000 !important;
+              }
+              .details-footer-text {
+                flex: 1 !important;
+                display: flex !important;
+                flex-direction: column !important;
+                justify-content: center !important;
+                padding: 4px 8px !important;
+                box-sizing: border-box !important;
               }
               .contact-info-line {
                 display: flex !important;
@@ -1547,41 +1642,53 @@ export default function SingleNoticeClient({
                 width: 100% !important;
                 min-width: 100% !important;
                 margin: 0 !important;
-                border: none !important;
+                padding: 0 !important;
+                border-top: none !important;
+                border-left: 1px solid #000000 !important;
+                border-right: 1px solid #000000 !important;
+                border-bottom: 1px solid #000000 !important;
                 outline: none !important;
                 box-shadow: none !important;
                 box-sizing: border-box !important;
                 display: flex !important;
-                align-items: center !important;
-                gap: 6px !important;
-                padding: 3px 6px !important;
+                align-items: stretch !important;
                 background-color: #ffffff !important;
                 page-break-inside: avoid !important;
                 break-inside: avoid !important;
               }
-              .warning-footer-badge {
-                display: inline-flex !important;
+              .warning-footer-label {
+                width: 168px !important;
+                min-width: 168px !important;
+                flex-shrink: 0 !important;
+                display: flex !important;
                 align-items: center !important;
-                gap: 4px !important;
-                font-size: 10.5px !important;
+                padding: 4px 8px !important;
+                background-color: #dc2626 !important;
+                border-right: 1px solid #000000 !important;
+                font-size: 11.5px !important;
                 font-weight: 800 !important;
                 text-transform: uppercase !important;
-                padding: 1.5px 5px !important;
-                border-radius: 4px !important;
-                background-color: #dc2626 !important;
+                white-space: nowrap !important;
                 color: #ffffff !important;
+                box-sizing: border-box !important;
                 -webkit-print-color-adjust: exact !important;
                 print-color-adjust: exact !important;
-                flex-shrink: 0 !important;
               }
               .warning-footer-text, .warning-footer-text * {
-                font-size: 12px !important;
+                font-size: 16px !important;
                 font-weight: 700 !important;
-                line-height: 1.3 !important;
+                line-height: 1.35 !important;
                 color: #dc2626 !important;
                 font-family: 'Tiro Bangla', serif !important;
                 -webkit-print-color-adjust: exact !important;
                 print-color-adjust: exact !important;
+              }
+              .warning-footer-text {
+                flex: 1 !important;
+                display: flex !important;
+                align-items: center !important;
+                padding: 5px 10px !important;
+                box-sizing: border-box !important;
               }
               img {
                 width: 100% !important;
@@ -1723,7 +1830,8 @@ export default function SingleNoticeClient({
   // 1. FULLSCREEN TABLE VIEW (Hides layout headers and footers for pure document presentation)
   if (parsedTables.length > 0) {
     return (
-      <div className="w-full min-h-screen bg-white select-none relative font-bangla pb-20">
+      <div className="w-full min-h-screen bg-transparent select-text relative font-bangla pb-20">
+        <PageBackgroundWatermark variant="subtle" />
         {/* Dynamic Global Header/Footer Suppressor */}
         <style
           dangerouslySetInnerHTML={{
@@ -1794,7 +1902,7 @@ export default function SingleNoticeClient({
           }
           .pwd-table-block .details-footer-block {
             margin: 0 !important;
-            margin-top: 0 !important;
+            padding: 0 !important;
             border-top: none !important;
             border-left: 1px solid #000000 !important;
             border-right: 1px solid #000000 !important;
@@ -1802,24 +1910,43 @@ export default function SingleNoticeClient({
           }
           .pwd-table-block .details-footer-col {
             border: none !important;
+            padding: 0 !important;
           }
           .pwd-table-block .details-footer-col:first-child {
             border-right: 1px solid #000000 !important;
           }
+          .pwd-table-block .details-footer-label {
+            width: 168px;
+            min-width: 168px;
+            white-space: nowrap;
+            border-right: 1px solid #000000 !important;
+          }
           .pwd-table-block .warning-footer-block {
             margin: 0 !important;
-            margin-top: 0 !important;
+            padding: 0 !important;
             border-top: none !important;
             border-left: 1px solid #000000 !important;
             border-right: 1px solid #000000 !important;
             border-bottom: 1px solid #000000 !important;
+          }
+          .pwd-table-block .warning-footer-label {
+            width: 168px;
+            min-width: 168px;
+            white-space: nowrap;
+            border-right: 1px solid #000000 !important;
+          }
+          @media (max-width: 767px) {
+            .pwd-table-block .details-footer-col:first-child {
+              border-right: none !important;
+              border-bottom: 1px solid #000000 !important;
+            }
           }
         `,
           }}
         />
 
         {/* Fullscreen Top Navigation Bar */}
-        <div className="w-full bg-white border-b border-slate-200 py-3.5 px-3 flex justify-center gap-3 print:hidden">
+        <div className="w-full bg-white/95 backdrop-blur-xs border-b border-slate-200 py-3.5 px-3 flex flex-wrap justify-center gap-3 print:hidden relative z-10">
           <Link
             href="/"
             className="bg-[#e74c3c] hover:bg-[#c0392b] !text-white px-3 py-2.5 rounded-lg font-bold text-xs uppercase flex items-center gap-2 shadow-sm transition-all cursor-pointer"
@@ -1871,7 +1998,7 @@ export default function SingleNoticeClient({
         {/* Fullscreen Table Content Wrapper */}
         <div
           ref={printAreaRef}
-          className="print-wrapper-box w-full max-w-full px-2 sm:px-3 md:px-12 py-8 bg-white space-y-8"
+          className="print-wrapper-box w-full max-w-full px-2 sm:px-3 md:px-12 py-8 bg-transparent space-y-8 relative z-10"
         >
           {parsedTables.map((table, tIdx) => {
             const defaultHeaderBg =
@@ -1968,11 +2095,14 @@ export default function SingleNoticeClient({
                 : 0;
 
             const totalCols = headers.length + (!hasSl ? 1 : 0);
+            const fiscalYear = getDynamicFiscalYear(
+              table.noticeDateBlock || notice.publishDate || null,
+            );
 
             return (
               <div
                 key={table.id || tIdx}
-                className="pwd-table-block space-y-0 p-0 bg-white relative font-bangla text-black print:p-0 print:border-0"
+                className="pwd-table-block space-y-0 p-0 bg-white/95 relative font-bangla text-black print:p-0 print:border-0"
               >
                 {/* Table Specs with Watermark */}
                 <div
@@ -2022,7 +2152,7 @@ export default function SingleNoticeClient({
                           </th>
                         </tr>
                       )}
-                      {table.subTitle && (
+                      {(table.subTitle || fiscalYear) && (
                         <tr>
                           <th
                             colSpan={totalCols}
@@ -2039,7 +2169,7 @@ export default function SingleNoticeClient({
                               printColorAdjust: "exact",
                             }}
                           >
-                            {table.subTitle}
+                            {table.subTitle ? `${table.subTitle} ${fiscalYear}` : fiscalYear}
                           </th>
                         </tr>
                       )}
@@ -2428,43 +2558,41 @@ export default function SingleNoticeClient({
                   </table>
                 </div>
 
-                {/* Modern Compact Attached Details Footer */}
+                {/* Flush Attached Details Footer (matches 3rd image layout across Web, Print & PDF) */}
                 {(table.payOrderTo || true) && (
                   <div className="details-footer-block w-full bg-white grid grid-cols-1 md:grid-cols-2 print:grid-cols-2 text-black">
-                    {/* Left Column: BD Pay Order To */}
-                    <div className="details-footer-col p-2 flex flex-col justify-start">
-                      <div className="mb-1">
-                        <span
-                          className="details-footer-badge inline-flex items-center gap-1.5 px-2 py-0.5 rounded text-[11px] font-extrabold uppercase tracking-wider"
-                          style={{
-                            backgroundColor: table.headerBgColor || defaultHeaderBg,
-                            color: getHeaderTextColorHex(table.headerBgColor || defaultHeaderBg),
-                          }}
-                        >
-                          <Landmark size={13} className="flex-shrink-0" />
-                          BD Pay Order To :
-                        </span>
+                    {/* Left Column: BD/PAY ORDER TO */}
+                    <div className="details-footer-col flex items-stretch p-0">
+                      <div
+                        className="details-footer-label flex items-center px-2.5 py-2 text-[11px] font-extrabold uppercase tracking-wide flex-shrink-0"
+                        style={{
+                          backgroundColor: table.headerBgColor || defaultHeaderBg,
+                          color: getHeaderTextColorHex(table.headerBgColor || defaultHeaderBg),
+                          WebkitPrintColorAdjust: "exact",
+                          printColorAdjust: "exact",
+                        }}
+                      >
+                        BD/PAY ORDER TO :
                       </div>
-                      <div className="details-footer-text text-[13px] font-bold text-black leading-snug whitespace-pre-line pl-0.5">
+                      <div className="details-footer-text flex-1 flex flex-col justify-center px-2.5 py-1.5 text-[13px] font-bold text-black leading-snug whitespace-pre-line">
                         {table.payOrderTo || "N/A"}
                       </div>
                     </div>
 
-                    {/* Right Column: Contact Info */}
-                    <div className="details-footer-col p-2 flex flex-col justify-start">
-                      <div className="mb-1">
-                        <span
-                          className="details-footer-badge inline-flex items-center gap-1.5 px-2 py-0.5 rounded text-[11px] font-extrabold uppercase tracking-wider"
-                          style={{
-                            backgroundColor: table.headerBgColor || defaultHeaderBg,
-                            color: getHeaderTextColorHex(table.headerBgColor || defaultHeaderBg),
-                          }}
-                        >
-                          <Info size={13} className="flex-shrink-0" />
-                          Contact Info / e-Tender Solutions :
-                        </span>
+                    {/* Right Column: CONTACT INFORMATION */}
+                    <div className="details-footer-col flex items-stretch p-0">
+                      <div
+                        className="details-footer-label flex items-center px-2.5 py-2 text-[11px] font-extrabold uppercase tracking-wide flex-shrink-0"
+                        style={{
+                          backgroundColor: table.headerBgColor || defaultHeaderBg,
+                          color: getHeaderTextColorHex(table.headerBgColor || defaultHeaderBg),
+                          WebkitPrintColorAdjust: "exact",
+                          printColorAdjust: "exact",
+                        }}
+                      >
+                        CONTACT INFORMATION :
                       </div>
-                      <div className="details-footer-text text-[13px] font-bold text-black leading-snug pl-0.5">
+                      <div className="details-footer-text flex-1 flex flex-col justify-center px-2.5 py-1.5 text-[13px] font-bold text-black leading-snug">
                         <div>Engr. Md. Shah Alom B.Sc. Engr.(Civil)</div>
                         <div className="contact-info-line flex items-center gap-1">
                           <Phone size={11} strokeWidth={2.5} className="contact-info-icon flex-shrink-0 text-black" />
@@ -2483,24 +2611,23 @@ export default function SingleNoticeClient({
                   </div>
                 )}
 
-                {/* Modern Compact Attached Warning Banner (1-line design directly attached below details box) */}
+                {/* Flush Attached Information Box (16px font across Web, Print & PDF) */}
                 {table.bottomWarning && (
-                  <div className="warning-footer-block w-full bg-white p-2 flex items-center gap-2.5 text-black">
-                    <div className="flex-shrink-0">
-                      <span
-                        className="warning-footer-badge inline-flex items-center gap-1.5 px-2 py-0.5 rounded text-[11px] font-extrabold uppercase tracking-wider text-white"
-                        style={{
-                          backgroundColor: "#dc2626",
-                          color: "#ffffff",
-                        }}
-                      >
-                        <AlertCircle size={13} className="flex-shrink-0 text-white" />
-                        INFORMATION :
-                      </span>
+                  <div className="warning-footer-block w-full bg-white flex items-stretch p-0 text-black">
+                    <div
+                      className="warning-footer-label flex items-center px-2.5 py-2 text-[12px] font-extrabold uppercase tracking-wide flex-shrink-0"
+                      style={{
+                        backgroundColor: "#dc2626",
+                        color: "#ffffff",
+                        WebkitPrintColorAdjust: "exact",
+                        printColorAdjust: "exact",
+                      }}
+                    >
+                      INFORMATION :
                     </div>
                     <div
-                      className="warning-footer-text text-[13px] font-bold text-red-600 leading-snug pl-0.5 font-bangla"
-                      style={{ color: "#dc2626", fontFamily: "'Tiro Bangla', serif" }}
+                      className="warning-footer-text flex-1 flex items-center px-3 py-1.5 text-[16px] font-bold text-red-600 leading-snug font-bangla"
+                      style={{ color: "#dc2626", fontFamily: "'Tiro Bangla', serif", fontSize: "16px" }}
                     >
                       {table.bottomWarning}
                     </div>
@@ -2516,7 +2643,8 @@ export default function SingleNoticeClient({
 
   // 2. STANDARD NOTICE LAYOUT
   return (
-    <div className="single_notice_page bg-secondary py-16 min-h-screen">
+    <div className="single_notice_page bg-transparent py-16 min-h-screen relative select-text">
+      <PageBackgroundWatermark variant="subtle" />
       <style
         dangerouslySetInnerHTML={{
           __html: `
@@ -2556,7 +2684,7 @@ export default function SingleNoticeClient({
         }
         .single_notice_page .pwd-table-block .details-footer-block {
           margin: 0 !important;
-          margin-top: 0 !important;
+          padding: 0 !important;
           border-top: none !important;
           border-left: 1px solid #000000 !important;
           border-right: 1px solid #000000 !important;
@@ -2564,22 +2692,41 @@ export default function SingleNoticeClient({
         }
         .single_notice_page .pwd-table-block .details-footer-col {
           border: none !important;
+          padding: 0 !important;
         }
         .single_notice_page .pwd-table-block .details-footer-col:first-child {
           border-right: 1px solid #000000 !important;
         }
+        .single_notice_page .pwd-table-block .details-footer-label {
+          width: 168px;
+          min-width: 168px;
+          white-space: nowrap;
+          border-right: 1px solid #000000 !important;
+        }
         .single_notice_page .pwd-table-block .warning-footer-block {
           margin: 0 !important;
-          margin-top: 0 !important;
+          padding: 0 !important;
           border-top: none !important;
           border-left: 1px solid #000000 !important;
           border-right: 1px solid #000000 !important;
           border-bottom: 1px solid #000000 !important;
         }
+        .single_notice_page .pwd-table-block .warning-footer-label {
+          width: 168px;
+          min-width: 168px;
+          white-space: nowrap;
+          border-right: 1px solid #000000 !important;
+        }
+        @media (max-width: 767px) {
+          .single_notice_page .pwd-table-block .details-footer-col:first-child {
+            border-right: none !important;
+            border-bottom: 1px solid #000000 !important;
+          }
+        }
       `,
         }}
       />
-      <div className="custom-container">
+      <div className="custom-container relative z-10">
         {/* Header Section */}
         <div className="flex flex-col lg:flex-row justify-between items-start lg:items-center mb-10 gap-6">
           <div className="flex-1">
@@ -2772,10 +2919,14 @@ export default function SingleNoticeClient({
 
                   const totalCols = headers.length + (!hasSl ? 1 : 0);
 
+                  const fiscalYear = getDynamicFiscalYear(
+                    table.noticeDateBlock || notice.publishDate || null,
+                  );
+
                   return (
                     <div
                       key={table.id || tIdx}
-                      className="pwd-table-block space-y-0 p-0 bg-white relative font-bangla text-black print:p-0 print:border-0 select-none"
+                      className="pwd-table-block space-y-0 p-0 bg-white relative font-bangla text-black print:p-0 print:border-0 select-text"
                     >
                       {/* Table Specs with Watermark */}
                       <div
@@ -2825,7 +2976,7 @@ export default function SingleNoticeClient({
                                 </th>
                               </tr>
                             )}
-                            {table.subTitle && (
+                            {(table.subTitle || fiscalYear) && (
                               <tr>
                                 <th
                                   colSpan={totalCols}
@@ -2842,7 +2993,7 @@ export default function SingleNoticeClient({
                                     printColorAdjust: "exact",
                                   }}
                                 >
-                                  {table.subTitle}
+                                  {table.subTitle ? `${table.subTitle} ${fiscalYear}` : fiscalYear}
                                 </th>
                               </tr>
                             )}
@@ -3199,43 +3350,41 @@ export default function SingleNoticeClient({
                         </table>
                       </div>
 
-                      {/* Compact Government Footer Table Blocks */}
+                      {/* Flush Attached Details Footer (matches 3rd image layout across Web, Print & PDF) */}
                       {(table.payOrderTo || true) && (
                         <div className="w-full bg-white grid grid-cols-1 md:grid-cols-2 print:grid-cols-2 text-black details-footer-block">
-                          {/* Left Column: BD Pay Order To */}
-                          <div className="details-footer-col p-2 flex flex-col justify-start">
-                            <div className="mb-1">
-                              <span
-                                className="details-footer-badge inline-flex items-center gap-1.5 px-2 py-0.5 rounded text-[11px] font-extrabold uppercase tracking-wider"
-                                style={{
-                                  backgroundColor: table.headerBgColor || defaultHeaderBg,
-                                  color: getHeaderTextColorHex(table.headerBgColor || defaultHeaderBg),
-                                }}
-                              >
-                                <Landmark size={13} className="flex-shrink-0" />
-                                BD Pay Order To :
-                              </span>
+                          {/* Left Column: BD/PAY ORDER TO */}
+                          <div className="details-footer-col flex items-stretch p-0">
+                            <div
+                              className="details-footer-label flex items-center px-2.5 py-2 text-[11px] font-extrabold uppercase tracking-wide flex-shrink-0"
+                              style={{
+                                backgroundColor: table.headerBgColor || defaultHeaderBg,
+                                color: getHeaderTextColorHex(table.headerBgColor || defaultHeaderBg),
+                                WebkitPrintColorAdjust: "exact",
+                                printColorAdjust: "exact",
+                              }}
+                            >
+                              BD/PAY ORDER TO :
                             </div>
-                            <div className="details-footer-text text-[13px] font-bold text-black leading-snug whitespace-pre-line pl-0.5">
+                            <div className="details-footer-text flex-1 flex flex-col justify-center px-2.5 py-1.5 text-[13px] font-bold text-black leading-snug whitespace-pre-line">
                               {table.payOrderTo || "N/A"}
                             </div>
                           </div>
 
-                          {/* Right Column: Contact Info */}
-                          <div className="details-footer-col p-2 flex flex-col justify-start">
-                            <div className="mb-1">
-                              <span
-                                className="details-footer-badge inline-flex items-center gap-1.5 px-2 py-0.5 rounded text-[11px] font-extrabold uppercase tracking-wider"
-                                style={{
-                                  backgroundColor: table.headerBgColor || defaultHeaderBg,
-                                  color: getHeaderTextColorHex(table.headerBgColor || defaultHeaderBg),
-                                }}
-                              >
-                                <Info size={13} className="flex-shrink-0" />
-                                Contact Info / e-Tender Solutions :
-                              </span>
+                          {/* Right Column: CONTACT INFORMATION */}
+                          <div className="details-footer-col flex items-stretch p-0">
+                            <div
+                              className="details-footer-label flex items-center px-2.5 py-2 text-[11px] font-extrabold uppercase tracking-wide flex-shrink-0"
+                              style={{
+                                backgroundColor: table.headerBgColor || defaultHeaderBg,
+                                color: getHeaderTextColorHex(table.headerBgColor || defaultHeaderBg),
+                                WebkitPrintColorAdjust: "exact",
+                                printColorAdjust: "exact",
+                              }}
+                            >
+                              CONTACT INFORMATION :
                             </div>
-                            <div className="details-footer-text text-[13px] font-bold text-black leading-snug pl-0.5">
+                            <div className="details-footer-text flex-1 flex flex-col justify-center px-2.5 py-1.5 text-[13px] font-bold text-black leading-snug">
                               <div>Engr. Md. Shah Alom B.Sc. Engr.(Civil)</div>
                               <div className="contact-info-line flex items-center gap-1">
                                 <Phone size={11} strokeWidth={2.5} className="contact-info-icon flex-shrink-0 text-black" />
@@ -3254,24 +3403,23 @@ export default function SingleNoticeClient({
                         </div>
                       )}
 
-                      {/* Modern Compact Attached Warning Banner (1-line design directly attached below details box) */}
+                      {/* Flush Attached Information Box (16px font across Web, Print & PDF) */}
                       {table.bottomWarning && (
-                        <div className="warning-footer-block w-full bg-white p-2 flex items-center gap-2.5 text-black">
-                          <div className="flex-shrink-0">
-                            <span
-                              className="warning-footer-badge inline-flex items-center gap-1.5 px-2 py-0.5 rounded text-[11px] font-extrabold uppercase tracking-wider text-white"
-                              style={{
-                                backgroundColor: "#dc2626",
-                                color: "#ffffff",
-                              }}
-                            >
-                              <AlertCircle size={13} className="flex-shrink-0 text-white" />
-                              INFORMATION :
-                            </span>
+                        <div className="warning-footer-block w-full bg-white flex items-stretch p-0 text-black">
+                          <div
+                            className="warning-footer-label flex items-center px-2.5 py-2 text-[12px] font-extrabold uppercase tracking-wide flex-shrink-0"
+                            style={{
+                              backgroundColor: "#dc2626",
+                              color: "#ffffff",
+                              WebkitPrintColorAdjust: "exact",
+                              printColorAdjust: "exact",
+                            }}
+                          >
+                            INFORMATION :
                           </div>
                           <div
-                            className="warning-footer-text text-[13px] font-bold text-red-600 leading-snug pl-0.5 font-bangla"
-                            style={{ color: "#dc2626", fontFamily: "'Tiro Bangla', serif" }}
+                            className="warning-footer-text flex-1 flex items-center px-3 py-1.5 text-[16px] font-bold text-red-600 leading-snug font-bangla"
+                            style={{ color: "#dc2626", fontFamily: "'Tiro Bangla', serif", fontSize: "16px" }}
                           >
                             {table.bottomWarning}
                           </div>

@@ -168,7 +168,13 @@ export async function POST(request: NextRequest) {
         ? process.env.SMTP_SECURE === "true"
         : smtpPort === 465;
 
-    const usePool = recipients.length > 1;
+    const MAX_RECIPIENTS_PER_MESSAGE = 95; // Safe under Gmail SMTP 100-recipient-per-message limit
+    const recipientBatches: string[][] = [];
+    for (let i = 0; i < recipients.length; i += MAX_RECIPIENTS_PER_MESSAGE) {
+      recipientBatches.push(recipients.slice(i, i + MAX_RECIPIENTS_PER_MESSAGE));
+    }
+
+    const usePool = recipientBatches.length > 1;
     const isGmail = smtpHost.toLowerCase() === "smtp.gmail.com";
     const senderDomain = activeSenderEmail.split("@")[1] || "gmail.com";
 
@@ -199,7 +205,8 @@ export async function POST(request: NextRequest) {
       },
     });
 
-    // Send a separate individual email sequentially to EACH selected recipient (To: recipient)
+    // Send as a single email with all selected recipients in "To" (chunked only if > 95 for Gmail limit)
+    // so the sender's Gmail shows one sent message containing all recipients instead of flooding Sent/Inbox.
     const sentEmails: string[] = [];
     const failedEmails: string[] = [];
     let firstErrorReason = "";
@@ -207,40 +214,45 @@ export async function POST(request: NextRequest) {
     try {
       await transporter.verify();
 
-      for (let i = 0; i < recipients.length; i++) {
-        const recipientEmail = recipients[i];
+      for (let i = 0; i < recipientBatches.length; i++) {
+        const batch = recipientBatches[i];
         try {
           const info = await transporter.sendMail({
             from: activeSenderEmail,
-            to: recipientEmail,
+            to: batch.join(", "),
             subject,
             text: message,
             textEncoding: "quoted-printable",
             ...(attachments.length > 0 ? { attachments } : {}),
           });
 
-          const acceptedList = Array.isArray(info?.accepted)
-            ? info.accepted.map((a: any) => String(a).toLowerCase())
-            : [];
+          const acceptedSet = new Set(
+            (Array.isArray(info?.accepted) ? info.accepted : []).map((a: any) =>
+              String(a).trim().replace(/^<|>$/g, "").toLowerCase(),
+            ),
+          );
 
-          if (acceptedList.length > 0) {
-            sentEmails.push(recipientEmail);
-          } else {
-            failedEmails.push(recipientEmail);
-            if (!firstErrorReason) {
-              firstErrorReason = `SMTP rejected recipient: ${recipientEmail}`;
+          for (const recipientEmail of batch) {
+            if (acceptedSet.has(recipientEmail.toLowerCase())) {
+              sentEmails.push(recipientEmail);
+            } else {
+              failedEmails.push(recipientEmail);
+              if (!firstErrorReason) {
+                firstErrorReason = `SMTP rejected recipient: ${recipientEmail}`;
+              }
             }
           }
         } catch (sendErr: any) {
-          failedEmails.push(recipientEmail);
+          for (const recipientEmail of batch) {
+            failedEmails.push(recipientEmail);
+          }
           if (!firstErrorReason) {
             firstErrorReason = sendErr?.message || String(sendErr || "");
           }
         }
 
-        // Gentle pacing between individual emails so Gmail doesn't flag burst blasts as spam
-        if (i < recipients.length - 1) {
-          await sleep(150);
+        if (i < recipientBatches.length - 1) {
+          await sleep(300);
         }
       }
     } catch (verifyErr: any) {
@@ -290,8 +302,8 @@ export async function POST(request: NextRequest) {
       from: activeSenderEmail,
       message:
         failedEmails.length > 0
-          ? `${sentCount}টি ইমেইলে আলাদাভাবে মেসেজ পাঠানো হয়েছে (${failedEmails.length}টি ব্যর্থ)`
-          : `${sentCount}টি ইমেইলে আলাদাভাবে মেসেজ সফলভাবে পাঠানো হয়েছে`,
+          ? `${sentCount}টি ইমেইলে মেসেজ পাঠানো হয়েছে (${failedEmails.length}টি ব্যর্থ)`
+          : `${sentCount}টি ইমেইলে মেসেজ সফলভাবে পাঠানো হয়েছে`,
     });
   } catch (error: any) {
     console.error("Send notice email error:", error);

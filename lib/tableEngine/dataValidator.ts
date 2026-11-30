@@ -83,6 +83,30 @@ export function formatCurrencyBD(val: string): string {
   return formatted;
 }
 
+const getCurrentDhakaTime12h = (): string => {
+  try {
+    const parts = new Intl.DateTimeFormat("en-US", {
+      timeZone: "Asia/Dhaka",
+      hour: "2-digit",
+      minute: "2-digit",
+      hour12: true,
+    }).formatToParts(new Date());
+    const hour = parts.find((p) => p.type === "hour")?.value || "12";
+    const minute = parts.find((p) => p.type === "minute")?.value || "00";
+    const dayPeriod = (
+      parts.find((p) => p.type === "dayPeriod")?.value || "PM"
+    ).toUpperCase();
+    return `${hour}:${minute} ${dayPeriod}`;
+  } catch {
+    const now = new Date();
+    let h = now.getHours();
+    const m = String(now.getMinutes()).padStart(2, "0");
+    const ampm = h >= 12 ? "PM" : "AM";
+    h = h % 12 || 12;
+    return `${String(h).padStart(2, "0")}:${m} ${ampm}`;
+  }
+};
+
 /**
  * Formats date string into DD-MM-YYYY format, preserving time if present.
  * Uses strict UTC for serial numbers to prevent timezone shift.
@@ -100,7 +124,7 @@ export function normalizeDateToDmy(cellStr: string): string {
     const d = String(date.getUTCDate()).padStart(2, "0");
     const m = String(date.getUTCMonth() + 1).padStart(2, "0");
     const y = date.getUTCFullYear();
-    return `${d}-${m}-${y} 05:00 PM`;
+    return `${d}-${m}-${y} ${getCurrentDhakaTime12h()}`;
   }
 
   // ISO string
@@ -246,7 +270,9 @@ export function validateAndMapRows(
         if (cellValue) {
           cellValue = normalizeDateToDmy(cellValue);
         } else if (defaults?.lastDate) {
-          cellValue = `${defaults.lastDate} 05:00 PM`;
+          cellValue = /\d{1,2}:\d{2}/.test(defaults.lastDate)
+            ? defaults.lastDate
+            : `${defaults.lastDate} ${getCurrentDhakaTime12h()}`;
         }
       }
 

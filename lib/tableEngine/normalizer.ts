@@ -754,6 +754,47 @@ export function tableSpecToRowsArray(table: TableSpecV3): {
     return visibleColumns.map((col) => rowObj[col.id] ?? "");
   });
 
+  // Ensure no row is missing its Schedule & Selling Date cell when the table has a date
+  const sellingColIdx = visibleColumns.findIndex((col) => {
+    if (col.fieldKey === "selling_date") return true;
+    const lower = (col.header || "").toLowerCase();
+    return (
+      lower.includes("selling") ||
+      lower.includes("last date") ||
+      lower.includes("schedule")
+    );
+  });
+
+  if (sellingColIdx !== -1 && rows.some((r) => !(r[sellingColIdx] || "").trim())) {
+    const firstNonEmptyRowDate =
+      rows.map((r) => (r[sellingColIdx] || "").trim()).find(Boolean) || "";
+    const blockDate = (table.lastDateBlock || "").trim();
+
+    let fallbackSellingDate = "";
+    if (blockDate) {
+      if (/\d{1,2}:\d{2}/.test(blockDate)) {
+        fallbackSellingDate = blockDate;
+      } else {
+        const timeMatch = firstNonEmptyRowDate.match(
+          /\b\d{1,2}:\d{2}(?::\d{2})?\s*(?:AM|PM|am|pm)?\b/i,
+        );
+        fallbackSellingDate = timeMatch
+          ? `${blockDate} ${timeMatch[0]}`
+          : blockDate;
+      }
+    } else if (firstNonEmptyRowDate) {
+      fallbackSellingDate = firstNonEmptyRowDate;
+    }
+
+    if (fallbackSellingDate) {
+      rows.forEach((r) => {
+        if (!(r[sellingColIdx] || "").trim()) {
+          r[sellingColIdx] = fallbackSellingDate;
+        }
+      });
+    }
+  }
+
   return {
     headers,
     rows,

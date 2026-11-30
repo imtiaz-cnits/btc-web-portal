@@ -455,12 +455,24 @@ function migrateTableRows(
         .toLowerCase()
         .replace(/\s+/g, "")
         .replace(/\./g, "");
+      const isNewSellingCol =
+        normalizedNewHdr.includes("selling") ||
+        normalizedNewHdr.includes("lastdate") ||
+        normalizedNewHdr.includes("schedule");
       const matchedIdx = oldHeaders.findIndex((oldHdr) => {
         if (!oldHdr) return false;
         const normalizedOld = oldHdr
           .toLowerCase()
           .replace(/\s+/g, "")
           .replace(/\./g, "");
+        if (
+          isNewSellingCol &&
+          (normalizedOld.includes("selling") ||
+            normalizedOld.includes("lastdate") ||
+            normalizedOld.includes("schedule"))
+        ) {
+          return true;
+        }
         return (
           normalizedOld === normalizedNewHdr ||
           normalizedOld.includes(normalizedNewHdr) ||
@@ -548,6 +560,30 @@ const getLastDateColIdx = (headers: string[]) => {
       lower.includes("schedule")
     );
   });
+};
+
+const getCurrentDhakaTime12h = (): string => {
+  try {
+    const parts = new Intl.DateTimeFormat("en-US", {
+      timeZone: "Asia/Dhaka",
+      hour: "2-digit",
+      minute: "2-digit",
+      hour12: true,
+    }).formatToParts(new Date());
+    const hour = parts.find((p) => p.type === "hour")?.value || "12";
+    const minute = parts.find((p) => p.type === "minute")?.value || "00";
+    const dayPeriod = (
+      parts.find((p) => p.type === "dayPeriod")?.value || "PM"
+    ).toUpperCase();
+    return `${hour}:${minute} ${dayPeriod}`;
+  } catch {
+    const now = new Date();
+    let h = now.getHours();
+    const m = String(now.getMinutes()).padStart(2, "0");
+    const ampm = h >= 12 ? "PM" : "AM";
+    h = h % 12 || 12;
+    return `${String(h).padStart(2, "0")}:${m} ${ampm}`;
+  }
 };
 
 const getFormattedSubTitle = (sub: string, cat: string): string => {
@@ -1263,6 +1299,8 @@ export default function NoticeForm({ notice }: NoticeFormProps) {
   const [lastDate, setLastDate] = useState(
     notice?.lastDate ? formatPublishDateForState(notice.lastDate) : "",
   );
+  const prevLastDateRef = useRef(lastDate);
+  const [flatpickrReady, setFlatpickrReady] = useState(false);
   const [lotteryDate, setLotteryDate] = useState(
     notice?.lotteryDate ? formatPublishDateForState(notice.lotteryDate) : "",
   );
@@ -1357,7 +1395,35 @@ export default function NoticeForm({ notice }: NoticeFormProps) {
     setLastDate(formUpdate.lastDate || "");
     if (formUpdate.lotteryDate) setLotteryDate(formUpdate.lotteryDate);
     setEnableTables(true);
-    setTablesList(formUpdate.tablesList);
+
+    // Fill any missing selling date cells across imported rows if another row or lastDate has it
+    const normalizedImportedTables = (formUpdate.tablesList || []).map((tbl: any) => {
+      const lastDateColIdx = getLastDateColIdx(tbl.headers || []);
+      if (lastDateColIdx === -1 || !Array.isArray(tbl.rows)) return tbl;
+      const firstRowDate =
+        tbl.rows
+          .map((r: any) => (Array.isArray(r) ? (r[lastDateColIdx] || "").trim() : ""))
+          .find(Boolean) || "";
+      const fallback = (formUpdate.lastDate || "").trim()
+        ? /\d{1,2}:\d{2}/.test(formUpdate.lastDate)
+          ? formUpdate.lastDate
+          : `${formUpdate.lastDate} ${getCurrentDhakaTime12h()}`
+        : firstRowDate;
+      if (!fallback) return tbl;
+      return {
+        ...tbl,
+        rows: tbl.rows.map((r: any) => {
+          if (Array.isArray(r) && r.length > lastDateColIdx && !(r[lastDateColIdx] || "").trim()) {
+            const copy = [...r];
+            copy[lastDateColIdx] = fallback;
+            return copy;
+          }
+          return r;
+        }),
+      };
+    });
+
+    setTablesList(normalizedImportedTables);
     setSuccessMessage(
       `Category Excel workbook (${formUpdate.category}) imported successfully! Notice details, ${formUpdate.tablesList[0]?.rows?.length || 0} tender rows, and footer are now loaded. Review and click Save Notice to persist.`
     );
@@ -1446,6 +1512,27 @@ export default function NoticeForm({ notice }: NoticeFormProps) {
           });
         }
 
+        // Fill any missing Schedule & BD Last Selling Date cells from notice lastDate
+        const lastDateColIdx = getLastDateColIdx(t.headers || []);
+        if (lastDateColIdx !== -1) {
+          const fallbackDate = (lastDate || t.lastDateBlock || "").trim();
+          const firstRowDate =
+            newRows.map((r) => (r[lastDateColIdx] || "").trim()).find(Boolean) ||
+            "";
+          const targetFallback = fallbackDate
+            ? /\d{1,2}:\d{2}/.test(fallbackDate)
+              ? fallbackDate
+              : `${fallbackDate} ${getCurrentDhakaTime12h()}`
+            : firstRowDate;
+          if (targetFallback) {
+            newRows.forEach((r) => {
+              if (r.length > lastDateColIdx && !(r[lastDateColIdx] || "").trim()) {
+                r[lastDateColIdx] = targetFallback;
+              }
+            });
+          }
+        }
+
         return {
           ...t,
           rows: newRows,
@@ -1494,10 +1581,16 @@ export default function NoticeForm({ notice }: NoticeFormProps) {
       const script = document.createElement("script");
       script.id = "flatpickr-js";
       script.src = "https://cdn.jsdelivr.net/npm/flatpickr";
-      script.onload = () => initFlatpickr();
+      script.onload = () => {
+        initFlatpickr();
+        setFlatpickrReady(true);
+      };
       document.head.appendChild(script);
     } else {
       initFlatpickr();
+      if ((window as any).flatpickr) {
+        setFlatpickrReady(true);
+      }
     }
 
     function initFlatpickr() {
@@ -1591,12 +1684,28 @@ export default function NoticeForm({ notice }: NoticeFormProps) {
               const noticeDateBlock = formatCellDateToDmy(
                 table.noticeDateBlock,
               );
-              const lastDateBlock = formatCellDateToDmy(table.lastDateBlock);
+              const lastDateBlock =
+                formatCellDateToDmy(table.lastDateBlock) ||
+                (notice?.lastDate ? formatPublishDateForState(notice.lastDate) : "");
               const lotteryDateBlock = formatCellDateToDmy(
                 table.lotteryDateBlock,
               );
 
               const { headers, rows, columnColors } = tableSpecToRowsArray(table);
+              const lastDateColIdx = getLastDateColIdx(headers);
+              const firstExistingRowDate =
+                lastDateColIdx !== -1
+                  ? rows
+                      .map((r: string[]) => (r[lastDateColIdx] || "").trim())
+                      .find(Boolean) || ""
+                  : "";
+              const fallbackRowSellingDate = lastDateBlock
+                ? /\d{1,2}:\d{2}/.test(lastDateBlock)
+                  ? lastDateBlock
+                  : `${lastDateBlock} ${getCurrentDhakaTime12h()}`
+                : firstExistingRowDate
+                  ? formatCellDateToDmy(firstExistingRowDate)
+                  : "";
 
               const formattedRows = rows.map((row: string[]) => {
                 return row.map((cell: string, cIdx: number) => {
@@ -1606,6 +1715,9 @@ export default function NoticeForm({ notice }: NoticeFormProps) {
                     headerName.includes("time") ||
                     headerName.includes("তারিখ") ||
                     headerName.includes("সময়");
+                  if (cIdx === lastDateColIdx && !(cell || "").trim() && fallbackRowSellingDate) {
+                    return fallbackRowSellingDate;
+                  }
                   if (isDateField && cell) {
                     return formatCellDateToDmy(cell);
                   }
@@ -1641,9 +1753,15 @@ export default function NoticeForm({ notice }: NoticeFormProps) {
       // Set a default empty state or pre-populate with default table on add page if tables are enabled
       if (enableTables) {
         const targetHeaders = HEADERS_MAP[category] || HEADERS_MAP.LTM;
-        const initialRow = targetHeaders.map((hdr) => {
+        const initialLastDateColIdx = getLastDateColIdx(targetHeaders);
+        const initialRow = targetHeaders.map((hdr, idx) => {
           const normHdr = hdr.toUpperCase().replace(/\./g, "");
           if (normHdr === "SLNO") return "1";
+          if (idx === initialLastDateColIdx && lastDate) {
+            return /\d{1,2}:\d{2}/.test(lastDate)
+              ? lastDate
+              : `${lastDate} ${getCurrentDhakaTime12h()}`;
+          }
           if (
             hdr.toLowerCase().includes("method") ||
             hdr.toLowerCase().includes("matho")
@@ -1688,6 +1806,9 @@ export default function NoticeForm({ notice }: NoticeFormProps) {
 
   // Dynamically sync publishDate, lastDate and lotteryDate into all tables
   useEffect(() => {
+    const lastDateChanged = lastDate !== prevLastDateRef.current;
+    prevLastDateRef.current = lastDate;
+
     setTablesList((prev) => {
       let changed = false;
       const next = prev.map((table) => {
@@ -1703,21 +1824,30 @@ export default function NoticeForm({ notice }: NoticeFormProps) {
         const oldLotteryDate = table.lotteryDateBlock || "";
 
         let newRows = table.rows;
-        if (table.type === "pwd_ltm" && Array.isArray(table.rows)) {
+        if (Array.isArray(table.rows) && newLastDate) {
           const lastDateColIdx = getLastDateColIdx(table.headers || []);
           if (lastDateColIdx !== -1) {
             newRows = table.rows.map((row: any) => {
               if (Array.isArray(row) && row.length > lastDateColIdx) {
-                const existingVal = row[lastDateColIdx] || "";
-                const timePart = existingVal.includes(" ")
-                  ? existingVal.split(" ").slice(1).join(" ")
-                  : "05:00 PM";
-                const targetVal = lastDate ? `${lastDate} ${timePart}` : "";
-                if (existingVal !== targetVal) {
-                  tableChanged = true;
-                  const newRow = [...row];
-                  newRow[lastDateColIdx] = targetVal;
-                  return newRow;
+                const existingVal = (row[lastDateColIdx] || "").trim();
+                // Update all rows when top Last Date is actively changed;
+                // otherwise only fill empty cells so manually edited row dates are preserved.
+                if (lastDateChanged || !existingVal) {
+                  const timeMatch = existingVal.match(
+                    /\b\d{1,2}:\d{2}(?::\d{2})?\s*(?:AM|PM|am|pm)?\b/i,
+                  );
+                  const timePart = timeMatch
+                    ? timeMatch[0]
+                    : getCurrentDhakaTime12h();
+                  const targetVal = /\d{1,2}:\d{2}/.test(newLastDate)
+                    ? newLastDate
+                    : `${newLastDate} ${timePart}`;
+                  if (existingVal !== targetVal) {
+                    tableChanged = true;
+                    const newRow = [...row];
+                    newRow[lastDateColIdx] = targetVal;
+                    return newRow;
+                  }
                 }
               }
               return row;
@@ -1830,9 +1960,15 @@ export default function NoticeForm({ notice }: NoticeFormProps) {
       if (prev.length >= 1) return prev;
 
       const targetHeaders = HEADERS_MAP[category] || HEADERS_MAP.LTM;
-      const initialRow = targetHeaders.map((hdr) => {
+      const initialLastDateColIdx = getLastDateColIdx(targetHeaders);
+      const initialRow = targetHeaders.map((hdr, idx) => {
         const normHdr = hdr.toUpperCase().replace(/\./g, "");
         if (normHdr === "SLNO") return "1";
+        if (idx === initialLastDateColIdx && lastDate) {
+          return /\d{1,2}:\d{2}/.test(lastDate)
+            ? lastDate
+            : `${lastDate} ${getCurrentDhakaTime12h()}`;
+        }
         if (
           hdr.toLowerCase().includes("method") ||
           hdr.toLowerCase().includes("matho")
@@ -1912,14 +2048,26 @@ export default function NoticeForm({ notice }: NoticeFormProps) {
         if (idx !== tIdx) return t;
         const newRow = Array(t.headers.length).fill("");
 
-        // Auto-populate last date for PWD template if present
+        // Auto-populate Schedule & BD Last Selling Date for all table types (Create & Edit)
         const lastDateColIdx = getLastDateColIdx(t.headers || []);
-        if (
-          t.type === "pwd_ltm" &&
-          lastDateColIdx !== -1 &&
-          newRow.length > lastDateColIdx
-        ) {
-          newRow[lastDateColIdx] = lastDate ? `${lastDate} 05:00 PM` : "";
+        if (lastDateColIdx !== -1 && newRow.length > lastDateColIdx) {
+          const firstRowDate = (t.rows || [])
+            .map((r: any) => (Array.isArray(r) ? (r[lastDateColIdx] || "").trim() : ""))
+            .find(Boolean) || "";
+          const baseDate = (lastDate || t.lastDateBlock || "").trim();
+          if (baseDate) {
+            const timeMatch = firstRowDate.match(
+              /\b\d{1,2}:\d{2}(?::\d{2})?\s*(?:AM|PM|am|pm)?\b/i,
+            );
+            const timePart = timeMatch
+              ? timeMatch[0]
+              : getCurrentDhakaTime12h();
+            newRow[lastDateColIdx] = /\d{1,2}:\d{2}/.test(baseDate)
+              ? baseDate
+              : `${baseDate} ${timePart}`;
+          } else if (firstRowDate) {
+            newRow[lastDateColIdx] = firstRowDate;
+          }
         }
 
         // Auto-populate Type of Method based on category
@@ -2101,6 +2249,13 @@ export default function NoticeForm({ notice }: NoticeFormProps) {
     );
   };
 
+  const flatpickrBindKey = tablesList
+    .map(
+      (t) =>
+        `${t.id}:${(t.headers || []).join(",")}:${Array.isArray(t.rows) ? t.rows.length : 0}`,
+    )
+    .join("|");
+
   // Re-initialize and bind Flatpickr to table inputs dynamically
   useEffect(() => {
     if ((window as any).flatpickr) {
@@ -2137,7 +2292,7 @@ export default function NoticeForm({ notice }: NoticeFormProps) {
         });
       });
 
-      // 2. PWD rows custom date-time calendar picker binding
+      // 2. Table cells & PWD rows date-time calendar picker binding
       const datetimeFields = document.querySelectorAll(
         ".flatpickr-datetime-field",
       );
@@ -2153,21 +2308,31 @@ export default function NoticeForm({ notice }: NoticeFormProps) {
             const el = instance.element;
             const tIdxAttr = el.getAttribute("data-tidx");
             const rIdxAttr = el.getAttribute("data-ridx");
+            const cIdxAttr = el.getAttribute("data-cidx");
             const fieldAttr = el.getAttribute("data-field");
 
-            if (tIdxAttr !== null && rIdxAttr !== null && fieldAttr !== null) {
-              handlePwdRowChange(
-                parseInt(tIdxAttr),
-                parseInt(rIdxAttr),
-                fieldAttr,
-                dateStr,
-              );
+            if (tIdxAttr !== null && rIdxAttr !== null) {
+              if (cIdxAttr !== null) {
+                handleCellChange(
+                  parseInt(tIdxAttr),
+                  parseInt(rIdxAttr),
+                  parseInt(cIdxAttr),
+                  dateStr,
+                );
+              } else if (fieldAttr !== null) {
+                handlePwdRowChange(
+                  parseInt(tIdxAttr),
+                  parseInt(rIdxAttr),
+                  fieldAttr,
+                  dateStr,
+                );
+              }
             }
           },
         });
       });
     }
-  }, [tablesList]);
+  }, [flatpickrBindKey, enableTables, flatpickrReady]);
 
   // ----------------------------------------------------
   // Form Submission
@@ -2297,11 +2462,37 @@ export default function NoticeForm({ notice }: NoticeFormProps) {
             );
           });
           let updatedRows = table.rows;
-          if (slIdx !== -1 && Array.isArray(table.rows)) {
+          if (Array.isArray(table.rows)) {
+            const lastDateColIdx = getLastDateColIdx(table.headers || []);
+            const firstRowSellingDate =
+              lastDateColIdx !== -1
+                ? table.rows
+                    .map((r: any) =>
+                      Array.isArray(r) ? (r[lastDateColIdx] || "").trim() : "",
+                    )
+                    .find(Boolean) || ""
+                : "";
+            const baseLastDate = (lastDate || table.lastDateBlock || "").trim();
+            const fallbackSellingDate = baseLastDate
+              ? /\d{1,2}:\d{2}/.test(baseLastDate)
+                ? baseLastDate
+                : `${baseLastDate} ${getCurrentDhakaTime12h()}`
+              : firstRowSellingDate;
+
             updatedRows = table.rows.map((row: any, rIdx: number) => {
               if (Array.isArray(row)) {
                 const nextRow = [...row];
-                nextRow[slIdx] = (rIdx + 1).toString();
+                if (slIdx !== -1) {
+                  nextRow[slIdx] = (rIdx + 1).toString();
+                }
+                if (
+                  lastDateColIdx !== -1 &&
+                  nextRow.length > lastDateColIdx &&
+                  !(nextRow[lastDateColIdx] || "").trim() &&
+                  fallbackSellingDate
+                ) {
+                  nextRow[lastDateColIdx] = fallbackSellingDate;
+                }
                 return nextRow;
               }
               return row;
@@ -3295,9 +3486,7 @@ export default function NoticeForm({ notice }: NoticeFormProps) {
                                   const lastDateColIdx = getLastDateColIdx(
                                     table.headers || [],
                                   );
-                                  const isLastDateCol =
-                                    table.type === "pwd_ltm" &&
-                                    cIdx === lastDateColIdx;
+                                  const isLastDateCol = cIdx === lastDateColIdx;
                                   const cellBg =
                                     table.columnColors?.[cIdx] || "#ffffff";
                                   return (
@@ -3382,19 +3571,15 @@ export default function NoticeForm({ notice }: NoticeFormProps) {
                                                 e.target.value,
                                               )
                                             }
-                                            readOnly={isLastDateCol}
-                                            className={`bg-transparent border-0 outline-none w-full focus:bg-white focus:ring-1 focus:ring-green-500 rounded px-1 py-0.5 font-semibold text-slate-800 text-[10px] ${isLastDateCol
-                                              ? "font-bold text-green-700 bg-green-50/10 cursor-not-allowed"
-                                              : isDateField
+                                            className={`bg-transparent border-0 outline-none w-full focus:bg-white focus:ring-1 focus:ring-green-500 rounded px-1 py-0.5 font-semibold text-slate-800 text-[10px] ${
+                                              isLastDateCol || isDateField
                                                 ? "flatpickr-datetime-field cursor-pointer font-bold text-green-700 bg-green-50/10"
                                                 : ""
-                                              }`}
+                                            }`}
                                             placeholder={
-                                              isLastDateCol
-                                                ? "Synced"
-                                                : isDateField
-                                                  ? "Select..."
-                                                  : ""
+                                              isLastDateCol || isDateField
+                                                ? "DD-MM-YYYY hh:mm AM/PM"
+                                                : ""
                                             }
                                           />
                                         );

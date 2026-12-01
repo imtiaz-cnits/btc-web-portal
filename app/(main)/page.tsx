@@ -37,9 +37,14 @@ export default async function HomePage() {
     console.error("Failed to fetch active notices for homepage categories:", error);
   }
 
-  const sortedActiveNotices = sortNoticesByDates(allActiveNotices, (notice) => {
+  // Expired OTM notices vanish from website notice tables instead of moving to Lottery Pending
+  const visibleActiveNotices = allActiveNotices.filter(
+    (notice) => !(notice.category === "OTM" && isNoticeExpired(notice.lastDate)),
+  );
+
+  const sortedActiveNotices = sortNoticesByDates(visibleActiveNotices, (notice) => {
     const isExpired = isNoticeExpired(notice.lastDate);
-    return isExpired && notice.category !== "LOTTERY_RESULT"
+    return isExpired && notice.category !== "LOTTERY_RESULT" && notice.category !== "OTM"
       ? "LOTTERY_PENDING"
       : notice.category;
   });
@@ -60,7 +65,7 @@ export default async function HomePage() {
     }
 
     const isExpired = isNoticeExpired(notice.lastDate);
-    const finalCategory = (isExpired && notice.category !== "LOTTERY_RESULT") 
+    const finalCategory = (isExpired && notice.category !== "LOTTERY_RESULT" && notice.category !== "OTM") 
       ? "LOTTERY_PENDING" 
       : notice.category;
 

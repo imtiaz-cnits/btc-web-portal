@@ -1987,16 +1987,22 @@ export default function NoticeForm({ notice }: NoticeFormProps) {
       );
       const defaultHeaderBg = category === "OTM" ? "#059669" : "#0891b2";
 
+      const cleanExistingSub = (subTitle || "")
+        .replace(/\s*\(OTM\s+Method\)/gi, "")
+        .replace(/\s*\(LTM\s+Method\)/gi, "")
+        .trim();
+
       return [
         ...prev,
         {
           id: "tbl-init",
           type: "pwd_ltm",
           officeName: "গণপূর্ত বিভাগ, পাবনা।",
+          subTitle: subTitle || "",
           noticeDateBlock: publishDate || "",
           lastDateBlock: lastDate || "",
           lotteryDateBlock: "",
-          payOrderTo: "Executive Engineer, Pabna PWD Division, Pabna",
+          payOrderTo: cleanExistingSub || "Executive Engineer, Pabna PWD Division, Pabna",
           moreInfo:
             "Engr. Md. Shah Alom B.Sc. Engr.(Civil)\nMobile No: 01711-805086\nL M B Market 1st Floor, Pabna.\nWeb: www.egpbtc.com",
           bottomWarning: "ব্যাংক স্টেটমেন্ট অথবা ক্রেডিট কমিটমেন্ট দিতে হবে।",
@@ -2815,13 +2821,15 @@ export default function NoticeForm({ notice }: NoticeFormProps) {
                     if (e.key === "Enter") {
                       e.preventDefault();
                       if (newSubTitleInput.trim()) {
-                        const formatted = getFormattedSubTitle(newSubTitleInput.trim(), category);
-                        handleAddSubTitleOption(newSubTitleInput.trim());
+                        const rawSub = newSubTitleInput.trim();
+                        const formatted = getFormattedSubTitle(rawSub, category);
+                        handleAddSubTitleOption(rawSub);
                         setSubTitle(formatted);
                         setTablesList((prev) =>
                           prev.map((t) => ({
                             ...t,
                             subTitle: formatted,
+                            payOrderTo: rawSub,
                           })),
                         );
                         setNewSubTitleInput("");
@@ -2836,13 +2844,15 @@ export default function NoticeForm({ notice }: NoticeFormProps) {
                   type="button"
                   onClick={() => {
                     if (newSubTitleInput.trim()) {
-                      const formatted = getFormattedSubTitle(newSubTitleInput.trim(), category);
-                      handleAddSubTitleOption(newSubTitleInput.trim());
+                      const rawSub = newSubTitleInput.trim();
+                      const formatted = getFormattedSubTitle(rawSub, category);
+                      handleAddSubTitleOption(rawSub);
                       setSubTitle(formatted);
                       setTablesList((prev) =>
                         prev.map((t) => ({
                           ...t,
                           subTitle: formatted,
+                          payOrderTo: rawSub,
                         })),
                       );
                       setNewSubTitleInput("");
@@ -2871,6 +2881,7 @@ export default function NoticeForm({ notice }: NoticeFormProps) {
                           prev.map((t) => ({
                             ...t,
                             subTitle: formatted,
+                            payOrderTo: opt,
                           })),
                         );
                         setShowSubTitleDropdown(false);
@@ -3825,18 +3836,16 @@ export default function NoticeForm({ notice }: NoticeFormProps) {
           Cancel
         </button>
 
-        {(!isEdit || notice?.status !== "active") && (
-          <button
-            type="button"
-            disabled={loading}
-            onClick={(e) => {
-              handleSubmit(e as any, "inactive");
-            }}
-            className="bg-slate-600 hover:bg-slate-700 text-white font-extrabold px-5 py-3 rounded-xl shadow-xs transition active:scale-95 disabled:opacity-50 flex items-center gap-2 text-xs uppercase tracking-wider cursor-pointer border-0"
-          >
-            Save as Draft
-          </button>
-        )}
+        <button
+          type="button"
+          disabled={loading}
+          onClick={(e) => {
+            handleSubmit(e as any, "inactive");
+          }}
+          className="bg-amber-500 hover:bg-amber-600 text-white font-extrabold px-5 py-3 rounded-xl shadow-xs transition active:scale-95 disabled:opacity-50 flex items-center gap-2 text-xs uppercase tracking-wider cursor-pointer border-0"
+        >
+          Save as Draft
+        </button>
 
         <button
           type="button"

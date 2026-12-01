@@ -107,7 +107,7 @@ export default async function PublicSingleNoticePage({
   }
 
   const isExpired = isNoticeExpired(notice.lastDate);
-  const finalCategory = (isExpired && notice.category !== "LOTTERY_RESULT") 
+  const finalCategory = (isExpired && notice.category !== "LOTTERY_RESULT" && notice.category !== "OTM") 
     ? "LOTTERY_PENDING" 
     : notice.category;
 

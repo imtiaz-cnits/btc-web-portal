@@ -48,11 +48,17 @@ export default async function AdminNoticesPage({
     n.status === "active" &&
     n.lastDate &&
     isNoticeExpired(n.lastDate, now) &&
-    n.category !== "LOTTERY_RESULT"
+    n.category !== "LOTTERY_RESULT" &&
+    n.category !== "OTM"
   ).length;
   const winnersCount = filtered.filter(n =>
     n.status === "active" &&
     n.category === "LOTTERY_RESULT"
+  ).length;
+  const liveOtmCount = filtered.filter(n =>
+    n.status === "active" &&
+    (!n.publishDate || new Date(n.publishDate) <= now) &&
+    n.category === "OTM"
   ).length;
 
   // Filter based on status tabs
@@ -74,19 +80,26 @@ export default async function AdminNoticesPage({
       n.status === "active" &&
       n.lastDate &&
       isNoticeExpired(n.lastDate, now) &&
-      n.category !== "LOTTERY_RESULT"
+      n.category !== "LOTTERY_RESULT" &&
+      n.category !== "OTM"
     );
   } else if (filter === "winners") {
     notices = filtered.filter(n =>
       n.status === "active" &&
       n.category === "LOTTERY_RESULT"
     );
+  } else if (filter === "live-otm") {
+    notices = filtered.filter(n =>
+      n.status === "active" &&
+      (!n.publishDate || new Date(n.publishDate) <= now) &&
+      n.category === "OTM"
+    );
   }
 
   // Sort notices by publishDate descending and lastDate ascending to keep current dates on top
   notices = sortNoticesByDates(notices, (n) => {
     const expired = n.lastDate && isNoticeExpired(n.lastDate, now);
-    return expired && n.category !== "LOTTERY_RESULT" ? "LOTTERY_PENDING" : n.category;
+    return expired && n.category !== "LOTTERY_RESULT" && n.category !== "OTM" ? "LOTTERY_PENDING" : n.category;
   });
 
   // Pagination calculation
@@ -186,6 +199,17 @@ export default async function AdminNoticesPage({
             Scheduled
             <span className={`text-[10px] px-1.5 py-0.5 rounded-full font-extrabold transition-all duration-300 ${filter === "scheduled" ? "bg-blue-50 text-blue-700" : "bg-slate-100 text-slate-500"
               }`}>{scheduledCount}</span>
+          </Link>
+          <Link
+            href={`/admin/egp-notices?filter=live-otm${query ? `&search=${query}` : ""}&limit=${currentLimit}`}
+            className={`px-3 py-2.5 text-xs font-bold uppercase tracking-wider border-b-2 transition flex items-center gap-1.5 ${filter === "live-otm"
+              ? "border-[var(--primary-color)] text-[var(--primary-color)]"
+              : "border-transparent text-slate-400 hover:text-slate-600"
+              }`}
+          >
+            Live OTM
+            <span className={`text-[10px] px-1.5 py-0.5 rounded-full font-extrabold transition-all duration-300 ${filter === "live-otm" ? "bg-teal-50 text-teal-700" : "bg-slate-100 text-slate-500"
+              }`}>{liveOtmCount}</span>
           </Link>
         </div>
         <div className="pb-2.5">

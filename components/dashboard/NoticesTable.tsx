@@ -767,8 +767,11 @@ export default function NoticesTable({ notices, startIndex, now }: NoticesTableP
       return { label: "Winner Publish", cls: "bg-[#fffbeb] text-[#b45309] border border-[#fde68a]" };
     }
 
-    const isPending = notice.lastDate && isNoticeExpired(notice.lastDate, nowDate);
-    if (isPending) {
+    const isExpired = Boolean(notice.lastDate && isNoticeExpired(notice.lastDate, nowDate));
+    if (isExpired && notice.category === "OTM") {
+      return { label: "Expired", cls: "bg-rose-50 text-rose-600 border border-rose-100" };
+    }
+    if (isExpired) {
       return { label: "Pending", cls: "bg-purple-50 text-purple-600 border border-purple-100" };
     }
 
@@ -832,7 +835,7 @@ export default function NoticesTable({ notices, startIndex, now }: NoticesTableP
             <th className="px-3 py-4 font-bold text-slate-500 uppercase tracking-wider text-xs">Year</th>
             <th className="px-3 py-4 font-bold text-slate-500 uppercase tracking-wider text-xs">Status</th>
             <th className="px-3 py-4 font-bold text-slate-500 uppercase tracking-wider text-xs">Publish Date</th>
-            {(filter === "all" || filter === "published") && (
+            {(filter === "all" || filter === "published" || filter === "live-otm") && (
               <th className="px-3 py-4 font-bold text-slate-500 uppercase tracking-wider text-xs">Last Date</th>
             )}
             <th className="px-3 py-4 font-bold text-slate-500 uppercase tracking-wider text-xs text-right">Actions</th>
@@ -927,7 +930,7 @@ export default function NoticesTable({ notices, startIndex, now }: NoticesTableP
                 </td>
 
                 {/* Last Date */}
-                {(filter === "all" || filter === "published") && (
+                {(filter === "all" || filter === "published" || filter === "live-otm") && (
                   <td className="px-3 py-4 text-slate-400 text-xs font-semibold font-sans">
                     <div className="flex items-center gap-1.5">
                       <Calendar className="w-3.5 h-3.5 shrink-0 text-slate-400" />
@@ -942,11 +945,13 @@ export default function NoticesTable({ notices, startIndex, now }: NoticesTableP
                     {/* Email Share Button */}
                     <EmailShareButton notice={notice} />
 
-                    {/* Winner Selection Button for Pending Notices */}
+                    {/* Winner Selection Button for Pending Notices (LTM/Pending only, never OTM) */}
                     {(filter === "pending" ||
                       (notice.lastDate &&
                         isNoticeExpired(notice.lastDate, nowDate) &&
-                        notice.category !== "LOTTERY_RESULT")) &&
+                        notice.category !== "LOTTERY_RESULT" &&
+                        notice.category !== "OTM")) &&
+                      notice.category !== "OTM" &&
                       notice.type === "TABLE" && (
                         <button
                           type="button"
@@ -990,7 +995,7 @@ export default function NoticesTable({ notices, startIndex, now }: NoticesTableP
 
           {notices.length === 0 && (
             <tr>
-              <td colSpan={(filter === "all" || filter === "published") ? 8 : 7} className="px-3 py-16 text-center text-slate-400 font-semibold text-sm">
+              <td colSpan={(filter === "all" || filter === "published" || filter === "live-otm") ? 8 : 7} className="px-3 py-16 text-center text-slate-400 font-semibold text-sm">
                 No procurement notices found. Create one to get started!
               </td>
             </tr>

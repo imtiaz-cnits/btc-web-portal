@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { getNotices } from "@/app/actions/notices";
 import { formatDateDhaka, isNoticeExpired } from "@/lib/date";
+import PageBackgroundWatermark, { NoticeSectionAccentIcons } from "@/components/PageBackgroundWatermark";
 
 export const revalidate = 0; // Live data on every load, prevents build-time database fetch failures
 
@@ -13,8 +14,10 @@ export default async function PublicNoticesPage() {
   );
 
   return (
-    <div className="bg-gray-50 min-h-screen py-12">
-      <div className="custom-container mx-auto px-3">
+    <div className="relative bg-transparent min-h-screen py-12 overflow-x-clip">
+      <PageBackgroundWatermark variant="modern" />
+      <NoticeSectionAccentIcons />
+      <div className="custom-container mx-auto px-3 relative z-10">
         <div className="text-center mb-12">
           <h1 className="text-4xl font-bold text-gray-900 uppercase tracking-wide">EGP Tender Notices</h1>
           <div className="w-24 h-1 bg-[var(--primary-color)] mx-auto mt-4"></div>

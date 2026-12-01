@@ -3,6 +3,7 @@
 import React, { useState, useEffect } from 'react';
 import { useParams } from 'next/navigation';
 import Link from 'next/link';
+import PageBackgroundWatermark from '@/components/PageBackgroundWatermark';
 
 interface Notice {
     title: string;
@@ -36,7 +37,9 @@ const ViewEgpNoticePage: React.FC = () => {
     }, [id]);
 
     return (
-        <div className="view_notice_container">
+        <div className="relative min-h-screen overflow-x-clip py-4">
+        <PageBackgroundWatermark variant="quickview" />
+        <div className="view_notice_container relative z-10">
             {loading ? (
                 <p>Loading notice...</p>
             ) : error ? (
@@ -102,6 +105,7 @@ const ViewEgpNoticePage: React.FC = () => {
                     }
                 }
             `}</style>
+        </div>
         </div>
     );
 };

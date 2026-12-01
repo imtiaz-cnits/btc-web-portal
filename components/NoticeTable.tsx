@@ -863,7 +863,7 @@ function TablePdfPreview({ tableData, category }: { tableData: string; title: st
                 <div className="details-footer-block w-full bg-white grid grid-cols-2 text-black">
                   <div className="details-footer-col flex items-stretch p-0">
                     <div
-                      className="details-footer-label flex items-center px-2.5 py-2 text-[11px] font-extrabold uppercase tracking-wide flex-shrink-0"
+                      className="details-footer-label flex items-center justify-center px-3.5 py-2 text-[13.5px] font-extrabold uppercase tracking-wide flex-shrink-0 whitespace-nowrap"
                       style={{
                         backgroundColor: table.headerBgColor || defaultHeaderBg,
                         color: "#000000",
@@ -878,7 +878,7 @@ function TablePdfPreview({ tableData, category }: { tableData: string; title: st
 
                   <div className="details-footer-col flex items-stretch p-0">
                     <div
-                      className="details-footer-label flex items-center px-2.5 py-2 text-[11px] font-extrabold uppercase tracking-wide flex-shrink-0"
+                      className="details-footer-label flex items-center justify-center px-3.5 py-2 text-[13.5px] font-extrabold uppercase tracking-wide flex-shrink-0 whitespace-nowrap"
                       style={{
                         backgroundColor: table.headerBgColor || defaultHeaderBg,
                         color: "#000000",
@@ -908,10 +908,10 @@ function TablePdfPreview({ tableData, category }: { tableData: string; title: st
               {table.bottomWarning && (
                 <div className="warning-footer-block w-full bg-white flex items-stretch p-0 text-black">
                   <div
-                    className="warning-footer-label flex items-center px-2.5 py-2 text-[12px] font-extrabold uppercase tracking-wide flex-shrink-0"
+                    className="warning-footer-label flex items-center justify-center px-3.5 py-2 text-[13.5px] font-extrabold uppercase tracking-wide flex-shrink-0 whitespace-nowrap"
                     style={{
                       backgroundColor: "#dc2626",
-                      color: "#ffffff",
+                      color: "#000000",
                     }}
                   >
                     INFORMATION :
@@ -1279,14 +1279,15 @@ function TableDownloadButton({
           border-right: 1px solid #000000 !important;
         }
         .pdf-page-box .details-footer-label {
-          width: 168px !important;
-          min-width: 168px !important;
+          width: auto !important;
+          min-width: 0 !important;
           flex-shrink: 0 !important;
           display: flex !important;
           align-items: center !important;
-          padding: 4px 8px !important;
+          justify-content: center !important;
+          padding: 5px 12px !important;
           border-right: 1px solid #000000 !important;
-          font-size: 11px !important;
+          font-size: 12.5px !important;
           font-weight: 800 !important;
           text-transform: uppercase !important;
           white-space: nowrap !important;
@@ -1344,19 +1345,20 @@ function TableDownloadButton({
           background: #ffffff !important;
         }
         .pdf-page-box .warning-footer-label {
-          width: 168px !important;
-          min-width: 168px !important;
+          width: auto !important;
+          min-width: 0 !important;
           flex-shrink: 0 !important;
           display: flex !important;
           align-items: center !important;
-          padding: 4px 8px !important;
+          justify-content: center !important;
+          padding: 5px 12px !important;
           background-color: #dc2626 !important;
           border-right: 1px solid #000000 !important;
-          font-size: 11.5px !important;
+          font-size: 12.5px !important;
           font-weight: 800 !important;
           text-transform: uppercase !important;
           white-space: nowrap !important;
-          color: #ffffff !important;
+          color: #000000 !important;
           box-sizing: border-box !important;
         }
         .pdf-page-box .warning-footer-text, .pdf-page-box .warning-footer-text * {
@@ -1596,7 +1598,7 @@ function TableDownloadButton({
         });
         pageEl
           .querySelectorAll(
-            "thead th, thead th *, .date-block-badge, .date-block-badge *, .details-footer-label, .details-footer-label *"
+            "thead th, thead th *, .date-block-badge, .date-block-badge *, .details-footer-label, .details-footer-label *, .warning-footer-label, .warning-footer-label *"
           )
           .forEach((el: any) => {
             if (el.style) {
@@ -1661,7 +1663,7 @@ function TableDownloadButton({
         title="Download PDF"
       >
         {loading ? (
-          <Loader2 className="w-3.5 h-3.5 animate-spin flex-shrink-0" />
+          <Loader2 className="w-4 h-4 animate-spin flex-shrink-0" />
         ) : (
           <i className="fa-solid fa-download"></i>
         )}
@@ -1694,7 +1696,7 @@ const NoticeTable: React.FC<NoticeTableProps> = ({ notices, category }) => {
   };
 
   const desktopDownloadBtn = (notice: Notice) => {
-    const cls = "bg-text-1 !text-secondary px-2.5 py-1 rounded-lg font-bold text-[11px] uppercase hover:bg-primary transition shadow-sm flex items-center gap-1.5 cursor-pointer";
+    const cls = "bg-text-1 !text-secondary px-3 py-1.5 rounded-lg font-bold text-[13px] uppercase hover:bg-primary transition shadow-sm flex items-center gap-1.5 cursor-pointer";
     if (notice.tableData) {
       return <TableDownloadButton notice={notice} className={cls} />;
     }
@@ -1721,7 +1723,7 @@ const NoticeTable: React.FC<NoticeTableProps> = ({ notices, category }) => {
   };
 
   const mobileDownloadBtn = (notice: Notice) => {
-    const cls = "bg-text-1 !text-secondary hover:!text-black hover:bg-primary p-3 rounded-xl font-bold text-[11px] uppercase flex items-center justify-center aspect-square shadow-sm active:scale-95 transition-all cursor-pointer";
+    const cls = "bg-text-1 !text-secondary hover:!text-black hover:bg-primary p-3 rounded-xl font-bold text-[13.5px] uppercase flex items-center justify-center aspect-square shadow-sm active:scale-95 transition-all cursor-pointer";
     if (notice.tableData) {
       return <TableDownloadButton notice={notice} className={cls} />;
     }
@@ -1747,33 +1749,54 @@ const NoticeTable: React.FC<NoticeTableProps> = ({ notices, category }) => {
     );
   };
 
+  const titleColWidthClass =
+    showPublishDate && isLotteryResult
+      ? "w-[36%]"
+      : showPublishDate || isLotteryResult
+        ? "w-[44%]"
+        : "w-[52%]";
+
+  const dateColWidthClass =
+    showPublishDate && isLotteryResult
+      ? "w-[15%] min-w-[155px]"
+      : showPublishDate || isLotteryResult
+        ? "w-[18%] min-w-[175px]"
+        : "w-[24%] min-w-[195px]";
+
+  const actionColWidthClass =
+    showPublishDate && isLotteryResult
+      ? "w-[15%] min-w-[170px]"
+      : showPublishDate || isLotteryResult
+        ? "w-[16%] min-w-[180px]"
+        : "w-[20%] min-w-[185px]";
+
   return (
-    <div className="rounded-2xl border border-emerald-200/70 shadow-md shadow-emerald-950/5 bg-white/95 backdrop-blur-xs overflow-hidden">
+    <div className="rounded-2xl border border-emerald-200/80 shadow-md shadow-emerald-950/5 bg-white/85 backdrop-blur-xs overflow-hidden">
       {/* Desktop View: Standard Table */}
       <div className="hidden md:block overflow-x-auto">
-        <table className="w-full text-left border-collapse">
+        <table className="w-full min-w-[820px] text-left border-collapse table-fixed">
           <thead>
-            <tr className="bg-shade-1 border-b border-ac-2">
-              <th className="py-1 px-2.5 font-bold text-[13.5px] uppercase w-14">
+            <tr className="bg-shade-1/90 border-b border-ac-2">
+              <th className="py-3 px-3 font-bold text-[15px] uppercase w-[56px] text-center">
                 #
               </th>
-              <th className="py-1 px-2.5 font-bold text-[13.5px] uppercase">
+              <th className={`py-3 px-3 font-bold text-[15px] uppercase ${titleColWidthClass}`}>
                 Procuring Entity / Title
               </th>
               {showPublishDate && (
-                <th className="py-1 px-2.5 font-bold text-[13.5px] uppercase w-36 text-center">
+                <th className={`py-3 px-3 font-bold text-[15px] uppercase text-center ${dateColWidthClass}`}>
                   Publish Date
                 </th>
               )}
-              <th className="py-1 px-2.5 font-bold text-[13.5px] uppercase w-36 text-center">
+              <th className={`py-3 px-3 font-bold text-[15px] uppercase text-center ${dateColWidthClass}`}>
                 Last Date
               </th>
               {isLotteryResult && (
-                <th className="py-1 px-2.5 font-bold text-[13.5px] uppercase w-36 text-center">
+                <th className={`py-3 px-3 font-bold text-[15px] uppercase text-center ${dateColWidthClass}`}>
                   Lottery Date
                 </th>
               )}
-              <th className="py-1 px-2.5 font-bold text-[13.5px] uppercase w-44 text-center">
+              <th className={`py-3 px-3 font-bold text-[15px] uppercase text-center ${actionColWidthClass}`}>
                 Action
               </th>
             </tr>
@@ -1783,19 +1806,19 @@ const NoticeTable: React.FC<NoticeTableProps> = ({ notices, category }) => {
               notices.map((notice, index) => (
                 <tr
                   key={notice.id}
-                  className={`border-b border-ac-2 hover:bg-emerald-50/50 transition-colors single_notice ${
-                    index % 2 === 0 ? "bg-white" : "bg-slate-50/90"
+                  className={`border-b border-ac-2 hover:bg-emerald-50/60 transition-colors single_notice ${
+                    index % 2 === 0 ? "bg-white/85" : "bg-slate-50/80"
                   }`}
                 >
-                  <td className="py-1 px-2.5 text-text-2 font-medium text-[13.5px]">{index + 1}</td>
-                  <td className="py-1 px-2.5">
-                    <h4 className="text-text-1 font-semibold leading-snug font-bangla text-[14.5px] lg:text-[16px] flex items-center flex-wrap gap-1.5">
+                  <td className="py-3 px-3 text-text-2 font-semibold text-[15px] text-center">{index + 1}</td>
+                  <td className="py-3 px-3">
+                    <h4 className="text-text-1 font-semibold leading-snug font-bangla text-[16px] lg:text-[17.5px] flex items-center flex-wrap gap-2">
                       <span>{notice.title}</span>
                       {(() => {
                         const grpCount = getNoticeGroupCount(notice.tableData, notice.category);
                         if (grpCount > 0) {
                           return (
-                            <span className="inline-flex items-center text-slate-700 bg-slate-100 border border-slate-200/80 px-1.5 py-0 rounded text-[10.5px] leading-[1.45] font-bold font-bangla">
+                            <span className="inline-flex items-center text-emerald-900 bg-emerald-50/95 border border-emerald-200/90 px-2.5 py-0.5 rounded-md text-[13px] lg:text-[13.5px] leading-[1.4] font-bold font-bangla">
                               {toBengaliDigits(grpCount)} গ্রুপ
                             </span>
                           );
@@ -1805,29 +1828,29 @@ const NoticeTable: React.FC<NoticeTableProps> = ({ notices, category }) => {
                     </h4>
                   </td>
                   {showPublishDate && (
-                    <td className="py-1 px-2.5 text-center">
-                      <div className="inline-block bg-shade-1 px-2 py-0.5 rounded-full border border-primary/20 text-text-2 text-[12px] lg:text-[13px] font-bold">
+                    <td className="py-3 px-3 text-center">
+                      <div className="inline-block bg-shade-1 px-3.5 py-1 rounded-full border border-primary/20 text-text-2 text-[13.5px] lg:text-[14.5px] font-bold whitespace-nowrap">
                         {notice.publishDate || "N/A"}
                       </div>
                     </td>
                   )}
-                  <td className="py-1 px-2.5 text-center">
-                    <div className="inline-block bg-shade-1 px-2 py-0.5 rounded-full border border-primary/20 text-text-2 text-[12px] lg:text-[13px] font-bold">
+                  <td className="py-3 px-3 text-center">
+                    <div className="inline-block bg-shade-1 px-3.5 py-1 rounded-full border border-primary/20 text-text-2 text-[13.5px] lg:text-[14.5px] font-bold whitespace-nowrap">
                       {notice.date}
                     </div>
                   </td>
                   {isLotteryResult && (
-                    <td className="py-1 px-2.5 text-center">
-                      <div className="inline-block bg-shade-1 px-2 py-0.5 rounded-full border border-primary/20 text-emerald-600 text-[12px] lg:text-[13px] font-bold bg-green-50/50">
+                    <td className="py-3 px-3 text-center">
+                      <div className="inline-block bg-shade-1 px-3.5 py-1 rounded-full border border-primary/20 text-emerald-700 text-[13.5px] lg:text-[14.5px] font-bold bg-green-50/70 whitespace-nowrap">
                         {notice.lotteryDate || "N/A"}
                       </div>
                     </td>
                   )}
-                  <td className="py-1 px-2.5">
-                    <div className="flex items-center justify-center gap-1.5">
+                  <td className="py-3 px-3">
+                    <div className="flex items-center justify-center gap-2">
                       <Link
                         href={`/egp-notice/${notice.id}`}
-                        className="bg-primary hover:!text-secondary !text-white px-2.5 py-1 rounded-lg font-bold text-[11px] uppercase hover:bg-text-1 transition shadow-sm flex items-center gap-1.5 cursor-pointer"
+                        className="bg-primary hover:!text-secondary !text-white px-3.5 py-1.5 rounded-lg font-bold text-[13px] uppercase hover:bg-text-1 transition shadow-sm flex items-center gap-1.5 cursor-pointer whitespace-nowrap"
                       >
                         <i className="fa-solid fa-eye"></i> View
                       </Link>
@@ -1840,7 +1863,7 @@ const NoticeTable: React.FC<NoticeTableProps> = ({ notices, category }) => {
               <tr>
                 <td
                   colSpan={isLotteryResult ? (showPublishDate ? 6 : 5) : (showPublishDate ? 5 : 4)}
-                  className="p-10 text-center text-text-2 font-medium italic"
+                  className="p-10 text-center text-text-2 font-medium italic text-[15.5px]"
                 >
                   No notices found in this category.
                 </td>
@@ -1856,32 +1879,32 @@ const NoticeTable: React.FC<NoticeTableProps> = ({ notices, category }) => {
           notices.map((notice, index) => (
             <div
               key={notice.id}
-              className={`p-4 hover:bg-emerald-50/40 transition-colors ${
-                index % 2 === 0 ? "bg-white" : "bg-slate-50/90"
+              className={`p-4 hover:bg-emerald-50/50 transition-colors ${
+                index % 2 === 0 ? "bg-white/85" : "bg-slate-50/80"
               }`}
             >
               <div className="flex items-center justify-between mb-3">
                 <div className="flex items-center gap-2">
-                  <span className="w-7 h-7 rounded-full bg-primary/10 text-primary flex items-center justify-center font-bold text-xs">
+                  <span className="w-7 h-7 rounded-full bg-primary/10 text-primary flex items-center justify-center font-bold text-sm">
                     {index + 1}
                   </span>
-                  <span className="px-3 py-0.5 bg-shade-1 text-primary text-[10px] font-bold uppercase rounded-full border border-primary/10">
+                  <span className="px-3 py-0.5 bg-shade-1 text-primary text-[11.5px] font-bold uppercase rounded-full border border-primary/10">
                     {notice.category}
                   </span>
                 </div>
                 <div className="flex flex-col items-end gap-1">
                   {showPublishDate && (
-                    <div className="text-[11px] text-text-2 font-bold uppercase flex items-center gap-1">
+                    <div className="text-[12.5px] text-text-2 font-bold uppercase flex items-center gap-1">
                       <i className="fa-solid fa-calendar-plus text-primary text-xs"></i>
                       Pub: {notice.publishDate || "N/A"}
                     </div>
                   )}
-                  <div className="text-[11px] text-text-2 font-bold uppercase flex items-center gap-1">
+                  <div className="text-[12.5px] text-text-2 font-bold uppercase flex items-center gap-1">
                     <i className="fa-solid fa-calendar-day text-primary text-xs"></i>
                     Last: {notice.date}
                   </div>
                   {notice.lotteryDate && (
-                    <div className="text-[11px] text-emerald-600 font-bold uppercase flex items-center gap-1">
+                    <div className="text-[12.5px] text-emerald-600 font-bold uppercase flex items-center gap-1">
                       <i className="fa-solid fa-calendar-check text-xs"></i>
                       Lottery: {notice.lotteryDate}
                     </div>
@@ -1889,13 +1912,13 @@ const NoticeTable: React.FC<NoticeTableProps> = ({ notices, category }) => {
                 </div>
               </div>
 
-              <h4 className="text-text-1 font-bold leading-snug font-bangla text-base mb-4 flex items-center flex-wrap gap-2">
+              <h4 className="text-text-1 font-bold leading-snug font-bangla text-[17.5px] mb-4 flex items-center flex-wrap gap-2">
                 <span>{notice.title}</span>
                 {(() => {
                   const grpCount = getNoticeGroupCount(notice.tableData, notice.category);
                   if (grpCount > 0) {
                     return (
-                      <span className="inline-flex items-center text-slate-700 bg-slate-100 border border-slate-200/80 px-2 py-0.5 rounded text-xs font-bold font-bangla">
+                      <span className="inline-flex items-center text-emerald-900 bg-emerald-50/95 border border-emerald-200/90 px-2.5 py-0.5 rounded-md text-[13.5px] font-bold font-bangla">
                         {toBengaliDigits(grpCount)} গ্রুপ
                       </span>
                     );
@@ -1907,7 +1930,7 @@ const NoticeTable: React.FC<NoticeTableProps> = ({ notices, category }) => {
               <div className="flex items-center gap-3">
                 <Link
                   href={`/egp-notice/${notice.id}`}
-                  className="flex-1 bg-primary hover:bg-text-1 hover:!text-white !text-white py-2.5 rounded-xl font-bold text-[11px] uppercase flex items-center justify-center gap-2 shadow-sm active:scale-95 transition-all cursor-pointer"
+                  className="flex-1 bg-primary hover:bg-text-1 hover:!text-white !text-white py-2.5 rounded-xl font-bold text-[13px] uppercase flex items-center justify-center gap-2 shadow-sm active:scale-95 transition-all cursor-pointer"
                 >
                   <i className="fa-solid fa-eye text-white"></i> View Detail
                 </Link>
@@ -1916,7 +1939,7 @@ const NoticeTable: React.FC<NoticeTableProps> = ({ notices, category }) => {
             </div>
           ))
         ) : (
-          <div className="p-10 text-center text-text-2 font-medium italic">
+          <div className="p-10 text-center text-text-2 font-medium italic text-[15.5px]">
             No notices found in this category.
           </div>
         )}

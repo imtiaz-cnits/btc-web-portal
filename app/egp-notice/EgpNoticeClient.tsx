@@ -2,7 +2,7 @@
 
 import React, { useState, useEffect } from "react";
 import NoticeTable from "@/components/NoticeTable";
-import PageBackgroundWatermark from "@/components/PageBackgroundWatermark";
+import PageBackgroundWatermark, { NoticeSectionAccentIcons } from "@/components/PageBackgroundWatermark";
 import { gsap } from "gsap";
 import { ScrollTrigger } from "gsap/ScrollTrigger";
 
@@ -84,28 +84,30 @@ export default function EgpNoticeClient({ initialNotices }: EgpNoticeClientProps
   }, []);
 
   return (
-    <div className="egp_notice_page relative min-h-screen overflow-x-clip">
+    <div className="egp_notice_page relative h-auto pb-16 sm:pb-20 overflow-x-clip">
       <PageBackgroundWatermark variant="modern" />
 
       <div className="relative z-10">
-        {/* Tabs System */}
-        <div className="tab_section pt-6 pb-4">
-          <div className="custom-container text-center">
-            <div className="text-center mb-4">
-              <h3 className="text-primary font-bold uppercase tracking-widest text-xs mb-1">
-                Tender Information
-              </h3>
-              <h2 className="text-[18px] font-bold text-text-1 uppercase">
-                Browse Notices
-              </h2>
-            </div>
+        <div className="relative overflow-hidden">
+          <NoticeSectionAccentIcons />
+          {/* Tabs System */}
+          <div className="tab_section pt-8 pb-5 relative z-10">
+            <div className="custom-container text-center">
+              <div className="text-center mb-4">
+                <h1 className="text-[22px] sm:text-[26px] font-bold text-black mb-[4px] font-bangla leading-[1.35] tracking-tight">
+                  ইজিপি টেন্ডার নোটিশ
+                </h1>
+                <p className="text-[14.5px] sm:text-[15.5px] font-semibold text-primary mb-0 font-bangla leading-[1.4]">
+                  সকল চলমান এলটিএম, ওটিএম ও লটারি নোটিশ সমূহ
+                </p>
+              </div>
 
             <div className="inline-flex flex-wrap justify-center gap-1.5 bg-white/90 backdrop-blur-sm p-1.5 rounded-xl border border-emerald-200/70 shadow-sm">
               {tabs.map((tab) => (
                 <button
                   key={tab.value}
                   onClick={() => setActiveTab(tab.value)}
-                  className={`px-3 sm:px-5 py-1 h-7 rounded-lg font-bold text-xs sm:text-[13px] transition-all duration-300 uppercase tracking-wide cursor-pointer ${activeTab.toLowerCase() === tab.value.toLowerCase()
+                  className={`px-3.5 sm:px-5 py-1.5 min-h-[34px] rounded-lg font-bold text-[13px] sm:text-[14.5px] transition-all duration-300 uppercase tracking-wide cursor-pointer ${activeTab.toLowerCase() === tab.value.toLowerCase()
                     ? "bg-primary text-white shadow-md"
                     : "bg-transparent text-text-2 hover:bg-shade-1"
                     }`}
@@ -118,15 +120,16 @@ export default function EgpNoticeClient({ initialNotices }: EgpNoticeClientProps
         </div>
 
         {/* Notices Table */}
-        <div className="table_section mb-6">
+        <div className="table_section mb-4 relative z-10">
           <div className="custom-container">
             <NoticeTable notices={paginatedNotices} category={activeTab} />
           </div>
         </div>
+        </div>
 
         {/* Pagination Controls */}
         {totalPages > 1 && (
-          <div className="flex justify-center items-center gap-2 pb-12">
+          <div className="flex justify-center items-center gap-2 pt-4 pb-2">
             <button
               onClick={() => setCurrentPage((p) => Math.max(1, p - 1))}
               disabled={currentPage === 1}

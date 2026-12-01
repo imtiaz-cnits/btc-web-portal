@@ -1,5 +1,6 @@
 import { notFound } from "next/navigation";
 import prisma from "@/lib/prisma";
+import PageBackgroundWatermark from "@/components/PageBackgroundWatermark";
 
 export default async function SingleNoticePage({ params }: { params: { id: string } }) {
   // Mocked data for frontend preview
@@ -25,8 +26,9 @@ export default async function SingleNoticePage({ params }: { params: { id: strin
   }
 
   return (
-    <div className="bg-gray-50 min-h-screen py-12">
-      <div className="custom-container mx-auto px-3 max-w-5xl">
+    <div className="relative bg-transparent min-h-screen py-12 overflow-x-clip">
+      <PageBackgroundWatermark variant="quickview" />
+      <div className="custom-container mx-auto px-3 max-w-5xl relative z-10">
         <div className="bg-white rounded-3xl shadow-sm overflow-hidden border">
           <div className="bg-[var(--primary-color)] p-8 text-white text-center">
             <span className="bg-white/20 px-3 py-1 rounded-full text-xs font-bold uppercase mb-4 inline-block">

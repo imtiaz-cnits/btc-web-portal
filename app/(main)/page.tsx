@@ -5,7 +5,7 @@ import AboutSection from "@/components/AboutSection";
 import ProjectsSection from "@/components/ProjectsSection";
 import ClientSlider from "@/components/ClientSlider";
 import HomeNoticesSection from "@/components/HomeNoticesSection";
-import PageBackgroundWatermark from "@/components/PageBackgroundWatermark";
+import PageBackgroundWatermark, { NoticeSectionAccentIcons } from "@/components/PageBackgroundWatermark";
 import prisma from "@/lib/prisma";
 import { formatDateDhaka, isNoticeExpired, sortNoticesByDates } from "@/lib/date";
 import { resolveNoticeFileUrl } from "@/lib/fileUrl";
@@ -82,10 +82,13 @@ export default async function HomePage() {
       <PageBackgroundWatermark variant="modern" />
 
       <div className="relative z-10">
-        <Hero />
+        <div className="relative overflow-hidden">
+          <NoticeSectionAccentIcons />
+          <Hero />
 
-        {/* Tender Browse Section right below Hero */}
-        <HomeNoticesSection notices={homepageNotices} />
+          {/* Tender Browse Section right below Hero */}
+          <HomeNoticesSection notices={homepageNotices} />
+        </div>
 
         <Services />
         <StatsSection />

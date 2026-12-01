@@ -48,7 +48,7 @@ export default function HomeNoticesSection({ notices }: HomeNoticesSectionProps)
               <button
                 key={tab.value}
                 onClick={() => setActiveTab(tab.value)}
-                className={`px-3 py-1 h-7 sm:px-5 rounded-lg font-bold text-xs sm:text-[13px] transition-all duration-300 uppercase tracking-wide cursor-pointer ${activeTab.toLowerCase() === tab.value.toLowerCase()
+                className={`px-3.5 py-1.5 min-h-[34px] sm:px-5 rounded-lg font-bold text-[13px] sm:text-[14.5px] transition-all duration-300 uppercase tracking-wide cursor-pointer ${activeTab.toLowerCase() === tab.value.toLowerCase()
                   ? "bg-primary text-white shadow-md"
                   : "bg-transparent text-text-2 hover:bg-shade-1"
                   }`}

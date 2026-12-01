@@ -23,11 +23,11 @@ const Hero: React.FC<HeroProps> = () => {
     <div className="hero bg-transparent overflow-hidden pt-[18px] pb-[14px] relative z-10">
       <div className="custom-container mx-auto px-3">
         <div className="max-w-4xl mx-auto text-center">
-          <h1 className="text-[18px] font-bold text-black mb-[3px] font-bangla leading-[1.35] tracking-tight">
-            বিল্ডিং টেকনোলজি অ্যান্ড কনসালটেন্ট
+          <h1 className="text-[20px] sm:text-[22px] font-bold text-black mb-[4px] font-bangla leading-[1.35] tracking-tight">
+            বিল্ডিং টেকনোলজি এন্ড কন্সালটেন্ট
           </h1>
-          <h2 className="text-[18px] font-bold text-primary mb-0 font-bangla leading-[1.35] tracking-tight">
-            এস. আলম ই-জিপি টেন্ডার অ্যান্ড কনসালটেন্ট
+          <h2 className="text-[19px] sm:text-[21px] font-bold text-primary mb-0 font-bangla leading-[1.35] tracking-tight">
+            এস. আলম ইজিপি-টেন্ডার কন্সালটেন্ট
           </h2>
         </div>
       </div>

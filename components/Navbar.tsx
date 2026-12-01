@@ -5,6 +5,7 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import Image from "next/image";
 import { useMarquee } from "@/lib/hooks/use-gsap";
+import { Megaphone, Sparkles, ArrowUpRight } from "lucide-react";
 
 // Assets
 import Logo from "@/assets/icon/Logo.svg";
@@ -153,37 +154,77 @@ const Navbar: React.FC<NavbarProps> = ({ initialNotices = [] }) => {
 
   return (
     <div className="relative z-30">
-      {/* Top Notice Board */}
-      <div className="top_notice_board py-[6px] bg-[#ff253a]">
-        <div className="text_marquee flex items-center overflow-hidden">
-          {notices.length === 0 ? (
-            <span className="white-text-important text-[16px] font-[400] !font-bangla inline-block mx-auto">
-              No notices available.
-            </span>
-          ) : (
-            <div
-              className="text_single relative flex items-center whitespace-nowrap p-0 m-0 will-change-transform"
-              ref={marqueeRef}
-              onMouseEnter={handleMouseEnter}
-              onMouseLeave={handleMouseLeave}
-            >
-              {notices.map((notice) => (
-                <Link
-                  key={notice.id}
-                  href={notice.link}
-                  className="js_text text-white white-text-important text-[16px] font-[400] !font-bangla inline-block mr-[30px] pr-[30px] relative whitespace-nowrap hover:text-white/80 transition-colors"
-                >
-                  {notice.title}
-                  <span className="absolute top-[3px] right-0 w-[1px] h-[75%] bg-white opacity-30"></span>
-                </Link>
-              ))}
+      {/* Top Notice Board - Modern Trendy Infinity Slider */}
+      <div className="top_notice_board relative overflow-hidden bg-gradient-to-r from-[#052e2b] via-[#0a5c44] to-[#063b38] border-b border-emerald-400/25 shadow-[0_4px_20px_rgba(4,47,46,0.22)]">
+        {/* Subtle animated top shimmer highlight */}
+        <div
+          aria-hidden="true"
+          className="pointer-events-none absolute inset-x-0 top-0 h-[1.5px] bg-gradient-to-r from-transparent via-emerald-300/70 to-transparent"
+        />
+        <div
+          aria-hidden="true"
+          className="pointer-events-none absolute -top-10 left-1/4 w-64 h-20 rounded-full bg-emerald-400/15 blur-2xl"
+        />
+        <div
+          aria-hidden="true"
+          className="pointer-events-none absolute -bottom-10 right-1/4 w-64 h-20 rounded-full bg-teal-300/15 blur-2xl"
+        />
+
+        <div className="relative flex items-center py-[7px]">
+          {/* Left Pinned Live Update Badge */}
+          <div className="relative z-20 flex-shrink-0 pl-2.5 sm:pl-4 pr-3 sm:pr-5 bg-gradient-to-r from-[#052e2b] via-[#052e2b]/95 to-transparent flex items-center">
+            <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-gradient-to-r from-emerald-500/25 to-teal-400/20 border border-emerald-300/40 shadow-[0_0_15px_rgba(16,185,129,0.28)] backdrop-blur-md">
+              <span className="relative flex h-2 w-2">
+                <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-amber-300 opacity-80"></span>
+                <span className="relative inline-flex rounded-full h-2 w-2 bg-amber-400"></span>
+              </span>
+              <Megaphone className="w-3.5 h-3.5 text-emerald-200 animate-pulse" />
+              <span className="white-text-important text-[11px] sm:text-[12px] font-bold uppercase tracking-wider whitespace-nowrap">
+                Live Notice
+              </span>
             </div>
-          )}
+          </div>
+
+          {/* Scrolling Marquee Track */}
+          <div className="text_marquee relative flex-1 flex items-center overflow-hidden">
+            {notices.length === 0 ? (
+              <span className="white-text-important text-[15px] font-medium !font-bangla inline-block mx-auto">
+                No notices available.
+              </span>
+            ) : (
+              <div
+                className="text_single relative flex items-center whitespace-nowrap p-0 m-0 will-change-transform"
+                ref={marqueeRef}
+                onMouseEnter={handleMouseEnter}
+                onMouseLeave={handleMouseLeave}
+              >
+                {notices.map((notice) => (
+                  <Link
+                    key={notice.id}
+                    href={notice.link}
+                    className="js_text group inline-flex items-center gap-2.5 mr-[22px] px-3.5 py-[4px] rounded-full bg-white/[0.09] hover:bg-white/[0.20] border border-white/[0.15] hover:border-emerald-300/60 backdrop-blur-xs shadow-[0_2px_10px_rgba(0,0,0,0.12)] white-text-important text-[14.5px] sm:text-[15.5px] font-medium !font-bangla whitespace-nowrap transition-all duration-300"
+                  >
+                    <Sparkles className="w-3.5 h-3.5 text-amber-300 flex-shrink-0 group-hover:rotate-12 transition-transform duration-300" />
+                    <span className="white-text-important leading-snug">
+                      {notice.title}
+                    </span>
+                    <ArrowUpRight className="w-3.5 h-3.5 text-emerald-200/90 flex-shrink-0 group-hover:translate-x-0.5 group-hover:-translate-y-0.5 transition-transform duration-300" />
+                  </Link>
+                ))}
+              </div>
+            )}
+          </div>
+
+          {/* Right Soft Edge Fade Mask */}
+          <div
+            aria-hidden="true"
+            className="pointer-events-none absolute right-0 top-0 bottom-0 w-10 sm:w-16 bg-gradient-to-l from-[#063b38] via-[#063b38]/80 to-transparent z-20"
+          />
         </div>
       </div>
 
       {/* Top Bar */}
-      <div className="topbar hidden lg:block bg-white">
+      <div className="topbar hidden lg:block bg-gradient-to-r from-[#e6faef] via-[#f2fcf8] to-[#ecf6ff] border-b border-emerald-200/60">
         <div className="custom-container mx-auto">
           <div className="flex justify-between items-center py-2.5">
             <div className="flex justify-between items-center">
@@ -266,8 +307,8 @@ const Navbar: React.FC<NavbarProps> = ({ initialNotices = [] }) => {
       {/* Navbar */}
       <nav
         className={`w-full z-[50] transition-all duration-300 ${isFixed
-            ? "fixed top-0 left-0 right-0 bg-white/95 backdrop-blur-md shadow-lg py-1 border-b border-slate-100"
-            : "relative py-0"
+          ? "fixed top-0 left-0 right-0 bg-white/95 backdrop-blur-md shadow-lg py-1 border-b border-slate-100"
+          : "relative pt-2"
           }`}
       >
         <div className="custom-container">
@@ -329,8 +370,8 @@ const Navbar: React.FC<NavbarProps> = ({ initialNotices = [] }) => {
                 <Link
                   href="/contact"
                   className={`contact_btn cursor-pointer relative inline-flex items-center justify-center px-8 py-2.5 overflow-hidden tracking-tighter text-white bg-primary rounded-tl-lg rounded-tr-lg rounded-bl-0 rounded-br-lg group transition-all duration-300 ${pathname === "/contact"
-                      ? "ring-2 ring-primary ring-offset-2"
-                      : ""
+                    ? "ring-2 ring-primary ring-offset-2"
+                    : ""
                     }`}
                 >
                   <span className="absolute bottom-0 left-0 right-0 h-0 transition-all duration-500 ease-out bg-text-1 group-hover:h-full"></span>
@@ -398,8 +439,8 @@ const Navbar: React.FC<NavbarProps> = ({ initialNotices = [] }) => {
           <Link
             href="/"
             className={`block px-3 py-2 rounded-lg transition-all duration-300 ${isLinkActive("/", "home")
-                ? "text-primary bg-shade-1"
-                : "text-text-1 hover:text-primary hover:bg-shade-1"
+              ? "text-primary bg-shade-1"
+              : "text-text-1 hover:text-primary hover:bg-shade-1"
               }`}
             onClick={toggleMobileMenu}
           >
@@ -408,8 +449,8 @@ const Navbar: React.FC<NavbarProps> = ({ initialNotices = [] }) => {
           <Link
             href="/#services"
             className={`block px-3 py-2 rounded-lg transition-all duration-300 ${isLinkActive("/#services", "services")
-                ? "text-primary bg-shade-1"
-                : "text-text-1 hover:text-primary hover:bg-shade-1"
+              ? "text-primary bg-shade-1"
+              : "text-text-1 hover:text-primary hover:bg-shade-1"
               }`}
             onClick={toggleMobileMenu}
           >
@@ -418,8 +459,8 @@ const Navbar: React.FC<NavbarProps> = ({ initialNotices = [] }) => {
           <Link
             href="/#projects"
             className={`block px-3 py-2 rounded-lg transition-all duration-300 ${isLinkActive("/#projects", "projects")
-                ? "text-primary bg-shade-1"
-                : "text-text-1 hover:text-primary hover:bg-shade-1"
+              ? "text-primary bg-shade-1"
+              : "text-text-1 hover:text-primary hover:bg-shade-1"
               }`}
             onClick={toggleMobileMenu}
           >
@@ -428,8 +469,8 @@ const Navbar: React.FC<NavbarProps> = ({ initialNotices = [] }) => {
           <Link
             href="/egp-notice"
             className={`block px-3 py-2 rounded-lg transition-all duration-300 ${pathname.includes("notice")
-                ? "text-primary bg-shade-1"
-                : "text-text-1 hover:text-primary hover:bg-shade-1"
+              ? "text-primary bg-shade-1"
+              : "text-text-1 hover:text-primary hover:bg-shade-1"
               }`}
             onClick={toggleMobileMenu}
           >
@@ -438,8 +479,8 @@ const Navbar: React.FC<NavbarProps> = ({ initialNotices = [] }) => {
           <Link
             href="/about"
             className={`block px-3 py-2 rounded-lg transition-all duration-300 ${isLinkActive("/about")
-                ? "text-primary bg-shade-1"
-                : "text-text-1 hover:text-primary hover:bg-shade-1"
+              ? "text-primary bg-shade-1"
+              : "text-text-1 hover:text-primary hover:bg-shade-1"
               }`}
             onClick={toggleMobileMenu}
           >

@@ -685,14 +685,15 @@ export default function SingleNoticeClient({
           border-right: 1px solid #000000 !important;
         }
         .pdf-page-box .details-footer-label {
-          width: 168px !important;
-          min-width: 168px !important;
+          width: auto !important;
+          min-width: 0 !important;
           flex-shrink: 0 !important;
           display: flex !important;
           align-items: center !important;
-          padding: 4px 8px !important;
+          justify-content: center !important;
+          padding: 5px 12px !important;
           border-right: 1px solid #000000 !important;
-          font-size: 11px !important;
+          font-size: 12.5px !important;
           font-weight: 800 !important;
           text-transform: uppercase !important;
           white-space: nowrap !important;
@@ -750,19 +751,20 @@ export default function SingleNoticeClient({
           background: #ffffff !important;
         }
         .pdf-page-box .warning-footer-label {
-          width: 168px !important;
-          min-width: 168px !important;
+          width: auto !important;
+          min-width: 0 !important;
           flex-shrink: 0 !important;
           display: flex !important;
           align-items: center !important;
-          padding: 4px 8px !important;
+          justify-content: center !important;
+          padding: 5px 12px !important;
           background-color: #dc2626 !important;
           border-right: 1px solid #000000 !important;
-          font-size: 11.5px !important;
+          font-size: 12.5px !important;
           font-weight: 800 !important;
           text-transform: uppercase !important;
           white-space: nowrap !important;
-          color: #ffffff !important;
+          color: #000000 !important;
           box-sizing: border-box !important;
         }
         .pdf-page-box .warning-footer-text, .pdf-page-box .warning-footer-text * {
@@ -1000,7 +1002,7 @@ export default function SingleNoticeClient({
         });
         pageEl
           .querySelectorAll(
-            "thead th, thead th *, .date-block-badge, .date-block-badge *, .details-footer-label, .details-footer-label *"
+            "thead th, thead th *, .date-block-badge, .date-block-badge *, .details-footer-label, .details-footer-label *, .warning-footer-label, .warning-footer-label *"
           )
           .forEach((el: any) => {
             if (el.style) {
@@ -1590,14 +1592,15 @@ export default function SingleNoticeClient({
                 border-right: 1px solid #000000 !important;
               }
               .details-footer-label {
-                width: 168px !important;
-                min-width: 168px !important;
+                width: auto !important;
+                min-width: 0 !important;
                 flex-shrink: 0 !important;
                 display: flex !important;
                 align-items: center !important;
-                padding: 4px 8px !important;
+                justify-content: center !important;
+                padding: 5px 12px !important;
                 border-right: 1px solid #000000 !important;
-                font-size: 11px !important;
+                font-size: 12.5px !important;
                 font-weight: 800 !important;
                 text-transform: uppercase !important;
                 white-space: nowrap !important;
@@ -1657,19 +1660,20 @@ export default function SingleNoticeClient({
                 break-inside: avoid !important;
               }
               .warning-footer-label {
-                width: 168px !important;
-                min-width: 168px !important;
+                width: auto !important;
+                min-width: 0 !important;
                 flex-shrink: 0 !important;
                 display: flex !important;
                 align-items: center !important;
-                padding: 4px 8px !important;
+                justify-content: center !important;
+                padding: 5px 12px !important;
                 background-color: #dc2626 !important;
                 border-right: 1px solid #000000 !important;
-                font-size: 11.5px !important;
+                font-size: 12.5px !important;
                 font-weight: 800 !important;
                 text-transform: uppercase !important;
                 white-space: nowrap !important;
-                color: #ffffff !important;
+                color: #000000 !important;
                 box-sizing: border-box !important;
                 -webkit-print-color-adjust: exact !important;
                 print-color-adjust: exact !important;
@@ -1831,7 +1835,7 @@ export default function SingleNoticeClient({
   if (parsedTables.length > 0) {
     return (
       <div className="w-full min-h-screen bg-transparent select-text relative font-bangla pb-20">
-        <PageBackgroundWatermark variant="subtle" />
+        <PageBackgroundWatermark variant="quickview" />
         {/* Dynamic Global Header/Footer Suppressor */}
         <style
           dangerouslySetInnerHTML={{
@@ -1915,10 +1919,18 @@ export default function SingleNoticeClient({
           .pwd-table-block .details-footer-col:first-child {
             border-right: 1px solid #000000 !important;
           }
+          .pwd-table-block thead th,
+          .pwd-table-block thead th *,
+          .pwd-table-block .date-block-badge,
+          .pwd-table-block .date-block-badge * {
+            color: #000000 !important;
+          }
           .pwd-table-block .details-footer-label {
-            width: 168px;
-            min-width: 168px;
+            width: auto !important;
+            min-width: 0 !important;
             white-space: nowrap;
+            justify-content: center;
+            color: #000000 !important;
             border-right: 1px solid #000000 !important;
           }
           .pwd-table-block .warning-footer-block {
@@ -1930,9 +1942,11 @@ export default function SingleNoticeClient({
             border-bottom: 1px solid #000000 !important;
           }
           .pwd-table-block .warning-footer-label {
-            width: 168px;
-            min-width: 168px;
+            width: auto !important;
+            min-width: 0 !important;
             white-space: nowrap;
+            justify-content: center;
+            color: #000000 !important;
             border-right: 1px solid #000000 !important;
           }
           @media (max-width: 767px) {
@@ -1946,7 +1960,7 @@ export default function SingleNoticeClient({
         />
 
         {/* Fullscreen Top Navigation Bar */}
-        <div className="w-full bg-white/95 backdrop-blur-xs border-b border-slate-200 py-3.5 px-3 flex flex-wrap justify-center gap-3 print:hidden relative z-10">
+        <div className="w-full bg-gradient-to-r from-[#e6faef]/90 via-[#eff8ff]/90 to-[#fefae8]/90 backdrop-blur-md border-b border-emerald-200/70 shadow-[0_2px_14px_rgba(16,185,129,0.08)] py-3.5 px-3 flex flex-wrap justify-center gap-3 print:hidden relative z-10">
           <Link
             href="/"
             className="bg-[#e74c3c] hover:bg-[#c0392b] !text-white px-3 py-2.5 rounded-lg font-bold text-xs uppercase flex items-center gap-2 shadow-sm transition-all cursor-pointer"
@@ -2196,9 +2210,7 @@ export default function SingleNoticeClient({
                                 style={{
                                   backgroundColor:
                                     table.headerBgColor || defaultHeaderBg,
-                                  color: getHeaderTextColorHex(
-                                    table.headerBgColor || defaultHeaderBg
-                                  ),
+                                  color: "#000000",
                                   padding: "3px 10px",
                                   borderLeft: "1px solid #000000",
                                   WebkitPrintColorAdjust: "exact",
@@ -2225,9 +2237,7 @@ export default function SingleNoticeClient({
                             style={{
                               backgroundColor:
                                 table.headerBgColor || defaultHeaderBg,
-                              color: getHeaderTextColorHex(
-                                table.headerBgColor || defaultHeaderBg,
-                              ),
+                              color: "#000000",
                               textAlign: "center",
                             }}
                           >
@@ -2265,9 +2275,7 @@ export default function SingleNoticeClient({
                               style={{
                                 backgroundColor:
                                   table.headerBgColor || defaultHeaderBg,
-                                color: getHeaderTextColorHex(
-                                  table.headerBgColor || defaultHeaderBg,
-                                ),
+                                color: "#000000",
                               }}
                             >
                               {formatHeaderTitle(hdr)}
@@ -2564,10 +2572,10 @@ export default function SingleNoticeClient({
                     {/* Left Column: BD/PAY ORDER TO */}
                     <div className="details-footer-col flex items-stretch p-0">
                       <div
-                        className="details-footer-label flex items-center px-2.5 py-2 text-[11px] font-extrabold uppercase tracking-wide flex-shrink-0"
+                        className="details-footer-label flex items-center justify-center px-3.5 py-2 text-[13.5px] font-extrabold uppercase tracking-wide flex-shrink-0 whitespace-nowrap"
                         style={{
                           backgroundColor: table.headerBgColor || defaultHeaderBg,
-                          color: getHeaderTextColorHex(table.headerBgColor || defaultHeaderBg),
+                          color: "#000000",
                           WebkitPrintColorAdjust: "exact",
                           printColorAdjust: "exact",
                         }}
@@ -2582,10 +2590,10 @@ export default function SingleNoticeClient({
                     {/* Right Column: CONTACT INFORMATION */}
                     <div className="details-footer-col flex items-stretch p-0">
                       <div
-                        className="details-footer-label flex items-center px-2.5 py-2 text-[11px] font-extrabold uppercase tracking-wide flex-shrink-0"
+                        className="details-footer-label flex items-center justify-center px-3.5 py-2 text-[13.5px] font-extrabold uppercase tracking-wide flex-shrink-0 whitespace-nowrap"
                         style={{
                           backgroundColor: table.headerBgColor || defaultHeaderBg,
-                          color: getHeaderTextColorHex(table.headerBgColor || defaultHeaderBg),
+                          color: "#000000",
                           WebkitPrintColorAdjust: "exact",
                           printColorAdjust: "exact",
                         }}
@@ -2615,10 +2623,10 @@ export default function SingleNoticeClient({
                 {table.bottomWarning && (
                   <div className="warning-footer-block w-full bg-white flex items-stretch p-0 text-black">
                     <div
-                      className="warning-footer-label flex items-center px-2.5 py-2 text-[12px] font-extrabold uppercase tracking-wide flex-shrink-0"
+                      className="warning-footer-label flex items-center justify-center px-3.5 py-2 text-[13.5px] font-extrabold uppercase tracking-wide flex-shrink-0 whitespace-nowrap"
                       style={{
                         backgroundColor: "#dc2626",
-                        color: "#ffffff",
+                        color: "#000000",
                         WebkitPrintColorAdjust: "exact",
                         printColorAdjust: "exact",
                       }}
@@ -2644,7 +2652,7 @@ export default function SingleNoticeClient({
   // 2. STANDARD NOTICE LAYOUT
   return (
     <div className="single_notice_page bg-transparent py-16 min-h-screen relative select-text">
-      <PageBackgroundWatermark variant="subtle" />
+      <PageBackgroundWatermark variant="quickview" />
       <style
         dangerouslySetInnerHTML={{
           __html: `
@@ -2697,10 +2705,18 @@ export default function SingleNoticeClient({
         .single_notice_page .pwd-table-block .details-footer-col:first-child {
           border-right: 1px solid #000000 !important;
         }
+        .single_notice_page .pwd-table-block thead th,
+        .single_notice_page .pwd-table-block thead th *,
+        .single_notice_page .pwd-table-block .date-block-badge,
+        .single_notice_page .pwd-table-block .date-block-badge * {
+          color: #000000 !important;
+        }
         .single_notice_page .pwd-table-block .details-footer-label {
-          width: 168px;
-          min-width: 168px;
+          width: auto !important;
+          min-width: 0 !important;
           white-space: nowrap;
+          justify-content: center;
+          color: #000000 !important;
           border-right: 1px solid #000000 !important;
         }
         .single_notice_page .pwd-table-block .warning-footer-block {
@@ -2712,9 +2728,11 @@ export default function SingleNoticeClient({
           border-bottom: 1px solid #000000 !important;
         }
         .single_notice_page .pwd-table-block .warning-footer-label {
-          width: 168px;
-          min-width: 168px;
+          width: auto !important;
+          min-width: 0 !important;
           white-space: nowrap;
+          justify-content: center;
+          color: #000000 !important;
           border-right: 1px solid #000000 !important;
         }
         @media (max-width: 767px) {
@@ -3020,9 +3038,7 @@ export default function SingleNoticeClient({
                                       style={{
                                         backgroundColor:
                                           table.headerBgColor || defaultHeaderBg,
-                                        color: getHeaderTextColorHex(
-                                          table.headerBgColor || defaultHeaderBg
-                                        ),
+                                        color: "#000000",
                                         padding: "3px 10px",
                                         borderLeft: "1px solid #000000",
                                         WebkitPrintColorAdjust: "exact",
@@ -3049,9 +3065,7 @@ export default function SingleNoticeClient({
                                   style={{
                                     backgroundColor:
                                       table.headerBgColor || defaultHeaderBg,
-                                    color: getHeaderTextColorHex(
-                                      table.headerBgColor || defaultHeaderBg,
-                                    ),
+                                    color: "#000000",
                                     textAlign: "center",
                                   }}
                                 >
@@ -3077,9 +3091,7 @@ export default function SingleNoticeClient({
                                     style={{
                                       backgroundColor:
                                         table.headerBgColor || defaultHeaderBg,
-                                      color: getHeaderTextColorHex(
-                                        table.headerBgColor || defaultHeaderBg,
-                                      ),
+                                      color: "#000000",
                                       textAlign: "center",
                                     }}
                                   >
@@ -3356,10 +3368,10 @@ export default function SingleNoticeClient({
                           {/* Left Column: BD/PAY ORDER TO */}
                           <div className="details-footer-col flex items-stretch p-0">
                             <div
-                              className="details-footer-label flex items-center px-2.5 py-2 text-[11px] font-extrabold uppercase tracking-wide flex-shrink-0"
+                              className="details-footer-label flex items-center justify-center px-3.5 py-2 text-[13.5px] font-extrabold uppercase tracking-wide flex-shrink-0 whitespace-nowrap"
                               style={{
                                 backgroundColor: table.headerBgColor || defaultHeaderBg,
-                                color: getHeaderTextColorHex(table.headerBgColor || defaultHeaderBg),
+                                color: "#000000",
                                 WebkitPrintColorAdjust: "exact",
                                 printColorAdjust: "exact",
                               }}
@@ -3374,10 +3386,10 @@ export default function SingleNoticeClient({
                           {/* Right Column: CONTACT INFORMATION */}
                           <div className="details-footer-col flex items-stretch p-0">
                             <div
-                              className="details-footer-label flex items-center px-2.5 py-2 text-[11px] font-extrabold uppercase tracking-wide flex-shrink-0"
+                              className="details-footer-label flex items-center justify-center px-3.5 py-2 text-[13.5px] font-extrabold uppercase tracking-wide flex-shrink-0 whitespace-nowrap"
                               style={{
                                 backgroundColor: table.headerBgColor || defaultHeaderBg,
-                                color: getHeaderTextColorHex(table.headerBgColor || defaultHeaderBg),
+                                color: "#000000",
                                 WebkitPrintColorAdjust: "exact",
                                 printColorAdjust: "exact",
                               }}
@@ -3407,10 +3419,10 @@ export default function SingleNoticeClient({
                       {table.bottomWarning && (
                         <div className="warning-footer-block w-full bg-white flex items-stretch p-0 text-black">
                           <div
-                            className="warning-footer-label flex items-center px-2.5 py-2 text-[12px] font-extrabold uppercase tracking-wide flex-shrink-0"
+                            className="warning-footer-label flex items-center justify-center px-3.5 py-2 text-[13.5px] font-extrabold uppercase tracking-wide flex-shrink-0 whitespace-nowrap"
                             style={{
                               backgroundColor: "#dc2626",
-                              color: "#ffffff",
+                              color: "#000000",
                               WebkitPrintColorAdjust: "exact",
                               printColorAdjust: "exact",
                             }}

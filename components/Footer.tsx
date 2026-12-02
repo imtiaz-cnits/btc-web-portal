@@ -3,9 +3,12 @@
 import React, { useEffect, useState } from "react";
 import Link from "next/link";
 import Image from "next/image";
+import { MapPin, PhoneCall, Mail, Globe, UserCheck, MessageCircle } from "lucide-react";
 
 // Assets
 import FooterLogo from "@/assets/icon/Logo.svg";
+
+const WHATSAPP_OFFICE_URL = "https://wa.me/8801972805086";
 
 const Footer: React.FC = () => {
   const [isVisible, setIsVisible] = useState(false);
@@ -17,6 +20,7 @@ const Footer: React.FC = () => {
       setIsVisible(window.scrollY > 100);
     };
     window.addEventListener("scroll", handleScroll);
+    handleScroll();
     setCurrentYear(new Date().getFullYear());
     return () => window.removeEventListener("scroll", handleScroll);
   }, []);
@@ -39,7 +43,7 @@ const Footer: React.FC = () => {
           >
             <span className="absolute bottom-0 left-0 right-0 h-0 transition-all duration-500 ease-out bg-secondary group-hover:h-full"></span>
             <span className="relative text-base font-semibold text-white group-hover:text-text-1 transition-colors duration-500 uppercase font-secondary">
-              LET'S DISCUSS
+              LET&apos;S DISCUSS
             </span>
           </Link>
         </div>
@@ -47,149 +51,191 @@ const Footer: React.FC = () => {
       {/* CTA End */}
 
       {/* Footer Start */}
-      <footer className="bg-shade-1/30">
+      <footer className="bg-gradient-to-br from-[#effcf4] via-[#f7fdfb] to-[#eef7ff] border-t border-emerald-200/70">
         <div className="custom-container">
-          <div className="flex flex-col lg:flex-row items-start md:items-center text-center pt-[100px] gap-2.5 pb-10 md:flex-row md:justify-between md:text-left">
-            <div className="information">
+          <div className="grid grid-cols-1 lg:grid-cols-12 items-start pt-[96px] pb-12 gap-8 lg:gap-10">
+            {/* Left Brand Info */}
+            <div className="information lg:col-span-5">
               <div className="mb-5 flex justify-start">
                 <Image
                   src={FooterLogo}
                   alt="BTC Company Logo"
-                  width={150}
-                  height={50}
-                  className="max-w-[150px] object-contain"
+                  width={155}
+                  height={52}
+                  className="max-w-[155px] object-contain"
                 />
               </div>
-              <h2 className="max-w-[650px] text-[28px] text-left text-primary mb-10 font-normal font-primary uppercase leading-tight">
-                IMPROVING PEOPLE'S FUTURES THROUGH BUILDING INFRASTRUCTURE
+              <h2 className="max-w-[540px] text-[24px] sm:text-[27px] text-left text-primary mb-3 font-semibold font-primary uppercase leading-snug">
+                IMPROVING PEOPLE&apos;S FUTURES THROUGH BUILDING INFRASTRUCTURE
               </h2>
-              <div className="flex gap-2.5 mb-[30px] justify-start">
+              <p className="text-slate-600 text-sm sm:text-[15px] font-medium font-secondary mb-6 leading-relaxed">
+                Building Technology &amp; Consultant &bull; S. Alom EGP Tender &amp; Consultant
+              </p>
+
+              {/* Social Icons (Facebook + WhatsApp) */}
+              <div className="flex items-center gap-3 justify-start">
                 <a
                   href="https://www.facebook.com/egpbtc"
                   target="_blank"
                   rel="noopener noreferrer"
-                  className="relative w-10 h-10 rounded-full bg-text-1 text-secondary flex justify-center items-center text-xl transition duration-400 group overflow-hidden"
+                  title="Visit BTC Facebook Page"
+                  className="relative w-11 h-11 rounded-full bg-text-1 text-secondary flex justify-center items-center text-lg shadow-md transition-all duration-300 group overflow-hidden hover:-translate-y-0.5"
                 >
                   <span className="relative z-[2] group-hover:text-secondary">
-                    <i className="fa-brands fa-facebook-f z-[1] text-white group-hover:text-[var(--secondary-color)]"></i>
+                    <i className="fa-brands fa-facebook-f text-white group-hover:text-white"></i>
                   </span>
-                  <span className="absolute w-0 h-0 transition-all duration-400 bg-primary rounded-full group-hover:w-10 group-hover:h-10 z-[1]"></span>
+                  <span className="absolute w-0 h-0 transition-all duration-300 bg-[#1877F2] rounded-full group-hover:w-11 group-hover:h-11 z-[1]"></span>
+                </a>
+
+                <a
+                  href={WHATSAPP_OFFICE_URL}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  title="Chat on WhatsApp (Office: 01972-805086)"
+                  className="relative w-11 h-11 rounded-full bg-[#25D366] text-white flex justify-center items-center text-xl shadow-md shadow-[#25D366]/30 transition-all duration-300 group overflow-hidden hover:-translate-y-0.5"
+                >
+                  <span className="relative z-[2]">
+                    <i className="fa-brands fa-whatsapp text-white"></i>
+                  </span>
+                  <span className="absolute w-0 h-0 transition-all duration-300 bg-[#128C7E] rounded-full group-hover:w-11 group-hover:h-11 z-[1]"></span>
                 </a>
               </div>
             </div>
-            <div className="contact_wrapper">
-              <div className="mb-[30px] flex justify-start">
-                <span className="text-xl font-medium text-text-1 px-5 py-2.5 rounded-[12px] border border-primary uppercase font-primary">
-                  CONTACT US
-                </span>
-              </div>
-              <div className="flex flex-col gap-4 justify-start text-left items-start">
-                <div className="contact_item flex items-center gap-2.5">
-                  <div className="icon">
-                    <svg
-                      width="32"
-                      height="32"
-                      viewBox="0 0 56 56"
-                      fill="none"
-                      xmlns="http://www.w3.org/2000/svg"
-                    >
-                      <circle cx="28" cy="28" r="28" className="fill-primary" />
-                      <path
-                        d="M27.6667 29.6667C29.8758 29.6667 31.6667 27.8758 31.6667 25.6667C31.6667 23.4575 29.8758 21.6667 27.6667 21.6667C25.4575 21.6667 23.6667 23.4575 23.6667 25.6667C23.6667 27.8758 25.4575 29.6667 27.6667 29.6667Z"
-                        stroke="currentColor"
-                        className="text-white"
-                        strokeWidth="2"
-                        strokeLinecap="round"
-                        strokeLinejoin="round"
-                      />
-                      <path
-                        d="M27.6667 41.6667C33 36.3333 38.3333 31.5577 38.3333 25.6667C38.3333 19.7756 33.5577 15 27.6667 15C21.7756 15 17 19.7756 17 25.6667C17 31.5577 22.3333 36.3333 27.6667 41.6667Z"
-                        stroke="currentColor"
-                        className="text-white"
-                        strokeWidth="2"
-                        strokeLinecap="round"
-                        strokeLinejoin="round"
-                      />
-                    </svg>
+
+            {/* Right Modern Highlighted Contact Information Card */}
+            <div className="contact_wrapper lg:col-span-7 w-full">
+              <div className="relative rounded-2xl bg-white/90 backdrop-blur-md border border-emerald-200/85 shadow-[0_12px_36px_rgba(16,185,129,0.10)] p-5 sm:p-6 overflow-hidden">
+                {/* Top Accent Strip */}
+                <div
+                  aria-hidden="true"
+                  className="absolute inset-x-0 top-0 h-1 bg-gradient-to-r from-primary via-[#FAC410] to-[#25D366]"
+                />
+
+                {/* Header Row */}
+                <div className="flex flex-wrap items-center justify-between gap-3 mb-5">
+                  <span className="inline-flex items-center gap-2 text-sm sm:text-base font-bold text-slate-900 px-4 py-1.5 rounded-xl bg-gradient-to-r from-emerald-50 to-amber-50 border border-emerald-200/80 uppercase font-primary tracking-wide">
+                    <span className="w-2 h-2 rounded-full bg-primary"></span>
+                    CONTACT INFORMATION
+                  </span>
+
+                  <a
+                    href={WHATSAPP_OFFICE_URL}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-[#25D366] hover:bg-[#1ebe5d] !text-white text-xs sm:text-[13px] font-bold shadow-sm shadow-[#25D366]/30 transition-all duration-300 hover:-translate-y-0.5"
+                  >
+                    <i className="fa-brands fa-whatsapp text-base text-white"></i>
+                    <span>WhatsApp Office: 01972-805086</span>
+                  </a>
+                </div>
+
+                {/* Leadership Cards (from Visiting Cards) */}
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5 mb-4">
+                  {/* Managing Director */}
+                  <div className="rounded-xl bg-gradient-to-br from-emerald-50/90 to-white border border-emerald-200/80 p-3.5 hover:border-primary/60 hover:shadow-sm transition-all">
+                    <div className="flex items-start gap-2.5">
+                      <span className="w-9 h-9 rounded-lg bg-primary/15 text-primary flex items-center justify-center shrink-0 mt-0.5">
+                        <UserCheck className="w-4 h-4" />
+                      </span>
+                      <div className="min-w-0">
+                        <h3 className="text-[15px] font-bold text-slate-900 leading-snug">
+                          Engr. Md. Shah Alom (Abir)
+                        </h3>
+                        <p className="text-[12px] font-bold text-emerald-700 leading-tight mt-0.5">
+                          Managing Director &bull; B.Sc. in Engr. (Civil)
+                        </p>
+                        <a
+                          href="tel:01711805086"
+                          className="inline-flex items-center gap-1.5 mt-2 text-[13.5px] font-bold text-slate-800 hover:text-primary transition-colors"
+                        >
+                          <PhoneCall className="w-3.5 h-3.5 text-primary shrink-0" />
+                          <span>01711-805086</span>
+                        </a>
+                      </div>
+                    </div>
                   </div>
-                  <div className="location max-w-[300px] flex flex-col font-secondary">
+
+                  {/* Executive Director */}
+                  <div className="rounded-xl bg-gradient-to-br from-sky-50/90 to-white border border-sky-200/80 p-3.5 hover:border-sky-400/70 hover:shadow-sm transition-all">
+                    <div className="flex items-start gap-2.5">
+                      <span className="w-9 h-9 rounded-lg bg-sky-500/15 text-sky-700 flex items-center justify-center shrink-0 mt-0.5">
+                        <UserCheck className="w-4 h-4" />
+                      </span>
+                      <div className="min-w-0">
+                        <h3 className="text-[15px] font-bold text-slate-900 leading-snug">
+                          Md. Imran Hasan
+                        </h3>
+                        <p className="text-[12px] font-bold text-sky-700 leading-tight mt-0.5">
+                          Executive Director
+                        </p>
+                        <a
+                          href="tel:01711010929"
+                          className="inline-flex items-center gap-1.5 mt-2 text-[13.5px] font-bold text-slate-800 hover:text-sky-700 transition-colors"
+                        >
+                          <PhoneCall className="w-3.5 h-3.5 text-sky-600 shrink-0" />
+                          <span>01711-010929</span>
+                        </a>
+                      </div>
+                    </div>
+                  </div>
+                </div>
+
+                {/* Office Address, WhatsApp, Email & Web */}
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 pt-3 border-t border-emerald-100">
+                  {/* Office Location */}
+                  <a
+                    href="https://maps.google.com/?q=L.M.B+Market,+Abdul+Hamid+Road,+Pabna"
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="flex items-start gap-2.5 p-2.5 rounded-xl bg-slate-50/90 hover:bg-emerald-50/70 border border-slate-200/70 hover:border-emerald-300/70 transition-all group"
+                  >
+                    <span className="w-8 h-8 rounded-lg bg-primary text-white flex items-center justify-center shrink-0 shadow-xs">
+                      <MapPin className="w-4 h-4" />
+                    </span>
+                    <div className="text-left">
+                      <span className="block text-[11px] font-bold uppercase tracking-wider text-emerald-700">
+                        Office Address
+                      </span>
+                      <span className="block text-[13px] font-semibold text-slate-800 group-hover:text-primary leading-snug mt-0.5">
+                        L.M.B Market-1st Floor (Bina-Bani Hall Side), Abdul Hamid Road, Pabna.
+                      </span>
+                    </div>
+                  </a>
+
+                  {/* Email, WhatsApp Off & Website */}
+                  <div className="flex flex-col justify-center gap-2 p-2.5 rounded-xl bg-slate-50/90 border border-slate-200/70">
                     <a
-                      href="https://maps.google.com/?q=L.M.B+Market,+Abdul+Hamid+Road,+Pabna"
+                      href={WHATSAPP_OFFICE_URL}
                       target="_blank"
                       rel="noopener noreferrer"
-                      className="text-text-1 hover:text-primary transition-colors"
+                      className="flex items-center gap-2 text-[13px] font-bold text-[#128C7E] hover:text-[#25D366] transition-colors"
                     >
-                      L.M.B Market (1st Floor) Abdul Hamid Road, Pabna
+                      <span className="w-7 h-7 rounded-lg bg-[#25D366]/15 text-[#25D366] flex items-center justify-center shrink-0">
+                        <MessageCircle className="w-3.5 h-3.5" />
+                      </span>
+                      <span>01972-805086 (Off. WhatsApp)</span>
                     </a>
-                  </div>
-                </div>
-                <div className="contact_item flex items-center gap-2.5">
-                  <div className="icon">
-                    <svg
-                      width="32"
-                      height="32"
-                      viewBox="0 0 56 56"
-                      fill="none"
-                      xmlns="http://www.w3.org/2000/svg"
-                    >
-                      <circle cx="28" cy="28" r="28" className="fill-primary" />
-                      <path
-                        d="M30.7328 19.9998C32.0352 20.2539 33.232 20.8908 34.1703 21.8291C35.1085 22.7673 35.7454 23.9642 35.9995 25.2665M30.7328 14.6665C33.4385 14.9671 35.9616 16.1787 37.8878 18.1025C39.814 20.0263 41.0289 22.5479 41.3328 25.2532M25.6355 30.4839C24.0334 28.8818 22.7683 27.0703 21.8403 25.1375C21.7605 24.9712 21.7206 24.8881 21.6899 24.7829C21.581 24.4091 21.6592 23.9501 21.8859 23.6335C21.9497 23.5444 22.0259 23.4682 22.1783 23.3158C22.6445 22.8497 22.8775 22.6166 23.0299 22.3822C23.6046 21.4984 23.6046 20.3589 23.0299 19.4751C22.8775 19.2407 22.6445 19.0076 22.1783 18.5415L21.9185 18.2817C21.2099 17.5731 20.8556 17.2188 20.4751 17.0263C19.7184 16.6436 18.8247 16.6436 18.0679 17.0263C17.6874 17.2188 17.3331 17.5731 16.6245 18.2817L16.4144 18.4919C15.7082 19.198 15.3551 19.5511 15.0854 20.0311C14.7862 20.5638 14.5711 21.3911 14.5729 22.0021C14.5745 22.5527 14.6813 22.929 14.8949 23.6816C16.0429 27.7261 18.2089 31.5426 21.3928 34.7266C24.5768 37.9105 28.3933 40.0765 32.4378 41.2245C33.1904 41.4381 33.5667 41.5449 34.1173 41.5465C34.7283 41.5483 35.5556 41.3332 36.0883 41.034C36.5683 40.7643 36.9214 40.4112 37.6276 39.7051L37.8377 39.4949C38.5463 38.7863 38.9006 38.432 39.0931 38.0515C39.4758 37.2947 39.4758 36.401 39.0931 35.6443C38.9006 35.2638 38.5463 34.9095 37.8377 34.2009L37.5779 33.9411C37.1118 33.4749 36.8787 33.2419 36.6443 33.0895C35.7605 32.5148 34.621 32.5148 33.7372 33.0895C33.5028 33.2419 33.2697 33.4749 32.8036 33.9411C32.6512 34.0935 32.575 34.1697 32.4859 34.2335C32.1693 34.4602 31.7103 34.5384 31.3365 34.4295C31.2313 34.3988 31.1482 34.3589 30.9819 34.2791C29.0491 33.3511 27.2376 32.086 25.6355 30.4839Z"
-                        stroke="currentColor"
-                        className="text-white"
-                        strokeWidth="2"
-                        strokeLinecap="round"
-                        strokeLinejoin="round"
-                      />
-                    </svg>
-                  </div>
-                  <div className="number flex flex-col font-secondary">
+
                     <a
-                      href="tel:01711805086"
-                      className="text-text-1 hover:text-primary transition-colors"
+                      href="mailto:salomdhaka@gmail.com"
+                      className="flex items-center gap-2 text-[13px] font-semibold text-slate-800 hover:text-primary transition-colors"
                     >
-                      01711805086 (Shah Alom)
+                      <span className="w-7 h-7 rounded-lg bg-[#FAC410]/25 text-amber-800 flex items-center justify-center shrink-0">
+                        <Mail className="w-3.5 h-3.5" />
+                      </span>
+                      <span className="truncate">salomdhaka@gmail.com</span>
                     </a>
+
                     <a
-                      href="tel:01711010929"
-                      className="text-text-1 hover:text-primary transition-colors"
+                      href="https://www.egpbtc.com"
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="flex items-center gap-2 text-[13px] font-semibold text-slate-800 hover:text-primary transition-colors"
                     >
-                      01711010929 (Imran)
-                    </a>
-                  </div>
-                </div>
-                <div className="contact_item flex items-center gap-2.5">
-                  <div className="icon">
-                    <svg
-                      width="32"
-                      height="32"
-                      viewBox="0 0 56 56"
-                      fill="none"
-                      xmlns="http://www.w3.org/2000/svg"
-                    >
-                      <circle cx="28" cy="28" r="28" className="fill-primary" />
-                      <path
-                        d="M11 19C11 17.8954 11.8954 17 13 17H43C44.1046 17 45 17.8954 45 19V37C45 38.1046 44.1046 39 43 39H13C11.8954 39 11 38.1046 11 37V19Z"
-                        stroke="#fff"
-                        strokeWidth="2"
-                        strokeLinecap="round"
-                        strokeLinejoin="round"
-                      />
-                      <path
-                        d="M11 19L28 31L45 19"
-                        stroke="#fff"
-                        strokeWidth="2"
-                        strokeLinecap="round"
-                        strokeLinejoin="round"
-                      />
-                    </svg>
-                  </div>
-                  <div className="email font-secondary">
-                    <a
-                      href="mailto:info@egpbtc.com"
-                      className="text-text-1 hover:text-primary transition-colors"
-                    >
-                      info@egpbtc.com
+                      <span className="w-7 h-7 rounded-lg bg-emerald-100 text-emerald-700 flex items-center justify-center shrink-0">
+                        <Globe className="w-3.5 h-3.5" />
+                      </span>
+                      <span>www.egpbtc.com</span>
                     </a>
                   </div>
                 </div>
@@ -197,17 +243,20 @@ const Footer: React.FC = () => {
             </div>
           </div>
         </div>
-        <div className="border-t border-primary/20">
-          <div className="custom-container py-5">
-            <div className="flex flex-col md:flex-row justify-between items-center gap-4 text-text-2 font-secondary text-sm">
-              <p>
-                © {currentYear} Building Technology & Consultant. All rights
-                reserved.
+
+        {/* Bottom Copyright Bar */}
+        <div className="border-t border-primary/20 bg-white/50">
+          <div className="custom-container py-4">
+            <div className="flex flex-col md:flex-row justify-between items-center gap-3 text-text-2 font-secondary text-sm">
+              <p className="text-sm leading-normal">
+                © {currentYear} Building Technology &amp; Consultant. All rights reserved.
               </p>
-              <p>
-                Design & Developed by{" "}
+              <p className="text-sm leading-normal">
+                Design &amp; Developed by{" "}
                 <a
                   href="https://codenextit.com/"
+                  target="_blank"
+                  rel="noopener noreferrer"
                   className="!text-primary font-bold hover:underline"
                 >
                   CODENEXT IT
@@ -219,10 +268,26 @@ const Footer: React.FC = () => {
       </footer>
       {/* Footer End */}
 
+      {/* Floating Round WhatsApp Button (Sits above Back-to-Top; smoothly drops down when Back-to-Top hides) */}
+      <a
+        href={WHATSAPP_OFFICE_URL}
+        target="_blank"
+        rel="noopener noreferrer"
+        aria-label="WhatsApp Office 01972-805086"
+        title="WhatsApp Office: 01972-805086"
+        className={`print:hidden fixed right-6 sm:right-8 z-50 w-12 h-12 rounded-full bg-[#25D366] hover:bg-[#1ebe5d] !text-white shadow-lg shadow-[#25D366]/40 flex items-center justify-center transition-all duration-300 hover:scale-110 active:scale-95 ${
+          isVisible ? "bottom-[88px] sm:bottom-[92px]" : "bottom-6 sm:bottom-8"
+        }`}
+      >
+        <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-[#25D366] opacity-30 pointer-events-none"></span>
+        <i className="fa-brands fa-whatsapp text-[24px] text-white relative z-10"></i>
+      </a>
+
       {/* Back to Top Button */}
       <button
         onClick={scrollToTop}
-        className={`fixed bottom-8 right-8 z-50 bg-primary text-secondary w-12 h-12 rounded-full shadow-lg flex items-center justify-center transition-all duration-300 hover:bg-text-1 hover:-translate-y-1 ${
+        aria-label="Back to top"
+        className={`print:hidden fixed bottom-6 sm:bottom-8 right-6 sm:right-8 z-50 bg-primary text-secondary w-12 h-12 rounded-full shadow-lg flex items-center justify-center transition-all duration-300 hover:bg-text-1 hover:-translate-y-1 cursor-pointer ${
           isVisible
             ? "opacity-100 translate-y-0"
             : "opacity-0 translate-y-10 pointer-events-none"

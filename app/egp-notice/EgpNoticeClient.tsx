@@ -91,13 +91,13 @@ export default function EgpNoticeClient({ initialNotices }: EgpNoticeClientProps
         <div className="relative overflow-hidden">
           <NoticeSectionAccentIcons />
           {/* Tabs System */}
-          <div className="tab_section pt-8 pb-5 relative z-10">
+          <div className="tab_section pt-4 pb-3 relative z-10">
             <div className="custom-container text-center">
-              <div className="text-center mb-4">
-                <h1 className="text-[22px] sm:text-[26px] font-bold text-black mb-[4px] font-bangla leading-[1.35] tracking-tight">
+              <div className="text-center mb-2.5">
+                <h1 className="text-[20px] sm:text-[24px] font-bold text-black mb-[2px] font-bangla leading-[1.3] tracking-tight">
                   ইজিপি টেন্ডার নোটিশ
                 </h1>
-                <p className="text-[14.5px] sm:text-[15.5px] font-semibold text-primary mb-0 font-bangla leading-[1.4]">
+                <p className="text-[14px] sm:text-[15px] font-semibold text-primary mb-0 font-bangla leading-[1.35]">
                   সকল চলমান এলটিএম, ওটিএম ও লটারি নোটিশ সমূহ
                 </p>
               </div>

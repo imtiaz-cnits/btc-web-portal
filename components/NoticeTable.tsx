@@ -938,6 +938,34 @@ const bengaliDigits = ["০", "১", "২", "৩", "৪", "৫", "৬", "৭", "
 const toBengaliDigits = (numStr: string | number) =>
   numStr.toString().replace(/\d/g, (d) => bengaliDigits[parseInt(d)]);
 
+const SHORT_MONTHS = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
+
+const formatMobileDateParts = (dateStr?: string | null): { top: string; bottom: string } => {
+  if (!dateStr || dateStr.trim() === "" || dateStr.trim().toUpperCase() === "N/A") {
+    return { top: "N/A", bottom: "" };
+  }
+  const clean = dateStr.trim().split(/\s+/)[0];
+  const dmyMatch = clean.match(/^(\d{1,2})[-/](\d{1,2})[-/](\d{4})$/);
+  if (dmyMatch) {
+    const day = dmyMatch[1].padStart(2, "0");
+    const monthIdx = parseInt(dmyMatch[2], 10) - 1;
+    const year = dmyMatch[3];
+    if (monthIdx >= 0 && monthIdx < 12) {
+      return { top: `${day} ${SHORT_MONTHS[monthIdx]}`, bottom: year };
+    }
+  }
+  const ymdMatch = clean.match(/^(\d{4})[-/](\d{1,2})[-/](\d{1,2})$/);
+  if (ymdMatch) {
+    const year = ymdMatch[1];
+    const monthIdx = parseInt(ymdMatch[2], 10) - 1;
+    const day = ymdMatch[3].padStart(2, "0");
+    if (monthIdx >= 0 && monthIdx < 12) {
+      return { top: `${day} ${SHORT_MONTHS[monthIdx]}`, bottom: year };
+    }
+  }
+  return { top: clean, bottom: "" };
+};
+
 const getNoticeGroupCount = (tableData?: string | null, category?: string): number => {
   if (!tableData) return 0;
   try {
@@ -1696,7 +1724,7 @@ const NoticeTable: React.FC<NoticeTableProps> = ({ notices, category }) => {
   };
 
   const desktopDownloadBtn = (notice: Notice) => {
-    const cls = "bg-text-1 !text-secondary px-3 py-1.5 rounded-lg font-bold text-[13px] uppercase hover:bg-primary transition shadow-sm flex items-center gap-1.5 cursor-pointer";
+    const cls = "bg-text-1 !text-secondary px-3 py-[4px] rounded-lg font-bold text-[12.5px] uppercase hover:bg-primary transition shadow-sm flex items-center gap-1.5 cursor-pointer";
     if (notice.tableData) {
       return <TableDownloadButton notice={notice} className={cls} />;
     }
@@ -1751,52 +1779,52 @@ const NoticeTable: React.FC<NoticeTableProps> = ({ notices, category }) => {
 
   const titleColWidthClass =
     showPublishDate && isLotteryResult
-      ? "w-[36%]"
+      ? "w-[32%]"
       : showPublishDate || isLotteryResult
-        ? "w-[44%]"
-        : "w-[52%]";
+        ? "w-[38%]"
+        : "w-[46%]";
 
   const dateColWidthClass =
     showPublishDate && isLotteryResult
-      ? "w-[15%] min-w-[155px]"
+      ? "w-[16%] min-w-[160px]"
       : showPublishDate || isLotteryResult
-        ? "w-[18%] min-w-[175px]"
-        : "w-[24%] min-w-[195px]";
+        ? "w-[19%] min-w-[185px]"
+        : "w-[25%] min-w-[205px]";
 
   const actionColWidthClass =
     showPublishDate && isLotteryResult
-      ? "w-[15%] min-w-[170px]"
+      ? "w-[16%] min-w-[180px]"
       : showPublishDate || isLotteryResult
-        ? "w-[16%] min-w-[180px]"
-        : "w-[20%] min-w-[185px]";
+        ? "w-[19%] min-w-[195px]"
+        : "w-[23%] min-w-[200px]";
 
   return (
-    <div className="rounded-2xl border border-emerald-200/80 shadow-md shadow-emerald-950/5 bg-white/85 backdrop-blur-xs overflow-hidden">
-      {/* Desktop View: Standard Table */}
+    <div className="rounded-2xl border border-emerald-200/90 shadow-md shadow-emerald-950/5 bg-white/88 backdrop-blur-xs overflow-hidden">
+      {/* Desktop View: Compact Standard Table (15 rows visible on screen + vertical column borders) */}
       <div className="hidden md:block overflow-x-auto">
-        <table className="w-full min-w-[820px] text-left border-collapse table-fixed">
+        <table className="w-full min-w-[860px] text-left border-collapse table-fixed">
           <thead>
-            <tr className="bg-shade-1/90 border-b border-ac-2">
-              <th className="py-3 px-3 font-bold text-[15px] uppercase w-[56px] text-center">
+            <tr className="bg-shade-1/95 border-b border-emerald-200/90">
+              <th className="py-[7px] px-3 font-bold text-[14.5px] uppercase w-[68px] text-center border-r border-emerald-200/80">
                 #
               </th>
-              <th className={`py-3 px-3 font-bold text-[15px] uppercase ${titleColWidthClass}`}>
+              <th className={`py-[7px] px-3 font-bold text-[14.5px] uppercase border-r border-emerald-200/80 ${titleColWidthClass}`}>
                 Procuring Entity / Title
               </th>
               {showPublishDate && (
-                <th className={`py-3 px-3 font-bold text-[15px] uppercase text-center ${dateColWidthClass}`}>
+                <th className={`py-[7px] px-3 font-bold text-[14.5px] uppercase text-center border-r border-emerald-200/80 ${dateColWidthClass}`}>
                   Publish Date
                 </th>
               )}
-              <th className={`py-3 px-3 font-bold text-[15px] uppercase text-center ${dateColWidthClass}`}>
+              <th className={`py-[7px] px-3 font-bold text-[14.5px] uppercase text-center border-r border-emerald-200/80 ${dateColWidthClass}`}>
                 Last Date
               </th>
               {isLotteryResult && (
-                <th className={`py-3 px-3 font-bold text-[15px] uppercase text-center ${dateColWidthClass}`}>
+                <th className={`py-[7px] px-3 font-bold text-[14.5px] uppercase text-center border-r border-emerald-200/80 ${dateColWidthClass}`}>
                   Lottery Date
                 </th>
               )}
-              <th className={`py-3 px-3 font-bold text-[15px] uppercase text-center ${actionColWidthClass}`}>
+              <th className={`py-[7px] px-3 font-bold text-[14.5px] uppercase text-center ${actionColWidthClass}`}>
                 Action
               </th>
             </tr>
@@ -1806,19 +1834,19 @@ const NoticeTable: React.FC<NoticeTableProps> = ({ notices, category }) => {
               notices.map((notice, index) => (
                 <tr
                   key={notice.id}
-                  className={`border-b border-ac-2 hover:bg-emerald-50/60 transition-colors single_notice ${
-                    index % 2 === 0 ? "bg-white/85" : "bg-slate-50/80"
+                  className={`border-b border-emerald-200/70 last:border-b-0 hover:bg-emerald-50/70 transition-colors single_notice ${
+                    index % 2 === 0 ? "bg-white/90" : "bg-slate-50/85"
                   }`}
                 >
-                  <td className="py-3 px-3 text-text-2 font-semibold text-[15px] text-center">{index + 1}</td>
-                  <td className="py-3 px-3">
-                    <h4 className="text-text-1 font-semibold leading-snug font-bangla text-[16px] lg:text-[17.5px] flex items-center flex-wrap gap-2">
+                  <td className="py-[4.5px] px-3 text-text-2 font-semibold text-[14.5px] text-center border-r border-emerald-200/70">{index + 1}</td>
+                  <td className="py-[4.5px] px-3 border-r border-emerald-200/70">
+                    <h4 className="text-text-1 font-semibold leading-tight font-bangla text-[15.5px] lg:text-[16.5px] flex items-center flex-wrap gap-1.5">
                       <span>{notice.title}</span>
                       {(() => {
                         const grpCount = getNoticeGroupCount(notice.tableData, notice.category);
                         if (grpCount > 0) {
                           return (
-                            <span className="inline-flex items-center text-emerald-900 bg-emerald-50/95 border border-emerald-200/90 px-2.5 py-0.5 rounded-md text-[13px] lg:text-[13.5px] leading-[1.4] font-bold font-bangla">
+                            <span className="inline-flex items-center text-emerald-900 bg-emerald-50/95 border border-emerald-200/90 px-2 py-[1px] rounded-md text-[12.5px] lg:text-[13px] leading-[1.3] font-bold font-bangla">
                               {toBengaliDigits(grpCount)} গ্রুপ
                             </span>
                           );
@@ -1828,29 +1856,29 @@ const NoticeTable: React.FC<NoticeTableProps> = ({ notices, category }) => {
                     </h4>
                   </td>
                   {showPublishDate && (
-                    <td className="py-3 px-3 text-center">
-                      <div className="inline-block bg-shade-1 px-3.5 py-1 rounded-full border border-primary/20 text-text-2 text-[13.5px] lg:text-[14.5px] font-bold whitespace-nowrap">
+                    <td className="py-[4.5px] px-3 text-center border-r border-emerald-200/70">
+                      <div className="inline-block bg-shade-1 px-3.5 py-[2px] rounded-full border border-primary/25 text-text-2 text-[13.5px] lg:text-[14px] font-bold whitespace-nowrap leading-snug">
                         {notice.publishDate || "N/A"}
                       </div>
                     </td>
                   )}
-                  <td className="py-3 px-3 text-center">
-                    <div className="inline-block bg-shade-1 px-3.5 py-1 rounded-full border border-primary/20 text-text-2 text-[13.5px] lg:text-[14.5px] font-bold whitespace-nowrap">
+                  <td className="py-[4.5px] px-3 text-center border-r border-emerald-200/70">
+                    <div className="inline-block bg-shade-1 px-3.5 py-[2px] rounded-full border border-primary/25 text-text-2 text-[13.5px] lg:text-[14px] font-bold whitespace-nowrap leading-snug">
                       {notice.date}
                     </div>
                   </td>
                   {isLotteryResult && (
-                    <td className="py-3 px-3 text-center">
-                      <div className="inline-block bg-shade-1 px-3.5 py-1 rounded-full border border-primary/20 text-emerald-700 text-[13.5px] lg:text-[14.5px] font-bold bg-green-50/70 whitespace-nowrap">
+                    <td className="py-[4.5px] px-3 text-center border-r border-emerald-200/70">
+                      <div className="inline-block bg-shade-1 px-3.5 py-[2px] rounded-full border border-primary/25 text-emerald-700 text-[13.5px] lg:text-[14px] font-bold bg-green-50/70 whitespace-nowrap leading-snug">
                         {notice.lotteryDate || "N/A"}
                       </div>
                     </td>
                   )}
-                  <td className="py-3 px-3">
+                  <td className="py-[4.5px] px-3">
                     <div className="flex items-center justify-center gap-2">
                       <Link
                         href={`/egp-notice/${notice.id}`}
-                        className="bg-primary hover:!text-secondary !text-white px-3.5 py-1.5 rounded-lg font-bold text-[13px] uppercase hover:bg-text-1 transition shadow-sm flex items-center gap-1.5 cursor-pointer whitespace-nowrap"
+                        className="bg-primary hover:!text-secondary !text-white px-3.5 py-[4px] rounded-lg font-bold text-[12.5px] uppercase hover:bg-text-1 transition shadow-sm flex items-center gap-1.5 cursor-pointer whitespace-nowrap"
                       >
                         <i className="fa-solid fa-eye"></i> View
                       </Link>
@@ -1873,76 +1901,78 @@ const NoticeTable: React.FC<NoticeTableProps> = ({ notices, category }) => {
         </table>
       </div>
 
-      {/* Mobile View: Card Layout */}
-      <div className="md:hidden divide-y divide-ac-2">
-        {notices.length > 0 ? (
-          notices.map((notice, index) => (
-            <div
-              key={notice.id}
-              className={`p-4 hover:bg-emerald-50/50 transition-colors ${
-                index % 2 === 0 ? "bg-white/85" : "bg-slate-50/80"
-              }`}
-            >
-              <div className="flex items-center justify-between mb-3">
-                <div className="flex items-center gap-2">
-                  <span className="w-7 h-7 rounded-full bg-primary/10 text-primary flex items-center justify-center font-bold text-sm">
-                    {index + 1}
-                  </span>
-                  <span className="px-3 py-0.5 bg-shade-1 text-primary text-[11.5px] font-bold uppercase rounded-full border border-primary/10">
-                    {notice.category}
-                  </span>
-                </div>
-                <div className="flex flex-col items-end gap-1">
-                  {showPublishDate && (
-                    <div className="text-[12.5px] text-text-2 font-bold uppercase flex items-center gap-1">
-                      <i className="fa-solid fa-calendar-plus text-primary text-xs"></i>
-                      Pub: {notice.publishDate || "N/A"}
-                    </div>
-                  )}
-                  <div className="text-[12.5px] text-text-2 font-bold uppercase flex items-center gap-1">
-                    <i className="fa-solid fa-calendar-day text-primary text-xs"></i>
-                    Last: {notice.date}
-                  </div>
-                  {notice.lotteryDate && (
-                    <div className="text-[12.5px] text-emerald-600 font-bold uppercase flex items-center gap-1">
-                      <i className="fa-solid fa-calendar-check text-xs"></i>
-                      Lottery: {notice.lotteryDate}
-                    </div>
-                  )}
-                </div>
-              </div>
-
-              <h4 className="text-text-1 font-bold leading-snug font-bangla text-[17.5px] mb-4 flex items-center flex-wrap gap-2">
-                <span>{notice.title}</span>
-                {(() => {
-                  const grpCount = getNoticeGroupCount(notice.tableData, notice.category);
-                  if (grpCount > 0) {
-                    return (
-                      <span className="inline-flex items-center text-emerald-900 bg-emerald-50/95 border border-emerald-200/90 px-2.5 py-0.5 rounded-md text-[13.5px] font-bold font-bangla">
-                        {toBengaliDigits(grpCount)} গ্রুপ
+      {/* Mobile View: Clean 4-Column Responsive Table (#, Procuring Entity, Last Date, Action) */}
+      <div className="md:hidden">
+        <table className="w-full border-collapse table-fixed">
+          <thead>
+            <tr className="bg-emerald-100/80 border-b border-emerald-300/80 text-slate-900">
+              <th className="w-[32px] py-2 px-1 text-center font-bold text-[12.5px] border-r border-emerald-300/75">
+                #
+              </th>
+              <th className="py-2 px-2 text-center font-bold text-[12.5px] border-r border-emerald-300/75">
+                Procuring Entity
+              </th>
+              <th className="w-[74px] py-2 px-1 text-center font-bold text-[12px] leading-tight border-r border-emerald-300/75">
+                Last<br />Date
+              </th>
+              <th className="w-[62px] py-2 px-1 text-center font-bold text-[12px]">
+                Action
+              </th>
+            </tr>
+          </thead>
+          <tbody>
+            {notices.length > 0 ? (
+              notices.map((notice, index) => {
+                const grpCount = getNoticeGroupCount(notice.tableData, notice.category);
+                const mobileDate = formatMobileDateParts(notice.date);
+                return (
+                  <tr
+                    key={notice.id}
+                    className={`border-b border-emerald-200/80 last:border-b-0 ${
+                      index % 2 === 0 ? "bg-white/95" : "bg-slate-50/90"
+                    }`}
+                  >
+                    <td className="py-2 px-1 text-center font-bold text-slate-800 text-[13px] font-bangla border-r border-emerald-200/80 align-middle">
+                      {toBengaliDigits(index + 1)}
+                    </td>
+                    <td className="py-2 px-2 text-left border-r border-emerald-200/80 align-middle">
+                      <span className="text-slate-900 font-semibold font-bangla text-[13.5px] leading-[1.35] break-words">
+                        {notice.title}
+                        {grpCount > 0 ? (
+                          <span className="ml-1 font-bold text-emerald-800">
+                            {toBengaliDigits(grpCount)} গ্রুপ
+                          </span>
+                        ) : null}
                       </span>
-                    );
-                  }
-                  return null;
-                })()}
-              </h4>
-
-              <div className="flex items-center gap-3">
-                <Link
-                  href={`/egp-notice/${notice.id}`}
-                  className="flex-1 bg-primary hover:bg-text-1 hover:!text-white !text-white py-2.5 rounded-xl font-bold text-[13px] uppercase flex items-center justify-center gap-2 shadow-sm active:scale-95 transition-all cursor-pointer"
-                >
-                  <i className="fa-solid fa-eye text-white"></i> View Detail
-                </Link>
-                {canDownload(notice) && mobileDownloadBtn(notice)}
-              </div>
-            </div>
-          ))
-        ) : (
-          <div className="p-10 text-center text-text-2 font-medium italic text-[15.5px]">
-            No notices found in this category.
-          </div>
-        )}
+                    </td>
+                    <td className="py-2 px-1 text-center border-r border-emerald-200/80 align-middle">
+                      <div className="flex flex-col items-center justify-center leading-tight text-slate-800 font-semibold text-[12px]">
+                        <span className="whitespace-nowrap">{mobileDate.top}</span>
+                        {mobileDate.bottom && (
+                          <span className="whitespace-nowrap mt-0.5">{mobileDate.bottom}</span>
+                        )}
+                      </div>
+                    </td>
+                    <td className="py-2 px-1 text-center align-middle">
+                      <Link
+                        href={`/egp-notice/${notice.id}`}
+                        className="inline-flex items-center justify-center bg-primary hover:bg-text-1 !text-white px-2.5 py-1.5 rounded-md font-bold text-[12px] shadow-xs active:scale-95 transition-all whitespace-nowrap"
+                      >
+                        View
+                      </Link>
+                    </td>
+                  </tr>
+                );
+              })
+            ) : (
+              <tr>
+                <td colSpan={4} className="p-8 text-center text-text-2 font-medium italic text-[14px]">
+                  No notices found in this category.
+                </td>
+              </tr>
+            )}
+          </tbody>
+        </table>
       </div>
     </div>
   );

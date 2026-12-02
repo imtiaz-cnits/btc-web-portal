@@ -154,32 +154,35 @@ const Navbar: React.FC<NavbarProps> = ({ initialNotices = [] }) => {
 
   return (
     <div className="relative z-30">
-      {/* Top Notice Board - Light #FAC410 Warm Golden Modern Infinity Slider */}
-      <div className="top_notice_board relative overflow-hidden bg-gradient-to-r from-[#fef6d6] via-[#fdeba3] to-[#fef4cc] border-b border-[#FAC410]/65 shadow-[0_3px_14px_rgba(250,196,16,0.20)]">
+      {/* Top Notice Board - Deep #FAC410 Rich Golden Modern Infinity Slider */}
+      <div className="top_notice_board relative overflow-hidden bg-gradient-to-r from-[#eab308] via-[#FAC410] to-[#f59e0b] border-b border-[#b45309]/45 shadow-[0_4px_16px_rgba(217,119,6,0.28)]">
         {/* Subtle top golden shimmer accent */}
         <div
           aria-hidden="true"
-          className="pointer-events-none absolute inset-x-0 top-0 h-[2px] bg-gradient-to-r from-[#FAC410]/40 via-[#FAC410] to-[#FAC410]/40"
+          className="pointer-events-none absolute inset-x-0 top-0 h-[2px] bg-gradient-to-r from-amber-200/50 via-white/80 to-amber-200/50"
         />
         <div
           aria-hidden="true"
-          className="pointer-events-none absolute -top-10 left-1/4 w-64 h-20 rounded-full bg-[#FAC410]/30 blur-2xl"
+          className="pointer-events-none absolute -top-10 left-1/4 w-64 h-20 rounded-full bg-yellow-200/35 blur-2xl"
         />
         <div
           aria-hidden="true"
-          className="pointer-events-none absolute -bottom-10 right-1/4 w-64 h-20 rounded-full bg-amber-300/35 blur-2xl"
+          className="pointer-events-none absolute -bottom-10 right-1/4 w-64 h-20 rounded-full bg-amber-600/20 blur-2xl"
         />
 
         <div className="relative flex items-center py-[6px]">
-          {/* Left Pinned Live Update Badge */}
-          <div className="relative z-20 flex-shrink-0 pl-2.5 sm:pl-4 pr-3 sm:pr-5 bg-gradient-to-r from-[#fef6d6] via-[#fef6d6]/95 to-transparent flex items-center">
-            <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-gradient-to-r from-[#292524] via-[#451a03] to-[#292524] border border-[#FAC410]/80 shadow-[0_2px_10px_rgba(69,26,3,0.22)]">
+          {/* Left Pinned Live Update Badge (Mobile: Icons only, Desktop: Icons + Live Notice text) */}
+          <div className="relative z-20 flex-shrink-0 pl-2 sm:pl-4 pr-2.5 sm:pr-5 bg-gradient-to-r from-[#eab308] via-[#eab308]/95 to-transparent flex items-center">
+            <div
+              title="Live Notice"
+              className="inline-flex items-center gap-1.5 sm:gap-2 px-2.5 sm:px-3 py-1.5 sm:py-1 rounded-full bg-gradient-to-r from-[#1c1917] via-[#292524] to-[#1c1917] border border-[#fde047]/80 shadow-[0_2px_10px_rgba(28,25,23,0.32)]"
+            >
               <span className="relative flex h-2 w-2">
                 <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-[#FAC410] opacity-85"></span>
                 <span className="relative inline-flex rounded-full h-2 w-2 bg-[#FAC410]"></span>
               </span>
               <Megaphone className="w-3.5 h-3.5 text-[#FAC410] animate-pulse" />
-              <span className="white-text-important text-[11px] sm:text-[12px] font-bold uppercase tracking-wider whitespace-nowrap">
+              <span className="hidden sm:inline white-text-important text-[12px] font-bold uppercase tracking-wider whitespace-nowrap">
                 Live Notice
               </span>
             </div>
@@ -188,7 +191,7 @@ const Navbar: React.FC<NavbarProps> = ({ initialNotices = [] }) => {
           {/* Scrolling Marquee Track */}
           <div className="text_marquee relative flex-1 flex items-center overflow-hidden">
             {notices.length === 0 ? (
-              <span className="text-[#451a03] text-[15px] font-semibold !font-bangla inline-block mx-auto">
+              <span className="text-[#1c1917] text-[15px] font-bold !font-bangla inline-block mx-auto">
                 No notices available.
               </span>
             ) : (
@@ -202,10 +205,10 @@ const Navbar: React.FC<NavbarProps> = ({ initialNotices = [] }) => {
                   <Link
                     key={notice.id}
                     href={notice.link}
-                    className="js_text group inline-flex items-center gap-2.5 mr-[20px] px-3.5 py-[3.5px] rounded-full bg-white/80 hover:bg-white border border-[#FAC410]/70 hover:border-[#b45309] shadow-[0_2px_8px_rgba(180,83,9,0.10)] !text-[#292524] hover:!text-[#78350f] text-[14.5px] sm:text-[15.5px] font-semibold !font-bangla whitespace-nowrap transition-all duration-300"
+                    className="js_text group inline-flex items-center gap-2.5 mr-[18px] px-3.5 py-[3.5px] rounded-full bg-white/92 hover:bg-white border border-[#92400e]/25 hover:border-[#78350f] shadow-[0_2px_8px_rgba(120,53,15,0.16)] !text-[#1c1917] hover:!text-[#78350f] text-[14.5px] sm:text-[15.5px] font-semibold !font-bangla whitespace-nowrap transition-all duration-300"
                   >
                     <Sparkles className="w-3.5 h-3.5 text-[#d97706] flex-shrink-0 group-hover:rotate-12 transition-transform duration-300" />
-                    <span className="text-[#292524] group-hover:text-[#78350f] leading-snug">
+                    <span className="text-[#1c1917] group-hover:text-[#78350f] leading-snug">
                       {notice.title}
                     </span>
                     <ArrowUpRight className="w-3.5 h-3.5 text-[#b45309] flex-shrink-0 group-hover:translate-x-0.5 group-hover:-translate-y-0.5 transition-transform duration-300" />
@@ -218,7 +221,7 @@ const Navbar: React.FC<NavbarProps> = ({ initialNotices = [] }) => {
           {/* Right Soft Edge Fade Mask */}
           <div
             aria-hidden="true"
-            className="pointer-events-none absolute right-0 top-0 bottom-0 w-10 sm:w-16 bg-gradient-to-l from-[#fef4cc] via-[#fef4cc]/85 to-transparent z-20"
+            className="pointer-events-none absolute right-0 top-0 bottom-0 w-10 sm:w-16 bg-gradient-to-l from-[#f59e0b] via-[#f59e0b]/85 to-transparent z-20"
           />
         </div>
       </div>

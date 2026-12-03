@@ -780,6 +780,81 @@ const DEFAULT_WARNING_OPTIONS = [
   "উপরে উল্লেখিত শর্তসমূহ পূরণকারী ঠিকাদারগণ অংশ গ্রহণ করতে পারবে।",
 ];
 
+const DEFAULT_PAY_ORDER_OPTIONS = [
+  "Executive Engineer, Pabna PWD Division, Pabna",
+  "Executive Engineer, LGED, Pabna",
+  "Executive Engineer, RHD, Pabna",
+  "Executive Engineer, BADC, Pabna",
+  "Executive Engineer, BWDB, Pabna",
+  "Pabna Pourashava, Pabna",
+  "Executive Engineer, EED, Pabna",
+  "Executive Engineer, HED, Pabna",
+  "Executive Engineer, DPHE, Pabna",
+];
+
+const DEPARTMENT_CODES = [
+  "PWD",
+  "LGED",
+  "RHD",
+  "BADC",
+  "BWDB",
+  "EED",
+  "HED",
+  "DPHE",
+] as const;
+
+const extractDepartmentCode = (text: string): string | null => {
+  if (!text) return null;
+  const upper = text.toUpperCase();
+  for (const code of DEPARTMENT_CODES) {
+    const regex = new RegExp(`(^|[^A-Z0-9])${code}([^A-Z0-9]|$)`, "i");
+    if (regex.test(upper)) {
+      return code;
+    }
+  }
+  return null;
+};
+
+const KEYWORD_MATCH_GROUPS: RegExp[] = [
+  /ইলেকট্রিক্যাল|ইলেক্ট্রিক্যাল|electrical|e\/m|\bem\b/i,
+  /সিভিল|civil/i,
+  /সিরাজগঞ্জ|sirajganj/i,
+  /নাটোর|natore/i,
+  /ফরিদপুর|faridpur/i,
+  /বগুড়া|বগুড়া|bogura|bogra/i,
+  /রাজশাহী|rajshahi/i,
+  /ঢাকা|dhaka/i,
+  /পাবনা|pabna/i,
+];
+
+const findOptionByDepartmentCode = (
+  sourceText: string,
+  options: string[],
+): string | null => {
+  const code = extractDepartmentCode(sourceText);
+  if (!code) return null;
+  const regex = new RegExp(`(^|[^A-Z0-9])${code}([^A-Z0-9]|$)`, "i");
+  const matches = options.filter((opt) => regex.test(opt));
+  if (matches.length === 0) return null;
+  if (matches.length === 1) return matches[0];
+
+  let bestMatch = matches[0];
+  let bestScore = -1;
+  for (const candidate of matches) {
+    let score = 0;
+    for (const kwRegex of KEYWORD_MATCH_GROUPS) {
+      if (kwRegex.test(sourceText) && kwRegex.test(candidate)) {
+        score += 1;
+      }
+    }
+    if (score > bestScore) {
+      bestScore = score;
+      bestMatch = candidate;
+    }
+  }
+  return bestMatch;
+};
+
 // ----------------------------------------------------
 // 2. Main Multi-Table Tender Notice Studio Form Component
 // ----------------------------------------------------
@@ -922,6 +997,71 @@ export default function NoticeForm({ notice }: NoticeFormProps) {
   const [activeWarningDropdown, setActiveWarningDropdown] = useState<
     number | null
   >(null);
+
+  // BD Pay Order To custom searchable & editable dropdown states
+  const [payOrderOptions, setPayOrderOptions] = useState<string[]>([]);
+  const [newPayOrderOptionInput, setNewPayOrderOptionInput] = useState("");
+  const [isPayOrderMainFiltering, setIsPayOrderMainFiltering] = useState(false);
+  const [activePayOrderDropdown, setActivePayOrderDropdown] = useState<
+    number | null
+  >(null);
+  const payOrderDirtyRef = useRef(false);
+
+  const handleAddPayOrderOption = (val: string) => {
+    const trimmed = val.trim();
+    if (!trimmed) return;
+    setPayOrderOptions((prev) => {
+      if (prev.includes(trimmed)) return prev;
+      const updated = [trimmed, ...prev];
+      localStorage.setItem(
+        "btc_notice_payorder_options",
+        JSON.stringify(updated),
+      );
+      return updated;
+    });
+  };
+
+  const handleDeletePayOrderOption = (
+    e: React.MouseEvent,
+    optionToDelete: string,
+  ) => {
+    e.stopPropagation();
+    setPayOrderOptions((prev) => {
+      const updated = prev.filter((o) => o !== optionToDelete);
+      localStorage.setItem(
+        "btc_notice_payorder_options",
+        JSON.stringify(updated),
+      );
+      return updated;
+    });
+  };
+
+  // Sync BD Pay Order To options
+  useEffect(() => {
+    const saved = localStorage.getItem("btc_notice_payorder_options");
+    let initialOptions = DEFAULT_PAY_ORDER_OPTIONS;
+    if (saved) {
+      try {
+        initialOptions = JSON.parse(saved);
+      } catch (e) { }
+    }
+
+    if (notice?.tableData) {
+      try {
+        const v3Data = parseNoticeTableData(notice.tableData);
+        if (v3Data.tables && v3Data.tables.length > 0) {
+          v3Data.tables.forEach((table: any) => {
+            const po = (table.payOrderTo || v3Data.sharedFooter?.payOrderTo || "").trim();
+            if (po && !initialOptions.includes(po)) {
+              initialOptions = [po, ...initialOptions];
+            }
+          });
+        }
+      } catch (err) { }
+    }
+
+    setPayOrderOptions(initialOptions);
+  }, [notice]);
 
   const handleAddWarningOption = (val: string) => {
     const trimmed = val.trim();
@@ -1082,6 +1222,9 @@ export default function NoticeForm({ notice }: NoticeFormProps) {
       const target = e.target as HTMLElement;
       if (!target.closest(".warning-dropdown-container")) {
         setActiveWarningDropdown(null);
+      }
+      if (!target.closest(".payorder-dropdown-container")) {
+        setActivePayOrderDropdown(null);
       }
       if (!target.closest(".location-dropdown-container")) {
         setActiveLocationDropdown(null);
@@ -1992,17 +2135,24 @@ export default function NoticeForm({ notice }: NoticeFormProps) {
         .replace(/\s*\(LTM\s+Method\)/gi, "")
         .trim();
 
+      const matchedInitPayOrder =
+        findOptionByDepartmentCode(title, payOrderOptions) ||
+        findOptionByDepartmentCode(cleanExistingSub, payOrderOptions);
+
       return [
         ...prev,
         {
           id: "tbl-init",
           type: "pwd_ltm",
-          officeName: "গণপূর্ত বিভাগ, পাবনা।",
+          officeName: title || "গণপূর্ত বিভাগ, পাবনা।",
           subTitle: subTitle || "",
           noticeDateBlock: publishDate || "",
           lastDateBlock: lastDate || "",
           lotteryDateBlock: "",
-          payOrderTo: cleanExistingSub || "Executive Engineer, Pabna PWD Division, Pabna",
+          payOrderTo:
+            matchedInitPayOrder ||
+            cleanExistingSub ||
+            "Executive Engineer, Pabna PWD Division, Pabna",
           moreInfo:
             "Engr. Md. Shah Alom B.Sc. Engr.(Civil)\nMobile No: 01711-805086\nL M B Market 1st Floor, Pabna.\nWeb: www.egpbtc.com",
           bottomWarning: "ব্যাংক স্টেটমেন্ট অথবা ক্রেডিট কমিটমেন্ট দিতে হবে।",
@@ -2504,6 +2654,9 @@ export default function NoticeForm({ notice }: NoticeFormProps) {
               return row;
             });
           }
+          if (table.payOrderTo && table.payOrderTo.trim()) {
+            handleAddPayOrderOption(table.payOrderTo);
+          }
           return {
             ...table,
             officeName: autoConvertBijoy(title),
@@ -2692,12 +2845,35 @@ export default function NoticeForm({ notice }: NoticeFormProps) {
                     if (e.key === "Enter") {
                       e.preventDefault();
                       if (newOptionInput.trim()) {
-                        handleAddTitleOption(newOptionInput.trim());
-                        setTitle(newOptionInput.trim());
+                        const selectedTitle = newOptionInput.trim();
+                        handleAddTitleOption(selectedTitle);
+                        setTitle(selectedTitle);
+                        const matchedSubRaw =
+                          findOptionByDepartmentCode(selectedTitle, subTitleOptions) ||
+                          findOptionByDepartmentCode(selectedTitle, DEFAULT_SUBTITLE_OPTIONS) ||
+                          (() => {
+                            const mapped = TITLE_TO_SUBTITLE_MAP[selectedTitle];
+                            return mapped && subTitleOptions.includes(mapped) ? mapped : null;
+                          })();
+                        const formattedSub = matchedSubRaw
+                          ? getFormattedSubTitle(matchedSubRaw, category)
+                          : null;
+                        if (formattedSub) {
+                          setSubTitle(formattedSub);
+                        }
+                        const matchedPayOrder =
+                          findOptionByDepartmentCode(selectedTitle, payOrderOptions) ||
+                          (matchedSubRaw
+                            ? findOptionByDepartmentCode(matchedSubRaw, payOrderOptions) ||
+                              findOptionByDepartmentCode(selectedTitle, DEFAULT_PAY_ORDER_OPTIONS) ||
+                              matchedSubRaw
+                            : findOptionByDepartmentCode(selectedTitle, DEFAULT_PAY_ORDER_OPTIONS));
                         setTablesList((prev) =>
                           prev.map((t) => ({
                             ...t,
-                            officeName: newOptionInput.trim(),
+                            officeName: selectedTitle,
+                            ...(formattedSub ? { subTitle: formattedSub } : {}),
+                            ...(matchedPayOrder ? { payOrderTo: matchedPayOrder } : {}),
                           })),
                         );
                         setNewOptionInput("");
@@ -2712,12 +2888,35 @@ export default function NoticeForm({ notice }: NoticeFormProps) {
                   type="button"
                   onClick={() => {
                     if (newOptionInput.trim()) {
-                      handleAddTitleOption(newOptionInput.trim());
-                      setTitle(newOptionInput.trim());
+                      const selectedTitle = newOptionInput.trim();
+                      handleAddTitleOption(selectedTitle);
+                      setTitle(selectedTitle);
+                      const matchedSubRaw =
+                        findOptionByDepartmentCode(selectedTitle, subTitleOptions) ||
+                        findOptionByDepartmentCode(selectedTitle, DEFAULT_SUBTITLE_OPTIONS) ||
+                        (() => {
+                          const mapped = TITLE_TO_SUBTITLE_MAP[selectedTitle];
+                          return mapped && subTitleOptions.includes(mapped) ? mapped : null;
+                        })();
+                      const formattedSub = matchedSubRaw
+                        ? getFormattedSubTitle(matchedSubRaw, category)
+                        : null;
+                      if (formattedSub) {
+                        setSubTitle(formattedSub);
+                      }
+                      const matchedPayOrder =
+                        findOptionByDepartmentCode(selectedTitle, payOrderOptions) ||
+                        (matchedSubRaw
+                          ? findOptionByDepartmentCode(matchedSubRaw, payOrderOptions) ||
+                            findOptionByDepartmentCode(selectedTitle, DEFAULT_PAY_ORDER_OPTIONS) ||
+                            matchedSubRaw
+                          : findOptionByDepartmentCode(selectedTitle, DEFAULT_PAY_ORDER_OPTIONS));
                       setTablesList((prev) =>
                         prev.map((t) => ({
                           ...t,
-                          officeName: newOptionInput.trim(),
+                          officeName: selectedTitle,
+                          ...(formattedSub ? { subTitle: formattedSub } : {}),
+                          ...(matchedPayOrder ? { payOrderTo: matchedPayOrder } : {}),
                         })),
                       );
                       setNewOptionInput("");
@@ -2741,10 +2940,32 @@ export default function NoticeForm({ notice }: NoticeFormProps) {
                       key={opt}
                       onClick={() => {
                         setTitle(opt);
+                        const matchedSubRaw =
+                          findOptionByDepartmentCode(opt, subTitleOptions) ||
+                          findOptionByDepartmentCode(opt, DEFAULT_SUBTITLE_OPTIONS) ||
+                          (() => {
+                            const mapped = TITLE_TO_SUBTITLE_MAP[opt.trim()];
+                            return mapped && subTitleOptions.includes(mapped) ? mapped : null;
+                          })();
+                        const formattedSub = matchedSubRaw
+                          ? getFormattedSubTitle(matchedSubRaw, category)
+                          : null;
+                        if (formattedSub) {
+                          setSubTitle(formattedSub);
+                        }
+                        const matchedPayOrder =
+                          findOptionByDepartmentCode(opt, payOrderOptions) ||
+                          (matchedSubRaw
+                            ? findOptionByDepartmentCode(matchedSubRaw, payOrderOptions) ||
+                              findOptionByDepartmentCode(opt, DEFAULT_PAY_ORDER_OPTIONS) ||
+                              matchedSubRaw
+                            : findOptionByDepartmentCode(opt, DEFAULT_PAY_ORDER_OPTIONS));
                         setTablesList((prev) =>
                           prev.map((t) => ({
                             ...t,
                             officeName: opt,
+                            ...(formattedSub ? { subTitle: formattedSub } : {}),
+                            ...(matchedPayOrder ? { payOrderTo: matchedPayOrder } : {}),
                           })),
                         );
                         setShowTitleDropdown(false);
@@ -2823,13 +3044,16 @@ export default function NoticeForm({ notice }: NoticeFormProps) {
                       if (newSubTitleInput.trim()) {
                         const rawSub = newSubTitleInput.trim();
                         const formatted = getFormattedSubTitle(rawSub, category);
+                        const matchedPayOrder =
+                          findOptionByDepartmentCode(rawSub, payOrderOptions) ||
+                          findOptionByDepartmentCode(rawSub, DEFAULT_PAY_ORDER_OPTIONS);
                         handleAddSubTitleOption(rawSub);
                         setSubTitle(formatted);
                         setTablesList((prev) =>
                           prev.map((t) => ({
                             ...t,
                             subTitle: formatted,
-                            payOrderTo: rawSub,
+                            payOrderTo: matchedPayOrder || rawSub,
                           })),
                         );
                         setNewSubTitleInput("");
@@ -2846,13 +3070,16 @@ export default function NoticeForm({ notice }: NoticeFormProps) {
                     if (newSubTitleInput.trim()) {
                       const rawSub = newSubTitleInput.trim();
                       const formatted = getFormattedSubTitle(rawSub, category);
+                      const matchedPayOrder =
+                        findOptionByDepartmentCode(rawSub, payOrderOptions) ||
+                        findOptionByDepartmentCode(rawSub, DEFAULT_PAY_ORDER_OPTIONS);
                       handleAddSubTitleOption(rawSub);
                       setSubTitle(formatted);
                       setTablesList((prev) =>
                         prev.map((t) => ({
                           ...t,
                           subTitle: formatted,
-                          payOrderTo: rawSub,
+                          payOrderTo: matchedPayOrder || rawSub,
                         })),
                       );
                       setNewSubTitleInput("");
@@ -2876,12 +3103,15 @@ export default function NoticeForm({ notice }: NoticeFormProps) {
                       key={opt}
                       onClick={() => {
                         const formatted = getFormattedSubTitle(opt, category);
+                        const matchedPayOrder =
+                          findOptionByDepartmentCode(opt, payOrderOptions) ||
+                          findOptionByDepartmentCode(opt, DEFAULT_PAY_ORDER_OPTIONS);
                         setSubTitle(formatted);
                         setTablesList((prev) =>
                           prev.map((t) => ({
                             ...t,
                             subTitle: formatted,
-                            payOrderTo: opt,
+                            payOrderTo: matchedPayOrder || opt,
                           })),
                         );
                         setShowSubTitleDropdown(false);
@@ -3628,24 +3858,223 @@ export default function NoticeForm({ notice }: NoticeFormProps) {
                     </div>
 
                     <div className="grid grid-cols-1 gap-4">
-                      <div className="space-y-1">
+                      <div className="space-y-1 payorder-dropdown-container relative">
                         <label className="text-[9px] font-bold text-slate-400 uppercase tracking-widest flex items-center gap-1">
                           <CreditCard className="w-3.5 h-3.5 text-slate-400" />{" "}
                           BD Pay Order To Info (Bangla / English)
                         </label>
-                        <input
-                          type="text"
-                          value={table.payOrderTo || ""}
-                          onChange={(e) =>
-                            handlePwdFieldChange(
-                              tIdx,
-                              "payOrderTo",
-                              e.target.value,
-                            )
-                          }
-                          className="w-full bg-slate-50 border border-slate-200 rounded-lg px-3.5 py-2 text-slate-800 outline-none text-xs font-semibold focus:border-[var(--primary-color)] transition"
-                          placeholder="Executive Engineer, Pabna PWD Division, Pabna"
-                        />
+                        <div className="relative flex items-center">
+                          <input
+                            type="text"
+                            value={table.payOrderTo || ""}
+                            onFocus={() => {
+                              setIsPayOrderMainFiltering(false);
+                              setNewPayOrderOptionInput("");
+                              setActivePayOrderDropdown(tIdx);
+                            }}
+                            onChange={(e) => {
+                              payOrderDirtyRef.current = true;
+                              setIsPayOrderMainFiltering(true);
+                              setActivePayOrderDropdown(tIdx);
+                              handlePwdFieldChange(
+                                tIdx,
+                                "payOrderTo",
+                                e.target.value,
+                              );
+                            }}
+                            onKeyDown={(e) => {
+                              if (e.key === "Enter") {
+                                e.preventDefault();
+                                if (table.payOrderTo?.trim()) {
+                                  handleAddPayOrderOption(table.payOrderTo);
+                                  payOrderDirtyRef.current = false;
+                                }
+                                setIsPayOrderMainFiltering(false);
+                                setActivePayOrderDropdown(null);
+                              }
+                            }}
+                            onBlur={(e) => {
+                              const nextFocused = e.relatedTarget as HTMLElement | null;
+                              if (
+                                nextFocused &&
+                                nextFocused.closest(".payorder-dropdown-container")
+                              ) {
+                                return;
+                              }
+                              if (payOrderDirtyRef.current && table.payOrderTo?.trim()) {
+                                handleAddPayOrderOption(table.payOrderTo);
+                                payOrderDirtyRef.current = false;
+                              }
+                              setIsPayOrderMainFiltering(false);
+                            }}
+                            className="w-full bg-slate-50 border border-slate-200 rounded-lg pl-3.5 pr-9 py-2 text-slate-800 outline-none text-xs font-semibold focus:border-[var(--primary-color)] transition"
+                            placeholder="Executive Engineer, Pabna PWD Division, Pabna"
+                          />
+                          <button
+                            type="button"
+                            onMouseDown={(e) => e.preventDefault()}
+                            onClick={() => {
+                              setIsPayOrderMainFiltering(false);
+                              setNewPayOrderOptionInput("");
+                              setActivePayOrderDropdown(
+                                activePayOrderDropdown === tIdx ? null : tIdx,
+                              );
+                            }}
+                            className="absolute right-2 top-1/2 -translate-y-1/2 p-1 text-slate-400 hover:text-slate-600 transition cursor-pointer bg-transparent border-0"
+                            title="Search or select BD Pay Order To Info"
+                          >
+                            <ChevronDown
+                              className={`w-3.5 h-3.5 transition-transform ${
+                                activePayOrderDropdown === tIdx
+                                  ? "rotate-180"
+                                  : ""
+                              }`}
+                            />
+                          </button>
+                        </div>
+
+                        {activePayOrderDropdown === tIdx && (() => {
+                          const activeFilterQuery = newPayOrderOptionInput.trim()
+                            ? newPayOrderOptionInput.trim().toLowerCase()
+                            : isPayOrderMainFiltering
+                              ? (table.payOrderTo || "").trim().toLowerCase()
+                              : "";
+                          const filteredPayOrderOptions = payOrderOptions.filter((opt) =>
+                            opt.toLowerCase().includes(activeFilterQuery),
+                          );
+                          const currentTrimmedPayOrder = (table.payOrderTo || "").trim();
+                          const canSaveCurrentMainValue =
+                            currentTrimmedPayOrder.length > 0 &&
+                            !payOrderOptions.includes(currentTrimmedPayOrder);
+
+                          return (
+                            <div
+                              tabIndex={-1}
+                              className="absolute top-[100%] left-0 right-0 mt-1.5 bg-white border border-slate-200 rounded-xl shadow-xl z-55 overflow-hidden divide-y divide-slate-100 animate-scale-in outline-none"
+                            >
+                              {/* Search & Add New Pay Order Option */}
+                              <div
+                                className="p-3 bg-slate-50 flex gap-2"
+                                onClick={(e) => e.stopPropagation()}
+                              >
+                                <input
+                                  type="text"
+                                  value={newPayOrderOptionInput}
+                                  onChange={(e) =>
+                                    setNewPayOrderOptionInput(e.target.value)
+                                  }
+                                  onKeyDown={(e) => {
+                                    if (e.key === "Enter") {
+                                      e.preventDefault();
+                                      if (newPayOrderOptionInput.trim()) {
+                                        const val = newPayOrderOptionInput.trim();
+                                        handleAddPayOrderOption(val);
+                                        payOrderDirtyRef.current = false;
+                                        setIsPayOrderMainFiltering(false);
+                                        handlePwdFieldChange(
+                                          tIdx,
+                                          "payOrderTo",
+                                          val,
+                                        );
+                                        setNewPayOrderOptionInput("");
+                                        setActivePayOrderDropdown(null);
+                                      }
+                                    }
+                                  }}
+                                  placeholder="Type to search or add BD Pay Order To..."
+                                  className="flex-1 bg-white border border-slate-250 rounded-lg px-3 py-1.5 text-xs font-semibold focus:border-[var(--primary-color)] outline-none text-slate-800"
+                                />
+                                <button
+                                  type="button"
+                                  onClick={() => {
+                                    const val =
+                                      newPayOrderOptionInput.trim() ||
+                                      (canSaveCurrentMainValue ? currentTrimmedPayOrder : "");
+                                    if (val) {
+                                      handleAddPayOrderOption(val);
+                                      payOrderDirtyRef.current = false;
+                                      setIsPayOrderMainFiltering(false);
+                                      handlePwdFieldChange(
+                                        tIdx,
+                                        "payOrderTo",
+                                        val,
+                                      );
+                                      setNewPayOrderOptionInput("");
+                                      setActivePayOrderDropdown(null);
+                                    }
+                                  }}
+                                  className="bg-green-600 hover:bg-green-700 text-white font-bold px-3 py-1.5 rounded-lg text-xs transition border-0 cursor-pointer whitespace-nowrap active:scale-95"
+                                >
+                                  Add
+                                </button>
+                              </div>
+
+                              {canSaveCurrentMainValue && (
+                                <div
+                                  onMouseDown={(e) => e.preventDefault()}
+                                  onClick={() => {
+                                    handleAddPayOrderOption(currentTrimmedPayOrder);
+                                    payOrderDirtyRef.current = false;
+                                    setIsPayOrderMainFiltering(false);
+                                    setNewPayOrderOptionInput("");
+                                    setActivePayOrderDropdown(null);
+                                  }}
+                                  className="px-3 py-2 bg-emerald-50/80 hover:bg-emerald-100/80 text-emerald-800 text-xs font-bold cursor-pointer flex items-center gap-1.5 transition"
+                                >
+                                  <Plus className="w-3.5 h-3.5 text-emerald-600 shrink-0" />
+                                  <span className="truncate">
+                                    Save &quot;{currentTrimmedPayOrder}&quot; to dropdown
+                                  </span>
+                                </div>
+                              )}
+
+                              {/* Saved Options List */}
+                              <div className="max-h-[200px] overflow-y-auto divide-y divide-slate-50">
+                                {filteredPayOrderOptions.map((opt) => (
+                                  <div
+                                    key={opt}
+                                    onMouseDown={(e) => e.preventDefault()}
+                                    onClick={() => {
+                                      payOrderDirtyRef.current = false;
+                                      setIsPayOrderMainFiltering(false);
+                                      handlePwdFieldChange(
+                                        tIdx,
+                                        "payOrderTo",
+                                        opt,
+                                      );
+                                      setNewPayOrderOptionInput("");
+                                      setActivePayOrderDropdown(null);
+                                    }}
+                                    className={`px-3 py-2.5 text-xs font-bold transition cursor-pointer flex items-center justify-between group ${
+                                      table.payOrderTo === opt
+                                        ? "bg-green-50 text-green-800"
+                                        : "text-slate-700 hover:bg-green-50 hover:text-green-800"
+                                    }`}
+                                  >
+                                    <span className="truncate">{opt}</span>
+                                    <button
+                                      type="button"
+                                      onMouseDown={(e) => e.preventDefault()}
+                                      onClick={(e) =>
+                                        handleDeletePayOrderOption(e, opt)
+                                      }
+                                      className="text-slate-400 hover:text-red-650 p-1 rounded-md border-0 bg-transparent transition opacity-100 md:opacity-0 group-hover:opacity-100 cursor-pointer flex items-center justify-center hover:bg-red-50"
+                                      title="Delete Option"
+                                    >
+                                      <Trash2 className="w-3.5 h-3.5" />
+                                    </button>
+                                  </div>
+                                ))}
+
+                                {filteredPayOrderOptions.length === 0 && (
+                                  <div className="px-3 py-3 text-xs text-slate-400 font-semibold italic text-center">
+                                    No matching options. Type above and click Add!
+                                  </div>
+                                )}
+                              </div>
+                            </div>
+                          );
+                        })()}
                       </div>
 
                       <div className="space-y-1">

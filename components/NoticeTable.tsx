@@ -1777,26 +1777,21 @@ const NoticeTable: React.FC<NoticeTableProps> = ({ notices, category }) => {
     );
   };
 
-  const titleColWidthClass =
-    showPublishDate && isLotteryResult
-      ? "w-[32%]"
-      : showPublishDate || isLotteryResult
-        ? "w-[38%]"
-        : "w-[46%]";
+  const titleColWidthClass = "w-auto";
 
   const dateColWidthClass =
     showPublishDate && isLotteryResult
-      ? "w-[16%] min-w-[160px]"
+      ? "w-[132px] lg:w-[140px]"
       : showPublishDate || isLotteryResult
-        ? "w-[19%] min-w-[185px]"
-        : "w-[25%] min-w-[205px]";
+        ? "w-[136px] lg:w-[148px]"
+        : "w-[155px] lg:w-[170px]";
 
   const actionColWidthClass =
     showPublishDate && isLotteryResult
-      ? "w-[16%] min-w-[180px]"
+      ? "w-[168px] lg:w-[180px]"
       : showPublishDate || isLotteryResult
-        ? "w-[19%] min-w-[195px]"
-        : "w-[23%] min-w-[200px]";
+        ? "w-[175px] lg:w-[190px]"
+        : "w-[180px] lg:w-[195px]";
 
   return (
     <div className="rounded-2xl border border-emerald-200/90 shadow-md shadow-emerald-950/5 bg-white/88 backdrop-blur-xs overflow-hidden">
@@ -1812,15 +1807,15 @@ const NoticeTable: React.FC<NoticeTableProps> = ({ notices, category }) => {
                 Procuring Entity / Title
               </th>
               {showPublishDate && (
-                <th className={`py-[7px] px-3 font-bold text-[14.5px] uppercase text-center border-r border-emerald-200/80 ${dateColWidthClass}`}>
+                <th className={`py-[7px] px-2 font-bold text-[14.5px] uppercase text-center border-r border-emerald-200/80 whitespace-nowrap ${dateColWidthClass}`}>
                   Publish Date
                 </th>
               )}
-              <th className={`py-[7px] px-3 font-bold text-[14.5px] uppercase text-center border-r border-emerald-200/80 ${dateColWidthClass}`}>
+              <th className={`py-[7px] px-2 font-bold text-[14.5px] uppercase text-center border-r border-emerald-200/80 whitespace-nowrap ${dateColWidthClass}`}>
                 Last Date
               </th>
               {isLotteryResult && (
-                <th className={`py-[7px] px-3 font-bold text-[14.5px] uppercase text-center border-r border-emerald-200/80 ${dateColWidthClass}`}>
+                <th className={`py-[7px] px-2 font-bold text-[14.5px] uppercase text-center border-r border-emerald-200/80 whitespace-nowrap ${dateColWidthClass}`}>
                   Lottery Date
                 </th>
               )}
@@ -1856,20 +1851,20 @@ const NoticeTable: React.FC<NoticeTableProps> = ({ notices, category }) => {
                     </h4>
                   </td>
                   {showPublishDate && (
-                    <td className="py-[4.5px] px-3 text-center border-r border-emerald-200/70">
-                      <div className="inline-block bg-shade-1 px-3.5 py-[2px] rounded-full border border-primary/25 text-text-2 text-[13.5px] lg:text-[14px] font-bold whitespace-nowrap leading-snug">
+                    <td className="py-[4.5px] px-2 text-center border-r border-emerald-200/70">
+                      <div className="inline-block bg-shade-1 px-3 py-[2px] rounded-full border border-primary/25 text-text-2 text-[13.5px] lg:text-[14px] font-bold whitespace-nowrap leading-snug">
                         {notice.publishDate || "N/A"}
                       </div>
                     </td>
                   )}
-                  <td className="py-[4.5px] px-3 text-center border-r border-emerald-200/70">
-                    <div className="inline-block bg-shade-1 px-3.5 py-[2px] rounded-full border border-primary/25 text-text-2 text-[13.5px] lg:text-[14px] font-bold whitespace-nowrap leading-snug">
+                  <td className="py-[4.5px] px-2 text-center border-r border-emerald-200/70">
+                    <div className="inline-block bg-shade-1 px-3 py-[2px] rounded-full border border-primary/25 text-text-2 text-[13.5px] lg:text-[14px] font-bold whitespace-nowrap leading-snug">
                       {notice.date}
                     </div>
                   </td>
                   {isLotteryResult && (
-                    <td className="py-[4.5px] px-3 text-center border-r border-emerald-200/70">
-                      <div className="inline-block bg-shade-1 px-3.5 py-[2px] rounded-full border border-primary/25 text-emerald-700 text-[13.5px] lg:text-[14px] font-bold bg-green-50/70 whitespace-nowrap leading-snug">
+                    <td className="py-[4.5px] px-2 text-center border-r border-emerald-200/70">
+                      <div className="inline-block bg-shade-1 px-3 py-[2px] rounded-full border border-primary/25 text-emerald-700 text-[13.5px] lg:text-[14px] font-bold bg-green-50/70 whitespace-nowrap leading-snug">
                         {notice.lotteryDate || "N/A"}
                       </div>
                     </td>

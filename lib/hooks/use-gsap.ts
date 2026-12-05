@@ -195,8 +195,16 @@ export const useVerticalNotice = (items: any[] = []) => {
     return { noticeRef, handleMouseEnter, handleMouseLeave };
 };
 
+export const formatSouthAsianNumber = (num: number): string => {
+    const str = Math.floor(num).toString();
+    if (str.length <= 3) return str;
+    const last3 = str.slice(-3);
+    const rest = str.slice(0, -3).replace(/\B(?=(\d{2})+(?!\d))/g, ',');
+    return `${rest},${last3}`;
+};
+
 // Hook for Counter Animations
-export const useCounter = (counters: { id: string; target: number }[], triggerRef: React.RefObject<HTMLElement>) => {
+export const useCounter = (counters: { id: string; target: number; format?: 'indian' | 'k' | 'plain' }[], triggerRef: React.RefObject<HTMLElement>) => {
     const counterRefs = useRef<Record<string, HTMLElement>>({});
 
     useEffect(() => {
@@ -221,7 +229,9 @@ export const useCounter = (counters: { id: string; target: number }[], triggerRe
                         },
                         onUpdate: function() {
                             const current = Math.floor(Number(this.targets()[0].innerText));
-                            if (counter.target >= 1000) {
+                            if (counter.format === 'indian' || counter.target >= 10000) {
+                                element.textContent = formatSouthAsianNumber(current);
+                            } else if (counter.format === 'k' || counter.target >= 1000) {
                                 element.textContent = (current / 1000).toFixed(1).replace(/\.0$/, '') + 'K';
                             } else {
                                 element.textContent = current.toString();

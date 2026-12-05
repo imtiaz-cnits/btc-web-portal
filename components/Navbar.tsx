@@ -6,6 +6,7 @@ import { usePathname } from "next/navigation";
 import Image from "next/image";
 import { useMarquee } from "@/lib/hooks/use-gsap";
 import { Megaphone, Sparkles, ArrowUpRight, PhoneCall, Mail } from "lucide-react";
+import { LIVE_TOPBAR_NOTICES } from "@/lib/liveNoticeItems";
 
 // Assets
 import Logo from "@/assets/icon/Logo.svg";
@@ -26,30 +27,9 @@ const Navbar: React.FC<NavbarProps> = ({ initialNotices = [] }) => {
   const [isFixed, setIsFixed] = useState(false);
   const pathname = usePathname();
 
-  // Default Bangla Notices
+  // Default Bangla Live Notices
   const [notices] = useState<Notice[]>(
-    initialNotices.length > 0
-      ? initialNotices
-      : [
-        {
-          id: "1",
-          title:
-            "বিটিসি ওয়েব পোর্টালে আপনাকে স্বাগতম - আমাদের নতুন ই-টেন্ডার সুবিধা গ্রহণ করুন।",
-          link: "/egp-notice",
-        },
-        {
-          id: "2",
-          title:
-            "নতুন কনস্ট্রাকশন প্রজেক্টের টেন্ডার নোটিশ প্রকাশিত হয়েছে - বিস্তারিত জানতে ক্লিক করুন।",
-          link: "/egp-notice",
-        },
-        {
-          id: "3",
-          title:
-            "বিটিসি এর মাধ্যমে আপনার প্রজেক্টের সঠিক পরিকল্পনা এবং বাস্তবায়ন নিশ্চিত করুন।",
-          link: "/about",
-        },
-      ],
+    initialNotices.length > 0 ? initialNotices : LIVE_TOPBAR_NOTICES,
   );
 
   // Handle scroll to toggle fixed class and active section
@@ -345,7 +325,7 @@ const Navbar: React.FC<NavbarProps> = ({ initialNotices = [] }) => {
                   className={`nav-link-item transition duration-400 font-medium ${pathname.includes("notice") ? "active" : ""
                     }`}
                 >
-                  NOTICES
+                  EGP NOTICE
                 </Link>
                 <Link
                   href="/about"
@@ -463,7 +443,7 @@ const Navbar: React.FC<NavbarProps> = ({ initialNotices = [] }) => {
               }`}
             onClick={toggleMobileMenu}
           >
-            NOTICES
+            EGP NOTICE
           </Link>
           <Link
             href="/about"

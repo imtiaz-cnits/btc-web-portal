@@ -759,5 +759,44 @@ html.hide-global-layout .main {
   }
 }
 
+@keyframes btc-client-scroll-left {
+  0% {
+    transform: translate3d(0, 0, 0);
+  }
+  100% {
+    transform: translate3d(-50%, 0, 0);
+  }
+}
+
+@keyframes btc-client-scroll-right {
+  0% {
+    transform: translate3d(-50%, 0, 0);
+  }
+  100% {
+    transform: translate3d(0, 0, 0);
+  }
+}
+
+.btc-client-marquee-left {
+  animation: btc-client-scroll-left 28s linear infinite;
+}
+
+.btc-client-marquee-right {
+  animation: btc-client-scroll-right 32s linear infinite;
+}
+
+.btc-client-marquee-track:hover .btc-client-marquee-left,
+.btc-client-marquee-track:hover .btc-client-marquee-right {
+  animation-play-state: paused;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .btc-client-marquee-left,
+  .btc-client-marquee-right {
+    animation: none !important;
+  }
+}
+
+
 
 

@@ -12,7 +12,7 @@ const AboutSection: React.FC = () => {
 
   // Counter targets
   const counters = [
-    { id: "tenderer", target: 1000 },
+    { id: "tenderer", target: 550000, format: "indian" as const },
     { id: "clients", target: 700 },
     { id: "projects", target: 200 },
   ];
@@ -20,7 +20,7 @@ const AboutSection: React.FC = () => {
   const { counterRefs } = useCounter(counters, sectionRef);
 
   return (
-    <section className="about_section bg-secondary pt-20" ref={sectionRef}>
+    <section className="about_section bg-secondary pt-20 pb-20 lg:pb-28" ref={sectionRef}>
       <div className="custom-container mx-auto px-3">
         <div className="flex flex-wrap items-center">
           {/* Image & Counters Column */}
@@ -33,20 +33,20 @@ const AboutSection: React.FC = () => {
                   className="responsive_image w-full h-full rounded-[24px] object-cover"
                 />
 
-                <div className="counter_box1 absolute top-[110px] left-[10px] md:left-[-50px] bg-secondary text-center p-[10px] rounded-[16px] shadow-[0px_6px_10px_0px_rgba(0,0,0,0.1)] z-10">
-                  <div className="item flex items-center justify-center">
+                <div className="counter_box1 absolute top-[110px] left-[10px] md:left-[-50px] bg-secondary text-center px-[14px] py-[10px] rounded-[16px] shadow-[0px_6px_10px_0px_rgba(0,0,0,0.1)] z-10">
+                  <div className="item flex items-center justify-center whitespace-nowrap">
                     <h2
-                      className="counters text-[32px] font-primary text-text-1 font-medium m-0 leading-none"
+                      className="counters text-[24px] sm:text-[28px] font-primary text-text-1 font-medium m-0 leading-none"
                       ref={(el) => {
                         if (el) counterRefs.current["tenderer"] = el;
                       }}
                     >
                       0
                     </h2>
-                    <span className="plus text-[32px] text-primary">+</span>
+                    <span className="plus text-[24px] sm:text-[28px] text-primary">+</span>
                   </div>
-                  <p className="text-[16px] font-primary text-text-2 font-normal leading-[18px] whitespace-nowrap m-0">
-                    Tenderer
+                  <p className="text-[15px] font-primary text-text-2 font-normal leading-[18px] whitespace-nowrap m-0 mt-0.5">
+                    Total Tenders
                   </p>
                 </div>
 
@@ -95,17 +95,18 @@ const AboutSection: React.FC = () => {
                   ABOUT US
                 </h1>
               </div>
-              <h2 className="text-[38px] lg:text-[42px] text-center lg:text-left font-bold text-text-1 mb-[20px] uppercase font-primary">
-                Precision, Quality, and Excellence in Every Project
+              <h2 className="text-[28px] lg:text-[34px] text-center lg:text-left font-bold text-text-1 mb-[18px] font-bangla leading-snug">
+                প্রতিটি প্রজেক্টে নিখুঁততা, গুণগত মান এবং শ্রেষ্ঠত্ব
               </h2>
-              <p className="text-[16px] leading-[24px] font-medium text-text-2 font-secondary mb-[30px] text-center lg:text-left">
-                We specialize in delivering top-tier construction services,
-                including soil testing, architectural design, interior design,
-                land surveys, and more. Our expert team is committed to ensuring
-                the success of your projects with precision, creativity, and a
-                focus on quality. We bring innovative solutions and reliable
-                results to every step of the construction process, transforming
-                your vision into reality.
+              <p className="text-[16px] leading-[26px] font-medium text-text-2 font-bangla mb-[30px] text-center lg:text-left">
+                আমরা সয়েল টেস্ট, আর্কিটেকচারাল ডিজাইন, স্ট্রাকচারাল ডিজাইন,
+                ইন্টেরিয়র ডিজাইন, ডিজিটাল ল্যান্ড সার্ভে এবং ই-জিপি টেন্ডার
+                কনসালটেন্সিসহ নির্মাণ খাতের সকল আধুনিক ও মানসম্মত সেবা প্রদানে
+                বিশেষজ্ঞ। আমাদের অভিজ্ঞ ও দক্ষ টিম প্রতিটি প্রজেক্টে নিখুঁত
+                পরিকল্পনা, সৃজনশীলতা এবং সর্বোচ্চ গুণগত মান নিশ্চিত করতে
+                প্রতিশ্রুতিবদ্ধ। নির্মাণ ও টেন্ডার প্রক্রিয়ার প্রতিটি ধাপে আমরা
+                আধুনিক সমাধান ও নির্ভরযোগ্য সেবা দিয়ে আপনার স্বপ্নকে বাস্তবে রূপ
+                দিই।
               </p>
               <div className="flex justify-center lg:justify-start">
                 <button className="bg-primary text-secondary px-[30px] py-[10px] rounded-tl-0 rounded-tr-[12px] rounded-bl-[12px] rounded-br-[12px] font-bold font-secondary relative overflow-hidden group transition-all duration-400">

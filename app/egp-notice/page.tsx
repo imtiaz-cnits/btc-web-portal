@@ -4,6 +4,7 @@ import Navbar from "@/components/Navbar";
 import Footer from "@/components/Footer";
 import { formatDateDhaka, isNoticeExpired, sortNoticesByDates } from "@/lib/date";
 import { resolveNoticeFileUrl } from "@/lib/fileUrl";
+import { LIVE_TOPBAR_NOTICES } from "@/lib/liveNoticeItems";
 
 export const dynamic = "force-dynamic";
 export const revalidate = 0; // Disable caching to fetch real-time notices
@@ -80,35 +81,9 @@ export default async function PublicEgpNoticePage() {
     };
   });
 
-  const tenderNotices = [
-    {
-      id: "1",
-      title:
-        "বিটিসি ওয়েব পোর্টালে আপনাকে স্বাগতম - আমাদের নতুন ই-টেন্ডার সুবিধা গ্রহণ করুন।",
-      createdAt: new Date(),
-    },
-    {
-      id: "2",
-      title:
-        "ইজিপি এবং টেন্ডার বিষয়ক সকল প্রকার সহযোগিতা পেতে আমাদের সাথে যোগাযোগ করুন।",
-      createdAt: new Date(),
-    },
-    {
-      id: "3",
-      title:
-        "নতুন কনস্ট্রাকশন প্রজেক্টের টেন্ডার নোটিশ প্রকাশিত হয়েছে - বিস্তারিত জানতে ক্লিক করুন।",
-      createdAt: new Date(),
-    },
-  ];
-  const marqueeNotices = tenderNotices.map((n) => ({
-    id: n.id,
-    title: n.title,
-    link: `/egp-notice`,
-  }));
-
   return (
     <div className="website-layout">
-      <Navbar initialNotices={marqueeNotices} />
+      <Navbar initialNotices={LIVE_TOPBAR_NOTICES} />
       <main className="main">
         <EgpNoticeClient initialNotices={mappedNotices} />
       </main>

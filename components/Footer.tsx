@@ -31,18 +31,18 @@ const Footer: React.FC = () => {
 
   return (
     <div className="footer_wrap relative z-20">
-      {/* CTA Start */}
-      <section className="cta_section bg-secondary px-[16px] pt-[80px] text-center">
-        <div className="cta md:w-[50%] w-[100%] bg-primary mx-auto mb-[-30px] p-5 rounded-[24px] text-lg font-bold shadow-lg inline-block">
-          <h2 className="md:text-[34px] text-[28px] pb-4 text-secondary font-medium uppercase font-primary">
+      {/* CTA Start (Compact Wider Design across all pages) */}
+      <section className="cta_section relative z-10 flow-root bg-secondary px-[16px] pt-[34px] text-center">
+        <div className="cta relative z-10 block max-w-[920px] lg:max-w-[980px] w-full bg-primary mx-auto -mb-[32px] px-6 sm:px-10 py-4 sm:py-5 rounded-[18px] font-bold shadow-md">
+          <h2 className="text-[14px] sm:text-[16px] md:text-[17.5px] pb-2.5 text-secondary font-semibold uppercase font-primary leading-snug tracking-wide">
             LOOKING FOR SOMEONE WHO CAN TRANSFORM IDEAS?
           </h2>
           <Link
             href="/contact"
-            className="discuss_btn cursor-pointer relative inline-flex items-center justify-center px-8 py-2.5 overflow-hidden tracking-tighter text-secondary bg-text-1 rounded-tl-0 rounded-tr-lg rounded-bl-lg rounded-br-lg group transition-all duration-500"
+            className="discuss_btn cursor-pointer relative inline-flex items-center justify-center px-5 py-1.5 overflow-hidden tracking-tighter text-secondary bg-text-1 rounded-tl-0 rounded-tr-lg rounded-bl-lg rounded-br-lg group transition-all duration-500"
           >
             <span className="absolute bottom-0 left-0 right-0 h-0 transition-all duration-500 ease-out bg-secondary group-hover:h-full"></span>
-            <span className="relative text-base font-semibold text-white group-hover:text-text-1 transition-colors duration-500 uppercase font-secondary">
+            <span className="relative text-[11.5px] sm:text-[12.5px] font-semibold text-white group-hover:text-text-1 transition-colors duration-500 uppercase font-secondary">
               LET&apos;S DISCUSS
             </span>
           </Link>
@@ -51,9 +51,9 @@ const Footer: React.FC = () => {
       {/* CTA End */}
 
       {/* Footer Start */}
-      <footer className="bg-gradient-to-br from-[#effcf4] via-[#f7fdfb] to-[#eef7ff] border-t border-emerald-200/70">
+      <footer className="relative z-0 bg-gradient-to-br from-[#effcf4] via-[#f7fdfb] to-[#eef7ff] border-t border-emerald-200/70">
         <div className="custom-container">
-          <div className="grid grid-cols-1 lg:grid-cols-12 items-start pt-[96px] pb-12 gap-8 lg:gap-10">
+          <div className="grid grid-cols-1 lg:grid-cols-12 items-start pt-[68px] pb-12 gap-8 lg:gap-10">
             {/* Left Brand Info */}
             <div className="information lg:col-span-5">
               <div className="mb-5 flex justify-start">

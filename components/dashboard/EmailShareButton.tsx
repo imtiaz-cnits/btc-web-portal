@@ -159,11 +159,27 @@ const parseTableMeta = (notice: NoticeItem) => {
   return { officeName, groupCount, lastDate };
 };
 
+const formatRichDescriptionText = (raw?: string | null): string => {
+  if (!raw) return "";
+  return String(raw)
+    .replace(/<br\s*\/?>/gi, "\n")
+    .replace(/<\/(p|div|li|h[1-6])>/gi, "\n")
+    .replace(/<[^>]+>/g, "")
+    .replace(/&nbsp;/gi, " ")
+    .replace(/&amp;/gi, "&")
+    .replace(/&lt;/gi, "<")
+    .replace(/&gt;/gi, ">")
+    .replace(/\r\n/g, "\n")
+    .replace(/\n{3,}/g, "\n\n")
+    .trim();
+};
+
 const buildDynamicEmail = (notice: NoticeItem) => {
   const origin = typeof window !== "undefined" ? window.location.origin : "";
   const { officeName, groupCount, lastDate } = parseTableMeta(notice);
   const normalizeStr = (s: string) =>
     s ? s.replace(/\s+/g, "").trim().toLowerCase() : "";
+  const richDescription = formatRichDescriptionText(notice.content);
 
   // Dynamic Subject
   let subject = "টেন্ডার নোটিশ";
@@ -190,7 +206,14 @@ const buildDynamicEmail = (notice: NoticeItem) => {
   if (notice.title && normalizeStr(notice.title) !== normalizeStr(officeName)) {
     lines.push(`বিবরণ: ${notice.title}`);
   }
+
+  if (richDescription) {
+    lines.push("");
+    lines.push(richDescription);
+  }
+
   if (lastDate) {
+    if (richDescription) lines.push("");
     lines.push(`দরপত্র জমার শেষ তারিখ: ${formatBengaliDate(lastDate)}`);
   }
 

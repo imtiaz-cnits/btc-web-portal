@@ -125,11 +125,27 @@ const parseTableMeta = (notice: NoticeItem) => {
   return { officeName, groupCount, lastDate };
 };
 
+const formatRichDescriptionText = (raw?: string | null): string => {
+  if (!raw) return "";
+  return String(raw)
+    .replace(/<br\s*\/?>/gi, "\n")
+    .replace(/<\/(p|div|li|h[1-6])>/gi, "\n")
+    .replace(/<[^>]+>/g, "")
+    .replace(/&nbsp;/gi, " ")
+    .replace(/&amp;/gi, "&")
+    .replace(/&lt;/gi, "<")
+    .replace(/&gt;/gi, ">")
+    .replace(/\r\n/g, "\n")
+    .replace(/\n{3,}/g, "\n\n")
+    .trim();
+};
+
 const buildWhatsAppMessage = (notice: NoticeItem) => {
   const origin = typeof window !== "undefined" ? window.location.origin : "";
   const { officeName, groupCount, lastDate } = parseTableMeta(notice);
   const normalizeStr = (s: string) =>
     s ? s.replace(/\s+/g, "").trim().toLowerCase() : "";
+  const richDescription = formatRichDescriptionText(notice.content);
 
   const lines: string[] = [];
 
@@ -140,7 +156,7 @@ const buildWhatsAppMessage = (notice: NoticeItem) => {
     lines.push("টেন্ডার নোটিশ");
   }
 
-  // Line 2: অফিস নাম / বিবরণ
+  // Line 2: অফিস নাম / শিরোনাম
   if (officeName) {
     lines.push(officeName);
   }
@@ -148,12 +164,19 @@ const buildWhatsAppMessage = (notice: NoticeItem) => {
     lines.push(notice.title);
   }
 
-  // Line 3: শেষ তারিখ (dd-mm-yyyy)
+  // Rich Description content (if available)
+  if (richDescription) {
+    lines.push("");
+    lines.push(richDescription);
+  }
+
+  // শেষ তারিখ (dd-mm-yyyy)
   if (lastDate) {
+    if (richDescription) lines.push("");
     lines.push(`শেষ তারিখ: ${formatBengaliDate(lastDate)}`);
   }
 
-  // Line 4: লিঙ্ক
+  // লিঙ্ক
   lines.push(`${origin}/egp-notice/${notice.id}`);
 
   return lines.join("\n");

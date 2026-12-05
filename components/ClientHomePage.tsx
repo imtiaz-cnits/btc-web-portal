@@ -173,7 +173,12 @@ export default function ClientHomePage() {
                   ease: "power1.out",
                   snap: { innerText: 1 },
                   onUpdate: function () {
-                    counter.textContent = Math.floor(this.targets()[0].innerText) + (selector.includes("percent") ? "%" : "");
+                    const val = Math.floor(this.targets()[0].innerText);
+                    const formatted =
+                      target >= 10000
+                        ? `${val.toString().slice(0, -3).replace(/\B(?=(\d{2})+(?!\d))/g, ",")},${val.toString().slice(-3)}`
+                        : val.toString();
+                    counter.textContent = formatted + (selector.includes("percent") ? "%" : "");
                   },
                 });
               },
@@ -419,7 +424,7 @@ export default function ClientHomePage() {
         <div className="custom-container">
           <div className="grid grid-cols-2 lg:grid-cols-4 gap-10 text-center">
             {[
-              { label: "Total Tenders", val: 1000, suffix: "+" },
+              { label: "Total Tenders", val: 550000, suffix: "+" },
               { label: "Design Clients", val: 700, suffix: "+" },
               { label: "Projects", val: 200, suffix: "+" },
               { label: "Success Rate", val: 86, suffix: "%" },
@@ -450,13 +455,13 @@ export default function ClientHomePage() {
               </div>
               <div className="absolute top-10 -left-10 bg-white p-6 rounded-2xl shadow-xl text-center hidden md:block counter_box1">
                 <div className="text-3xl font-bold text-text-1">
-                  <span className="counters" data-target="1000">
+                  <span className="counters" data-target="550000">
                     0
                   </span>
                   +
                 </div>
                 <div className="text-xs font-bold text-text-2 uppercase">
-                  Tenderer
+                  Total Tenders
                 </div>
               </div>
               <div className="absolute bottom-20 -right-10 bg-white p-6 rounded-2xl shadow-xl text-center hidden md:block counter_box2">
@@ -475,14 +480,16 @@ export default function ClientHomePage() {
               <span className="bg-primary text-white px-3 py-1.5 rounded-full font-bold text-sm uppercase">
                 About Us
               </span>
-              <h2 className="text-3xl lg:text-4xl font-bold text-text-1 mt-6 uppercase leading-tight mb-8">
-                Precision, Quality, and Excellence in Every Project
+              <h2 className="text-3xl lg:text-4xl font-bold text-text-1 mt-6 font-bangla leading-snug mb-6">
+                প্রতিটি প্রজেক্টে নিখুঁততা, গুণগত মান এবং শ্রেষ্ঠত্ব
               </h2>
-              <p className="text-lg text-text-2 font-secondary leading-relaxed mb-10">
-                We specialize in delivering top-tier construction services,
-                including soil testing, architectural design, interior design,
-                land surveys, and more. Our expert team is committed to ensuring
-                the success of your projects with precision and creativity.
+              <p className="text-[16px] lg:text-[17px] text-text-2 font-bangla leading-relaxed mb-10">
+                আমরা সয়েল টেস্ট, আর্কিটেকচারাল ডিজাইন, স্ট্রাকচারাল ডিজাইন,
+                ইন্টেরিয়র ডিজাইন, ডিজিটাল ল্যান্ড সার্ভে এবং ই-জিপি টেন্ডার
+                কনসালটেন্সিসহ নির্মাণ খাতের সকল আধুনিক ও মানসম্মত সেবা প্রদানে
+                বিশেষজ্ঞ। আমাদের অভিজ্ঞ ও দক্ষ টিম প্রতিটি প্রজেক্টে নিখুঁত
+                পরিকল্পনা, সৃজনশীলতা এবং সর্বোচ্চ গুণগত মান নিশ্চিত করতে
+                প্রতিশ্রুতিবদ্ধ।
               </p>
               <button className="bg-primary text-white px-10 py-3 rounded-tr-xl rounded-br-xl rounded-bl-xl font-bold text-sm uppercase hover:bg-text-1 transition">
                 Read More

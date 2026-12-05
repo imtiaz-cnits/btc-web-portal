@@ -2537,10 +2537,16 @@ export default function NoticeForm({ notice }: NoticeFormProps) {
       } else {
         const formPublishDate = formData.get("publishDate") as string;
         const publishDateObj = parseDateTimeDmyToDate(formPublishDate);
+        const now = new Date();
         if (publishDateObj) {
-          formData.set("publishDate", publishDateObj.toISOString());
+          // On immediate publish (not Schedule), clamp any slight future clock skew so the notice is live right away
+          const effectivePublishDate =
+            (forceStatus || status) === "active" && publishDateObj > now
+              ? now
+              : publishDateObj;
+          formData.set("publishDate", effectivePublishDate.toISOString());
         } else {
-          formData.set("publishDate", new Date().toISOString());
+          formData.set("publishDate", now.toISOString());
         }
       }
 

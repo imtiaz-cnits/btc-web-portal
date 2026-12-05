@@ -9,6 +9,7 @@ import PageBackgroundWatermark, { NoticeSectionAccentIcons } from "@/components/
 import prisma from "@/lib/prisma";
 import { formatDateDhaka, isNoticeExpired, sortNoticesByDates } from "@/lib/date";
 import { resolveNoticeFileUrl } from "@/lib/fileUrl";
+import { readStoredProjects } from "@/lib/projectsStore";
 
 export const revalidate = 0; // Live data on every load
 
@@ -82,6 +83,8 @@ export default async function HomePage() {
     };
   });
 
+  const projects = await readStoredProjects();
+
   return (
     <div className="home-page relative min-h-screen overflow-x-clip">
       <PageBackgroundWatermark variant="modern" />
@@ -98,7 +101,7 @@ export default async function HomePage() {
         <Services />
         <StatsSection />
         <AboutSection />
-        <ProjectsSection />
+        <ProjectsSection initialProjects={projects} />
         <ClientSlider />
       </div>
     </div>

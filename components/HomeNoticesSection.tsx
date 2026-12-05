@@ -34,8 +34,8 @@ export default function HomeNoticesSection({ notices }: HomeNoticesSectionProps)
     (n) => n.category.toLowerCase() === activeTab.toLowerCase()
   );
 
-  // Show only latest 10 notices
-  const latestNotices = filtered.slice(0, 10);
+  // Show only latest 5 notices on home page
+  const latestNotices = filtered.slice(0, 5);
 
   return (
     <section className="bg-transparent relative z-10 pb-8">

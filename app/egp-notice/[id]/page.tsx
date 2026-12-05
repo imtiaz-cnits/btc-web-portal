@@ -5,6 +5,9 @@ import Navbar from "@/components/Navbar";
 import Footer from "@/components/Footer";
 import { formatDateDhaka, isNoticeExpired } from "@/lib/date";
 import { resolveNoticeFileUrl } from "@/lib/fileUrl";
+import { getServerSession } from "next-auth";
+import { authOptions } from "@/lib/authOptions";
+import { LIVE_TOPBAR_NOTICES } from "@/lib/liveNoticeItems";
 
 export const dynamic = "force-dynamic";
 export const revalidate = 0; // Retrieve real-time data on every request
@@ -44,7 +47,16 @@ export async function generateMetadata({
     const toBengaliDigits = (numStr: string | number) => numStr.toString().replace(/\d/g, (d) => bengaliDigits[parseInt(d)]);
     const groupStr = groupCount > 0 ? `${toBengaliDigits(groupCount)} গ্রুপ | ` : "";
     const metaTitle = `টেন্ডার নোটিশ | ${groupStr}${officeName || notice.title}${notice.lastDate ? ` শেষ তারিখ: ${formatDateDhaka(notice.lastDate)}` : ""}`;
-    const metaDesc = `${officeName || notice.title}${notice.lastDate ? ` - শেষ তারিখ: ${formatDateDhaka(notice.lastDate)}` : ""}`;
+    const plainContentSnippet = notice.content
+      ? notice.content
+          .replace(/<[^>]+>/g, " ")
+          .replace(/\s+/g, " ")
+          .trim()
+          .slice(0, 160)
+      : "";
+    const metaDesc = plainContentSnippet
+      ? `${officeName || notice.title} — ${plainContentSnippet}`
+      : `${officeName || notice.title}${notice.lastDate ? ` - শেষ তারিখ: ${formatDateDhaka(notice.lastDate)}` : ""}`;
 
     return {
       title: metaTitle,
@@ -88,7 +100,17 @@ export default async function PublicSingleNoticePage({
     console.error("Failed to fetch notice in PublicSingleNoticePage:", error);
   }
 
-  if (!notice || notice.status !== "active" || (notice.publishDate && new Date(notice.publishDate) > new Date())) {
+  const session = await getServerSession(authOptions);
+  const isAdminSession = Boolean(session?.user);
+  const isFutureScheduled = Boolean(
+    notice?.publishDate &&
+      new Date(notice.publishDate).getTime() > Date.now() + 5 * 60 * 1000,
+  );
+
+  if (
+    !notice ||
+    (!isAdminSession && (notice.status !== "active" || isFutureScheduled))
+  ) {
     notFound();
   }
 
@@ -151,35 +173,9 @@ export default async function PublicSingleNoticePage({
   }
 
   // For standard notices (file, text, images), render wrapped inside the standard website layout natively
-  const tenderNotices = [
-    {
-      id: "1",
-      title:
-        "বিটিসি ওয়েব পোর্টালে আপনাকে স্বাগতম - আমাদের নতুন ই-টেন্ডার সুবিধা গ্রহণ করুন।",
-      createdAt: new Date(),
-    },
-    {
-      id: "2",
-      title:
-        "ইজিপি এবং টেন্ডার বিষয়ক সকল প্রকার সহযোগিতা পেতে আমাদের সাথে যোগাযোগ করুন।",
-      createdAt: new Date(),
-    },
-    {
-      id: "3",
-      title:
-        "নতুন কনস্ট্রাকশন প্রজেক্টের টেন্ডার নোটিশ প্রকাশিত হয়েছে - বিস্তারিত জানতে ক্লিক করুন।",
-      createdAt: new Date(),
-    },
-  ];
-  const marqueeNotices = tenderNotices.map((n) => ({
-    id: n.id,
-    title: n.title,
-    link: `/egp-notice`,
-  }));
-
   return (
     <div className="website-layout">
-      <Navbar initialNotices={marqueeNotices} />
+      <Navbar initialNotices={LIVE_TOPBAR_NOTICES} />
       <main className="main">
         <SingleNoticeClient notice={mappedNotice} />
       </main>

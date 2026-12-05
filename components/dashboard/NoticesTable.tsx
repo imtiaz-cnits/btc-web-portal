@@ -834,10 +834,11 @@ export default function NoticesTable({ notices, startIndex, now }: NoticesTableP
             <th className="px-3 py-4 font-bold text-slate-500 uppercase tracking-wider text-xs">Category</th>
             <th className="px-3 py-4 font-bold text-slate-500 uppercase tracking-wider text-xs">Year</th>
             <th className="px-3 py-4 font-bold text-slate-500 uppercase tracking-wider text-xs">Status</th>
-            <th className="px-3 py-4 font-bold text-slate-500 uppercase tracking-wider text-xs">Publish Date</th>
+            <th className="px-3 py-4 font-bold text-slate-500 uppercase tracking-wider text-xs whitespace-nowrap">Publish Date</th>
             {(filter === "all" || filter === "published" || filter === "live-otm") && (
-              <th className="px-3 py-4 font-bold text-slate-500 uppercase tracking-wider text-xs">Last Date</th>
+              <th className="px-3 py-4 font-bold text-slate-500 uppercase tracking-wider text-xs whitespace-nowrap">Last Date</th>
             )}
+            <th className="px-3 py-4 font-bold text-slate-500 uppercase tracking-wider text-xs whitespace-nowrap">Lottery Date</th>
             <th className="px-3 py-4 font-bold text-slate-500 uppercase tracking-wider text-xs text-right">Actions</th>
           </tr>
         </thead>
@@ -906,38 +907,46 @@ export default function NoticesTable({ notices, startIndex, now }: NoticesTableP
                 </td>
 
                 {/* Publish Date */}
-                <td className="px-3 py-4 text-slate-400 text-xs font-semibold font-sans">
-                  <div className="space-y-1">
-                    <div className="flex items-center gap-1.5">
-                      <Calendar className="w-3.5 h-3.5 shrink-0 text-slate-400" />
-                      <span>{formatPublishDate(notice)}</span>
-                    </div>
-                    {notice.lotteryDate && (
-                      <div className="flex items-center gap-1 text-emerald-600 font-extrabold text-[10px] uppercase tracking-wide">
-                        <CheckCircle2 className="w-3 h-3 shrink-0 text-emerald-600" />
-                        <span>Lottery: {(() => {
-                          const d = new Date(notice.lotteryDate);
-                          return new Intl.DateTimeFormat("en-GB", {
-                            timeZone: "Asia/Dhaka",
-                            day: "2-digit",
-                            month: "2-digit",
-                            year: "numeric"
-                          }).format(d).replace(/\//g, "-");
-                        })()}</span>
-                      </div>
-                    )}
+                <td className="px-3 py-4 text-slate-400 text-xs font-semibold font-sans whitespace-nowrap">
+                  <div className="flex items-center gap-1.5">
+                    <Calendar className="w-3.5 h-3.5 shrink-0 text-slate-400" />
+                    <span>{formatPublishDate(notice)}</span>
                   </div>
                 </td>
 
                 {/* Last Date */}
                 {(filter === "all" || filter === "published" || filter === "live-otm") && (
-                  <td className="px-3 py-4 text-slate-400 text-xs font-semibold font-sans">
+                  <td className="px-3 py-4 text-slate-400 text-xs font-semibold font-sans whitespace-nowrap">
                     <div className="flex items-center gap-1.5">
                       <Calendar className="w-3.5 h-3.5 shrink-0 text-slate-400" />
                       <span>{formatLastDate(notice)}</span>
                     </div>
                   </td>
                 )}
+
+                {/* Lottery Date */}
+                <td className="px-3 py-4 text-xs font-semibold font-sans whitespace-nowrap">
+                  {notice.lotteryDate ? (
+                    <div className="inline-flex items-center gap-1.5 text-emerald-700 bg-emerald-50 border border-emerald-200/80 px-2.5 py-1 rounded-full font-bold text-[11px]">
+                      <CheckCircle2 className="w-3.5 h-3.5 shrink-0 text-emerald-600" />
+                      <span>
+                        {(() => {
+                          const d = new Date(notice.lotteryDate);
+                          return new Intl.DateTimeFormat("en-GB", {
+                            timeZone: "Asia/Dhaka",
+                            day: "2-digit",
+                            month: "2-digit",
+                            year: "numeric",
+                          })
+                            .format(d)
+                            .replace(/\//g, "-");
+                        })()}
+                      </span>
+                    </div>
+                  ) : (
+                    <span className="text-slate-400">N/A</span>
+                  )}
+                </td>
 
                 {/* Actions */}
                 <td className="px-3 py-4 text-right">
@@ -995,7 +1004,7 @@ export default function NoticesTable({ notices, startIndex, now }: NoticesTableP
 
           {notices.length === 0 && (
             <tr>
-              <td colSpan={(filter === "all" || filter === "published" || filter === "live-otm") ? 8 : 7} className="px-3 py-16 text-center text-slate-400 font-semibold text-sm">
+              <td colSpan={(filter === "all" || filter === "published" || filter === "live-otm") ? 9 : 8} className="px-3 py-16 text-center text-slate-400 font-semibold text-sm">
                 No procurement notices found. Create one to get started!
               </td>
             </tr>

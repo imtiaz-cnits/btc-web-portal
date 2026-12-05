@@ -6,6 +6,7 @@ import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import {
   LayoutDashboard,
   FileText,
+  FolderKanban,
   Award,
   User,
   LogOut,
@@ -166,7 +167,8 @@ export default function AdminLayout({
 
   const menus = [
     { name: "Dashboard", href: "/admin/dashboard", icon: LayoutDashboard },
-    { name: "Notices", href: "/admin/egp-notices", icon: FileText },
+    { name: "EGP Notice", href: "/admin/egp-notices", icon: FileText },
+    { name: "Projects", href: "/admin/projects", icon: FolderKanban },
     { name: "Manage Roles", href: "/admin/roles", icon: ShieldCheck },
     { name: "Profile", href: "/admin/profile", icon: User },
   ];

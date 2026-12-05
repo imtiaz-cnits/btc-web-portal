@@ -1704,17 +1704,35 @@ function TableDownloadButton({
 // Main NoticeTable component
 // -----------------------------------------------
 const NoticeTable: React.FC<NoticeTableProps> = ({ notices, category }) => {
-  // Determine if we show publish date (only for OTM and LTM tabs)
+  // Determine which date columns to display based on active tab/category
   const currentCategory = category || (notices.length > 0 ? notices[0].category : null);
+  const normalizedCategory = (currentCategory || "").toLowerCase().trim();
+  const isLotteryPendingTab =
+    normalizedCategory === "lottery pending" ||
+    normalizedCategory === "lottery_pending";
+  const isLotteryResultTab =
+    normalizedCategory === "lottery result" ||
+    normalizedCategory === "lottery_result";
+
+  // Show Publish Date for Live LTM, Live OTM, and Lottery Pending tabs
   const showPublishDate = currentCategory
-    ? (currentCategory.toLowerCase() === "otm" || currentCategory.toLowerCase() === "ltm")
+    ? normalizedCategory === "otm" ||
+      normalizedCategory === "ltm" ||
+      isLotteryPendingTab
     : true; // Default to true if not specified and notices array is empty
 
-  const isLotteryResult = notices.length > 0 && notices.some(n =>
-    n.category === "Lottery Result" ||
-    n.category === "Lottery Pending" ||
-    (n.lotteryDate && n.lotteryDate.trim() !== "")
-  );
+  // Show Lottery Date ONLY for Lottery Result tab (never for Lottery Pending)
+  const isLotteryResult =
+    !isLotteryPendingTab &&
+    (isLotteryResultTab ||
+      (notices.length > 0 &&
+        notices.some(
+          (n) =>
+            n.category === "Lottery Result" ||
+            (n.category !== "Lottery Pending" &&
+              n.lotteryDate &&
+              n.lotteryDate.trim() !== ""),
+        )));
 
   // Check if a notice can provide a download (either via fileUrl or via client-side PDF generation from tableData)
   const canDownload = (notice: Notice) => {
@@ -1835,7 +1853,7 @@ const NoticeTable: React.FC<NoticeTableProps> = ({ notices, category }) => {
                 >
                   <td className="py-[4.5px] px-3 text-text-2 font-semibold text-[14.5px] text-center border-r border-emerald-200/70">{index + 1}</td>
                   <td className="py-[4.5px] px-3 border-r border-emerald-200/70">
-                    <h4 className="text-text-1 font-semibold leading-tight font-bangla text-[15.5px] lg:text-[16.5px] flex items-center flex-wrap gap-1.5">
+                    <h4 className="text-text-1 font-semibold leading-tight font-bangla text-[17px] lg:text-[18.5px] flex items-center flex-wrap gap-1.5">
                       <span>{notice.title}</span>
                       {(() => {
                         const grpCount = getNoticeGroupCount(notice.tableData, notice.category);
@@ -1931,7 +1949,7 @@ const NoticeTable: React.FC<NoticeTableProps> = ({ notices, category }) => {
                       {toBengaliDigits(index + 1)}
                     </td>
                     <td className="py-2 px-2 text-left border-r border-emerald-200/80 align-middle">
-                      <span className="text-slate-900 font-semibold font-bangla text-[13.5px] leading-[1.35] break-words">
+                      <span className="text-slate-900 font-semibold font-bangla text-[14.5px] leading-[1.35] break-words">
                         {notice.title}
                         {grpCount > 0 ? (
                           <span className="ml-1 font-bold text-emerald-800">

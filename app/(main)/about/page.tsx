@@ -8,10 +8,6 @@ import { ScrollTrigger } from "gsap/ScrollTrigger";
 
 // Assets
 import AboutHeroImage from "@/assets/img/about/about-theame-img.png";
-import VisionImage1 from "@/assets/img/about/vission1.png";
-import VisionImage2 from "@/assets/img/about/vission2.png";
-import MissionImage1 from "@/assets/img/about/mission1.png";
-import MissionImage2 from "@/assets/img/about/mission2.png";
 import TeamImage1 from "@/assets/img/about/team1.png";
 import TeamImage2 from "@/assets/img/about/team2.png";
 import GalleryImage1 from "@/assets/img/about/gallery1.png";
@@ -43,7 +39,17 @@ const AboutPage: React.FC = () => {
                 ease: "power1.out",
                 snap: { innerText: 1 },
                 onUpdate: function () {
-                  counter.textContent = Math.floor(parseFloat(this.targets()[0].innerText)).toString();
+                  const val = Math.floor(parseFloat(this.targets()[0].innerText));
+                  if (target >= 10000) {
+                    const str = val.toString();
+                    const formatted =
+                      str.length <= 3
+                        ? str
+                        : `${str.slice(0, -3).replace(/\B(?=(\d{2})+(?!\d))/g, ",")},${str.slice(-3)}`;
+                    counter.textContent = formatted;
+                  } else {
+                    counter.textContent = val.toString();
+                  }
                 },
               });
             },
@@ -59,10 +65,7 @@ const AboutPage: React.FC = () => {
         ".counter_box2",
         ".counter_box3",
         ".counter_box4",
-        ".our_mission .heading_wrap",
-        ".our_mission .heading_wrap2",
-        ".our_mission .images1",
-        ".our_mission .images2",
+        ".overview_details",
         ".team"
       ];
 
@@ -161,119 +164,126 @@ const AboutPage: React.FC = () => {
       {/* About End */}
 
       {/* Project Overview Start */}
-      <div className="project_overview mt-[80px]">
+      <div className="project_overview mt-[60px]">
         <div className="custom-container">
-          <div className="count_container">
-            <div className="flex flex-col lg:flex-row gap-4 items-start">
-              <div className="w-full lg:w-1/2">
-                <div
-                  ref={counterStatsRef}
-                  className="stats grid grid-cols-2 gap-5 max-w-full"
-                >
-                  <div className="stats_item counter_box1 flex flex-col items-center justify-center bg-[var(--secondary-color)] py-6 px-2 rounded-md text-center shadow-md">
-                    <h2 className="count flex items-center gap-1 text-[48px] font-primary font-bold">
-                      <span
-                        className="nmbr font-primary text-[var(--text-1)]"
-                        data-target="1000"
-                      >
-                        0
-                      </span>
-                      <span className="suffix text-[var(--primary-color)]">
-                        +
-                      </span>
-                    </h2>
-                    <p className="counter_title !text-[var(--text-2)] text-[16px] font-[var(--secondary-font)] uppercase">
-                      Total Tenders
-                    </p>
-                  </div>
-                  <div className="stats_item counter_box2 flex flex-col items-center justify-center bg-[var(--secondary-color)] py-5 rounded-md text-center shadow-md">
-                    <h2 className="count flex items-center gap-1 text-[48px] font-primary font-bold">
-                      <span
-                        className="nmbr font-primary text-[var(--text-1)]"
-                        data-target="700"
-                      >
-                        0
-                      </span>
-                      <span className="suffix text-[var(--primary-color)]">
-                        +
-                      </span>
-                    </h2>
-                    <p className="counter_title text-sm !text-[var(--text-2)] font-[var(--secondary-font)] uppercase">
-                      Design Clients
-                    </p>
-                  </div>
-                  <div className="stats_item counter_box3 flex flex-col items-center justify-center bg-[var(--secondary-color)] py-5 rounded-md text-center shadow-md">
-                    <h2 className="count flex items-center gap-1 text-[48px] font-primary font-bold">
-                      <span
-                        className="nmbr font-primary text-[var(--text-1)]"
-                        data-target="98"
-                      >
-                        0
-                      </span>
-                      <span className="suffix text-[var(--primary-color)] percent text-[30px] font-bold">
-                        %
-                      </span>
-                    </h2>
-                    <p className="counter_title text-sm !text-[var(--text-2)] font-[var(--secondary-font)] uppercase">
-                      Success Rate
-                    </p>
-                  </div>
-                  <div className="stats_item counter_box4 flex flex-col items-center justify-center bg-[var(--secondary-color)] py-5 rounded-md text-center shadow-md">
-                    <h2 className="count flex items-center gap-1 text-[48px] font-primary font-bold">
-                      <span
-                        className="nmbr font-primary text-[var(--text-1)]"
-                        data-target="200"
-                      >
-                        0
-                      </span>
-                      <span className="suffix text-[var(--primary-color)]">
-                        +
-                      </span>
-                    </h2>
-                    <p className="counter_title text-sm !text-[var(--text-2)] font-[var(--secondary-font)] uppercase">
-                      Projects
-                    </p>
-                  </div>
+          <div className="count_container space-y-10">
+            {/* Full-Width Counter Grid at Top */}
+            <div className="w-full">
+              <div
+                ref={counterStatsRef}
+                className="stats grid grid-cols-2 lg:grid-cols-4 gap-4 sm:gap-5 w-full"
+              >
+                <div className="stats_item counter_box1 flex flex-col items-center justify-center bg-[var(--secondary-color)] py-6 px-3 rounded-xl text-center shadow-md border border-emerald-100">
+                  <h2 className="count flex items-center gap-1 text-[26px] sm:text-[34px] xl:text-[40px] font-primary font-bold whitespace-nowrap">
+                    <span
+                      className="nmbr font-primary text-[var(--text-1)]"
+                      data-target="550000"
+                    >
+                      0
+                    </span>
+                    <span className="suffix text-[var(--primary-color)]">
+                      +
+                    </span>
+                  </h2>
+                  <p className="counter_title !text-[var(--text-2)] text-xs sm:text-sm font-semibold font-[var(--secondary-font)] uppercase tracking-wider mt-1">
+                    Total Tenders
+                  </p>
+                </div>
+                <div className="stats_item counter_box2 flex flex-col items-center justify-center bg-[var(--secondary-color)] py-6 px-3 rounded-xl text-center shadow-md border border-emerald-100">
+                  <h2 className="count flex items-center gap-1 text-[26px] sm:text-[34px] xl:text-[40px] font-primary font-bold whitespace-nowrap">
+                    <span
+                      className="nmbr font-primary text-[var(--text-1)]"
+                      data-target="700"
+                    >
+                      0
+                    </span>
+                    <span className="suffix text-[var(--primary-color)]">
+                      +
+                    </span>
+                  </h2>
+                  <p className="counter_title text-xs sm:text-sm font-semibold !text-[var(--text-2)] font-[var(--secondary-font)] uppercase tracking-wider mt-1">
+                    Design Clients
+                  </p>
+                </div>
+                <div className="stats_item counter_box3 flex flex-col items-center justify-center bg-[var(--secondary-color)] py-6 px-3 rounded-xl text-center shadow-md border border-emerald-100">
+                  <h2 className="count flex items-center gap-1 text-[26px] sm:text-[34px] xl:text-[40px] font-primary font-bold whitespace-nowrap">
+                    <span
+                      className="nmbr font-primary text-[var(--text-1)]"
+                      data-target="98"
+                    >
+                      0
+                    </span>
+                    <span className="suffix text-[var(--primary-color)] percent text-[22px] sm:text-[28px] font-bold">
+                      %
+                    </span>
+                  </h2>
+                  <p className="counter_title text-xs sm:text-sm font-semibold !text-[var(--text-2)] font-[var(--secondary-font)] uppercase tracking-wider mt-1">
+                    Success Rate
+                  </p>
+                </div>
+                <div className="stats_item counter_box4 flex flex-col items-center justify-center bg-[var(--secondary-color)] py-6 px-3 rounded-xl text-center shadow-md border border-emerald-100">
+                  <h2 className="count flex items-center gap-1 text-[26px] sm:text-[34px] xl:text-[40px] font-primary font-bold whitespace-nowrap">
+                    <span
+                      className="nmbr font-primary text-[var(--text-1)]"
+                      data-target="200"
+                    >
+                      0
+                    </span>
+                    <span className="suffix text-[var(--primary-color)]">
+                      +
+                    </span>
+                  </h2>
+                  <p className="counter_title text-xs sm:text-sm font-semibold !text-[var(--text-2)] font-[var(--secondary-font)] uppercase tracking-wider mt-1">
+                    Projects
+                  </p>
                 </div>
               </div>
+            </div>
 
-              <div className="w-full lg:w-1/2 mt-12 lg:mt-0">
-                <div className="overview_details">
-                  <div className="heading_wrap">
-                    <h2 className="title text-[38px] font-semibold text-[var(--text-1)] font-primary uppercase text-left leading-tight">
-                      Precision, Quality, and Excellence in Every Project
-                    </h2>
-                    <p className="paragraph text-base w-full leading-relaxed font-[500] !text-left mt-5 !text-[var(--text-2)] font-[var(--secondary-font)]">
-                      We specialize in delivering top-tier construction
-                      services, including soil testing, architectural design,
-                      interior design, land surveys, and more. Our expert team
-                      is committed to ensuring the success of your projects with
-                      precision, creativity, and a focus on quality. We bring
-                      innovative solutions and reliable results to every step of
-                      the construction process, transforming your vision into
-                      reality.
+            {/* Full-Width Overview Details Below Counter Grid (Bangla) */}
+            <div className="w-full">
+              <div className="overview_details bg-white rounded-2xl border border-emerald-100/90 shadow-sm p-6 sm:p-8 font-bangla">
+                <div className="heading_wrap">
+                  <h2 className="title text-[22px] sm:text-[26px] lg:text-[28px] font-bold text-[var(--text-1)] font-bangla text-left leading-snug">
+                    প্রতিটি প্রজেক্টে নিখুঁততা, গুণগত মান এবং শ্রেষ্ঠত্ব
+                  </h2>
+                  <p className="paragraph text-[15.5px] sm:text-[16.5px] w-full leading-relaxed font-medium !text-left mt-3.5 !text-[var(--text-2)] font-bangla">
+                    আমরা সয়েল টেস্ট, আর্কিটেকচারাল ডিজাইন, স্ট্রাকচারাল ডিজাইন,
+                    ইন্টেরিয়র ডিজাইন, ডিজিটাল ল্যান্ড সার্ভে এবং ই-জিপি টেন্ডার
+                    কনসালটেন্সিসহ নির্মাণ খাতের সকল আধুনিক ও মানসম্মত সেবা প্রদানে
+                    বিশেষজ্ঞ। আমাদের অভিজ্ঞ ও দক্ষ টিম প্রতিটি প্রজেক্টে নিখুঁত
+                    পরিকল্পনা, সৃজনশীলতা এবং সর্বোচ্চ গুণগত মান নিশ্চিত করতে
+                    প্রতিশ্রুতিবদ্ধ। নির্মাণ ও টেন্ডার প্রক্রিয়ার প্রতিটি ধাপে
+                    আমরা আধুনিক সমাধান ও নির্ভরযোগ্য সেবা দিয়ে আপনার স্বপ্নকে
+                    বাস্তবে রূপ দিই।
+                  </p>
+                </div>
+
+                <div className="grid grid-cols-1 md:grid-cols-2 gap-6 mt-6 pt-6 border-t border-slate-100">
+                  <div>
+                    <h3 className="sub_heading inline-block text-base sm:text-lg font-bold text-[var(--text-1)] font-bangla border-b-4 border-[var(--primary-color)] pb-1">
+                      আমরা কারা
+                    </h3>
+                    <p className="paragraph text-[15px] sm:text-[16px] w-full leading-relaxed font-medium !text-left mt-3 !text-[var(--text-2)] font-bangla">
+                      সততা, নির্ভরযোগ্যতা এবং কাজের উৎকর্ষতার ভিত্তিতে প্রতিষ্ঠিত
+                      বিটিসি (BTC) বর্তমানে নির্মাণ ও ই-জিপি কনসালটেন্সি খাতে একটি
+                      আস্থার নাম। আমাদের দক্ষ প্রকৌশলী ও পেশাদার টিম দীর্ঘ অভিজ্ঞতা
+                      ও আন্তরিকতার সাথে এমন মানসম্মত প্রজেক্ট ও সেবা প্রদান করে,
+                      যা সময়ের পরীক্ষায় উত্তীর্ণ হয়।
                     </p>
                   </div>
-                  <h3 className="sub_heading inline-block text-lg font-semibold text-[var(--text-1)] font-primary uppercase border-b-4 border-[var(--primary-color)] pt-[20px]">
-                    Who We Are
-                  </h3>
-                  <p className="paragraph text-base max-w-[590px] leading-relaxed font-medium !text-left mt-2 !text-[var(--text-2)] font-[var(--secondary-font)]">
-                    Founded on the principles of integrity, reliability, and
-                    excellence, BTC has grown into a trusted name in the
-                    construction field. Our team of skilled professionals brings
-                    together expertise and passion to deliver projects that
-                    stand the test of time.
-                  </p>
-                  <h3 className="sub_heading inline-block text-lg font-semibold text-[var(--text-1)] font-primary uppercase border-b-4 border-[var(--primary-color)] pt-[20px]">
-                    What We Do
-                  </h3>
-                  <p className="paragraph text-base max-w-[590px] leading-relaxed font-medium !text-left mt-2 !text-[var(--text-2)] font-[var(--secondary-font)]">
-                    From residential homes to commercial buildings and
-                    industrial facilities, we specialize in comprehensive
-                    construction services tailored to your needs. Whether it’s a
-                    new build, renovation, or expansion, we ensure every detail
-                    is executed to perfection.
-                  </p>
+                  <div>
+                    <h3 className="sub_heading inline-block text-base sm:text-lg font-bold text-[var(--text-1)] font-bangla border-b-4 border-[var(--primary-color)] pb-1">
+                      আমরা কী করি
+                    </h3>
+                    <p className="paragraph text-[15px] sm:text-[16px] w-full leading-relaxed font-medium !text-left mt-3 !text-[var(--text-2)] font-bangla">
+                      আবাসিক ভবন থেকে শুরু করে বাণিজ্যিক কমপ্লেক্স, শিল্প প্রতিষ্ঠান
+                      এবং সকল সরকারি দপ্তরের ই-জিপি টেন্ডার ও লাইসেন্স সেবা—আমরা
+                      আপনার প্রয়োজন অনুযায়ী সম্পূর্ণ ও আধুনিক সমাধান প্রদান করি।
+                      নতুন নির্মাণ, ডিজাইন, সংস্কার কিংবা টেন্ডার সাবমিশন—প্রতিটি
+                      কাজ আমরা সর্বোচ্চ যত্ন ও নির্ভুলতার সাথে সম্পন্ন করি।
+                    </p>
+                  </div>
                 </div>
               </div>
             </div>
@@ -281,103 +291,6 @@ const AboutPage: React.FC = () => {
         </div>
       </div>
       {/* Project Overview End */}
-
-      {/* Our Mission Start */}
-      <div className="our_mission mt-[80px] overflow-hidden">
-        <div className="custom-container">
-          <div className="flex flex-col lg:flex-row gap-4 items-center">
-            <div className="w-full">
-              <div className="heading_wrap">
-                <span className="tag text-sm font-medium font-primary text-[var(--secondary-color)] bg-[var(--primary-color)] px-5 py-2 rounded-full uppercase">
-                  OUR VISION
-                </span>
-                <h2 className="title text-[38px] font-medium text-left font-primary text-[var(--text-1)] uppercase pt-5 leading-tight">
-                  Shaping the Future, One Structure at a Time
-                </h2>
-                <p className="paragraph text-base max-w-[590px] leading-relaxed font-medium !text-left mt-5 text-[var(--text-2)] font-[var(--secondary-font)]">
-                  To be a leader in the construction industry, recognized for
-                  innovation, sustainability, and unparalleled quality. We
-                  strive to shape a future where every project we undertake
-                  contributes to building stronger communities and lasting
-                  legacies.
-                </p>
-
-                <div className="button mt-7">
-                  <Link
-                    href="/#services"
-                    className="service_btn bg-[var(--primary-color)] relative inline-block py-[10px] px-[30px] rounded-tl-none rounded-tr-[12px] rounded-br-[12px] rounded-bl-[12px] border-none cursor-pointer overflow-hidden z-[1] group transition-all duration-500"
-                  >
-                    <span className="text-[var(--secondary-color)] transition-all duration-400 font-[var(--secondary-font)] text-[16px] font-semibold uppercase relative z-10 group-hover:text-white">
-                      VIEW OUR SERVICES
-                    </span>
-                    <span className="absolute bottom-0 left-0 w-full h-0 rounded-tl-[6px] rounded-tr-[6px] bg-[var(--text-1)] transition-all duration-400 -z-[1] group-hover:h-full group-hover:rounded-tl-none"></span>
-                  </Link>
-                </div>
-              </div>
-            </div>
-            <div className="w-full mt-[30px] lg:mt-[0px]">
-              <div className="images1 relative w-[70%] aspect-square float-right">
-                <div className="large w-full h-full relative rounded-bl-2xl rounded-br-2xl rounded-tr-2xl overflow-hidden shadow-2xl">
-                  <Image
-                    src={VisionImage1}
-                    alt="Vision 1"
-                    fill
-                    className="object-cover"
-                  />
-                </div>
-                <div className="small absolute top-5 left-[-102px] md:left-[-132px] w-[200px] aspect-[16/12] rounded-bl-lg rounded-br-lg rounded-tr-lg overflow-hidden border-[3px] border-[var(--secondary-color)] shadow-xl">
-                  <Image
-                    src={VisionImage2}
-                    alt="Vision 2"
-                    fill
-                    className="object-cover"
-                  />
-                </div>
-              </div>
-            </div>
-          </div>
-
-          <div className="flex flex-col-reverse lg:flex-row gap-4 items-center mt-[80px]">
-            <div className="w-full mt-[30px] lg:mt-[0px]">
-              <div className="images2 relative w-[70%] aspect-square">
-                <div className="large w-full h-full relative rounded-tl-2xl rounded-bl-2xl rounded-br-2xl overflow-hidden shadow-2xl">
-                  <Image
-                    src={MissionImage1}
-                    alt="Mission 1"
-                    fill
-                    className="object-cover"
-                  />
-                </div>
-                <div className="small absolute top-5 right-[-102px] md:right-[-132px] w-[200px] aspect-[16/12] rounded-tr-lg rounded-bl-lg rounded-br-lg overflow-hidden border-[3px] border-[var(--secondary-color)] shadow-xl">
-                  <Image
-                    src={MissionImage2}
-                    alt="Mission 2"
-                    fill
-                    className="object-cover"
-                  />
-                </div>
-              </div>
-            </div>
-            <div className="order-md-2 w-full">
-              <div className="heading_wrap heading_wrap2">
-                <span className="tag text-sm font-medium font-primary text-[var(--secondary-color)] bg-[var(--primary-color)] px-5 py-2 rounded-full uppercase">
-                  OUR MISSION
-                </span>
-                <h2 className="title text-[38px] font-medium text-left font-primary text-[var(--text-1)] uppercase pt-5 leading-tight">
-                  Building a Legacy of Excellence, One Project at a Time
-                </h2>
-                <p className="paragraph text-base max-w-[590px] leading-relaxed font-medium !text-left mt-5 text-[var(--text-2)] font-[var(--secondary-font)]">
-                  Our mission is to build not just structures, but
-                  relationships. We aim to exceed expectations by delivering
-                  projects on time, within budget, and to the highest standards
-                  of quality. We believe in transparency and collaboration.
-                </p>
-              </div>
-            </div>
-          </div>
-        </div>
-      </div>
-      {/* Our Mission End */}
 
       {/* Team Start */}
       <div className="team py-20 mt-[80px] bg-[var(--shade-1)] text-center">

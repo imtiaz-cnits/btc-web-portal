@@ -5,9 +5,11 @@ import { useRouter } from "next/navigation";
 import { register } from "@/app/actions/auth";
 import { motion, AnimatePresence } from "framer-motion";
 import { signIn } from "next-auth/react";
+import { Eye, EyeOff } from "lucide-react";
 
 export default function AdminAuthPage() {
   const [isLogin, setIsLogin] = useState(true);
+  const [showPassword, setShowPassword] = useState(false);
   const [loading, setLoading] = useState(false);
   const [message, setMessage] = useState({ type: "", text: "" });
   const router = useRouter();
@@ -80,7 +82,7 @@ export default function AdminAuthPage() {
       >
         <div className="text-center mb-8">
           <h1 className="text-3xl font-bold text-white mb-2 italic">BTC ADMIN</h1>
-          <p className="text-slate-400 text-sm">
+          <p className="!text-white text-sm">
             {isLogin ? "Please login to manage your portal" : "Create an administrator account"}
           </p>
         </div>
@@ -118,13 +120,28 @@ export default function AdminAuthPage() {
 
           <div className="space-y-2">
             <label className="text-xs font-semibold text-slate-300 uppercase tracking-wider">Password</label>
-            <input
-              type="password"
-              name="password"
-              required
-              className="w-full bg-white/5 border border-white/10 rounded-xl px-3 py-3 text-white focus:border-[var(--primary-color)] focus:ring-1 focus:ring-[var(--primary-color)] outline-none transition"
-              placeholder="••••••••"
-            />
+            <div className="relative">
+              <input
+                type={showPassword ? "text" : "password"}
+                name="password"
+                required
+                className="w-full bg-white/5 border border-white/10 rounded-xl pl-3 pr-12 py-3 text-white focus:border-[var(--primary-color)] focus:ring-1 focus:ring-[var(--primary-color)] outline-none transition"
+                placeholder="••••••••"
+              />
+              <button
+                type="button"
+                onClick={() => setShowPassword((prev) => !prev)}
+                aria-label={showPassword ? "Hide password" : "Show password"}
+                title={showPassword ? "Hide password" : "Show password"}
+                className="absolute right-2.5 top-1/2 -translate-y-1/2 w-8 h-8 rounded-lg bg-slate-700/80 hover:bg-slate-600 text-white flex items-center justify-center transition border-0 cursor-pointer"
+              >
+                {showPassword ? (
+                  <EyeOff className="w-4 h-4 text-white" />
+                ) : (
+                  <Eye className="w-4 h-4 text-white" />
+                )}
+              </button>
+            </div>
           </div>
 
           {message.text && (

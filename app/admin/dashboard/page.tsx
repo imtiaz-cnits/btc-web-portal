@@ -1,7 +1,7 @@
 import prisma from "@/lib/prisma";
+import { enforceAdminMenuAccess } from "@/lib/rbacGuard";
 import {
   FileText,
-  Award,
   CheckCircle2,
   AlertCircle,
   ArrowRight,
@@ -13,6 +13,7 @@ import Link from "next/link";
 export const revalidate = 0; // Real-time data
 
 export default async function AdminDashboardPage() {
+  await enforceAdminMenuAccess("dashboard");
   const totalNotices = await prisma.notice.count();
   const activeNotices = await prisma.notice.count({ where: { status: "active" } });
   const inactiveNotices = await prisma.notice.count({ where: { status: "inactive" } });
@@ -48,7 +49,7 @@ export default async function AdminDashboardPage() {
       <div className="flex flex-col md:flex-row justify-between items-start md:items-center gap-4 bg-white p-6 rounded-2xl border border-slate-200 shadow-sm">
         <div>
           <h1 className="text-2xl font-bold text-slate-800">Welcome to Admin Dashboard</h1>
-          <p className="text-slate-500 text-sm mt-1">Manage and track your portal's notices and tender information.</p>
+          <p className="text-slate-500 text-sm mt-1">Manage and track your portal&apos;s notices and tender information.</p>
         </div>
         <Link
           href="/admin/egp-notices/add"

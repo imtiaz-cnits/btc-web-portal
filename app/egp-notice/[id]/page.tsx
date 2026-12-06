@@ -129,9 +129,13 @@ export default async function PublicSingleNoticePage({
   }
 
   const isExpired = isNoticeExpired(notice.lastDate);
-  const finalCategory = (isExpired && notice.category !== "LOTTERY_RESULT" && notice.category !== "OTM") 
-    ? "LOTTERY_PENDING" 
-    : notice.category;
+  const finalCategory =
+    isExpired &&
+    notice.category !== "LOTTERY_RESULT" &&
+    notice.category !== "OTM" &&
+    notice.type !== "TEXT"
+      ? "LOTTERY_PENDING"
+      : notice.category;
 
   const mappedNotice = {
     id: notice.id,
@@ -153,7 +157,7 @@ export default async function PublicSingleNoticePage({
   if (notice.tableData) {
     try {
       const parsed = JSON.parse(notice.tableData);
-      if (parsed.version === "v2" && Array.isArray(parsed.tables)) {
+      if ((parsed.version === "v3" || parsed.version === "v2") && Array.isArray(parsed.tables)) {
         parsedTablesCount = parsed.tables.length;
       } else if (parsed.isPwdTemplate) {
         parsedTablesCount = 1;
@@ -165,7 +169,9 @@ export default async function PublicSingleNoticePage({
     }
   }
 
-  const isTableNotice = notice.type === "TABLE" || parsedTablesCount > 0;
+  const isTableNotice =
+    notice.type === "TABLE" ||
+    (parsedTablesCount > 0 && !(notice.type === "FILE" && Boolean(notice.filePath)));
 
   if (isTableNotice) {
     // For table notices, render full screen directly with absolutely no headers, top-notice bars, or footers

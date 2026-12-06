@@ -3,6 +3,7 @@
 import React, { useState } from "react";
 import Link from "next/link";
 import Image from "next/image";
+import { useLanguage } from "@/lib/LanguageContext";
 import type { ProjectItem } from "@/lib/projectsStore";
 import {
   DEFAULT_PROJECT_IMAGES,
@@ -92,6 +93,7 @@ const ProjectsSection: React.FC<ProjectsSectionProps> = ({
   initialProjects,
 }) => {
   const [showAll, setShowAll] = useState(false);
+  const { isBn, t } = useLanguage();
 
   const allProjects =
     initialProjects && initialProjects.length > 0
@@ -109,11 +111,22 @@ const ProjectsSection: React.FC<ProjectsSectionProps> = ({
       <div className="custom-container mx-auto px-3">
         <div className="top_section flex justify-between items-end max-md:flex-col max-md:items-start">
           <div className="heading_wrap text-left">
-            <span className="tag bg-[var(--primary-color)] text-[var(--secondary-color)] font-primary font-medium text-[16px] rounded-[30px] py-[5px] px-[20px]">
-              OUR BEST PROJECTS
+            <span
+              className={`tag bg-[var(--primary-color)] text-[var(--secondary-color)] font-medium text-[16px] rounded-[30px] py-[5px] px-[20px] ${
+                isBn ? "font-bangla font-bold" : "font-primary"
+              }`}
+            >
+              {t("আমাদের সেরা প্রজেক্টসমূহ", "OUR BEST PROJECTS")}
             </span>
-            <h2 className="title text-[var(--text-1)] font-primary font-medium text-[38px] max-w-[490px] pt-[20px] uppercase max-md:max-w-full lg:text-[32px]">
-              Showcasing excellence in every build.
+            <h2
+              className={`title text-[var(--text-1)] font-medium text-[32px] sm:text-[38px] max-w-[540px] pt-[20px] max-md:max-w-full lg:text-[32px] ${
+                isBn ? "font-bangla font-bold" : "font-primary uppercase"
+              }`}
+            >
+              {t(
+                "প্রতিটি নির্মাণে গুণগত মান ও দক্ষতার স্বাক্ষর।",
+                "Showcasing excellence in every build."
+              )}
             </h2>
           </div>
           <div className="button max-md:mt-[30px]">
@@ -122,12 +135,19 @@ const ProjectsSection: React.FC<ProjectsSectionProps> = ({
               onClick={() => setShowAll((prev) => !prev)}
               className="browse_btn bg-[var(--primary-color)] relative inline-block py-[10px] px-[30px] rounded-tl-none rounded-tr-[12px] rounded-br-[12px] rounded-bl-[12px] border-none cursor-pointer overflow-hidden z-[1] group transition-all duration-400"
             >
-              <span className="text-[var(--secondary-color)] transition-all duration-400 font-[var(--secondary-font)] text-[16px] font-semibold">
+              <span
+                className={`text-[var(--secondary-color)] transition-all duration-400 text-[16px] font-semibold ${
+                  isBn ? "font-bangla" : "font-[var(--secondary-font)]"
+                }`}
+              >
                 {hasMoreThanNine && showAll
-                  ? "SHOW LESS PROJECTS"
+                  ? t("কম প্রজেক্ট দেখুন", "SHOW LESS PROJECTS")
                   : hasMoreThanNine
-                    ? `BROWSE ALL PROJECTS (${allProjects.length})`
-                    : "BROWSE ALL PROJECTS"}
+                    ? t(
+                        `সকল প্রজেক্ট দেখুন (${allProjects.length})`,
+                        `BROWSE ALL PROJECTS (${allProjects.length})`
+                      )
+                    : t("সকল প্রজেক্ট দেখুন", "BROWSE ALL PROJECTS")}
               </span>
               <span className="absolute bottom-0 left-0 w-full h-0 rounded-tl-[6px] rounded-tr-[6px] bg-[var(--text-1)] transition-all duration-400 -z-[1] group-hover:h-full group-hover:rounded-tl-none"></span>
             </button>

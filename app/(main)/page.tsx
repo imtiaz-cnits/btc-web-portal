@@ -3,6 +3,7 @@ import Services from "@/components/Services";
 import StatsSection from "@/components/StatsSection";
 import AboutSection from "@/components/AboutSection";
 import ProjectsSection from "@/components/ProjectsSection";
+import BtcProjectsCounter from "@/components/BtcProjectsCounter";
 import ClientSlider from "@/components/ClientSlider";
 import HomeNoticesSection from "@/components/HomeNoticesSection";
 import PageBackgroundWatermark, { NoticeSectionAccentIcons } from "@/components/PageBackgroundWatermark";
@@ -38,14 +39,21 @@ export default async function HomePage() {
     console.error("Failed to fetch active notices for homepage categories:", error);
   }
 
-  // Expired OTM notices vanish from website notice tables instead of moving to Lottery Pending
+  // Expired OTM and Rich Description (TEXT) notices never move to Lottery Pending
   const visibleActiveNotices = allActiveNotices.filter(
-    (notice) => !(notice.category === "OTM" && isNoticeExpired(notice.lastDate)),
+    (notice) =>
+      !(
+        (notice.category === "OTM" || notice.type === "TEXT") &&
+        isNoticeExpired(notice.lastDate)
+      ),
   );
 
   const sortedActiveNotices = sortNoticesByDates(visibleActiveNotices, (notice) => {
     const isExpired = isNoticeExpired(notice.lastDate);
-    return isExpired && notice.category !== "LOTTERY_RESULT" && notice.category !== "OTM"
+    return isExpired &&
+      notice.category !== "LOTTERY_RESULT" &&
+      notice.category !== "OTM" &&
+      notice.type !== "TEXT"
       ? "LOTTERY_PENDING"
       : notice.category;
   });
@@ -66,9 +74,13 @@ export default async function HomePage() {
     }
 
     const isExpired = isNoticeExpired(notice.lastDate);
-    const finalCategory = (isExpired && notice.category !== "LOTTERY_RESULT" && notice.category !== "OTM") 
-      ? "LOTTERY_PENDING" 
-      : notice.category;
+    const finalCategory =
+      isExpired &&
+      notice.category !== "LOTTERY_RESULT" &&
+      notice.category !== "OTM" &&
+      notice.type !== "TEXT"
+        ? "LOTTERY_PENDING"
+        : notice.category;
 
     return {
       id: notice.id,
@@ -102,6 +114,7 @@ export default async function HomePage() {
         <StatsSection />
         <AboutSection />
         <ProjectsSection initialProjects={projects} />
+        <BtcProjectsCounter />
         <ClientSlider />
       </div>
     </div>

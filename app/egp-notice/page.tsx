@@ -34,14 +34,21 @@ export default async function PublicEgpNoticePage() {
     console.error("Failed to fetch notices in PublicEgpNoticePage:", error);
   }
 
-  // Expired OTM notices vanish from website notice tables instead of moving to Lottery Pending
+  // Expired OTM and Rich Description (TEXT) notices never move to Lottery Pending
   const visibleNotices = notices.filter(
-    (notice) => !(notice.category === "OTM" && isNoticeExpired(notice.lastDate)),
+    (notice) =>
+      !(
+        (notice.category === "OTM" || notice.type === "TEXT") &&
+        isNoticeExpired(notice.lastDate)
+      ),
   );
 
   const sortedNotices = sortNoticesByDates(visibleNotices, (notice) => {
     const isExpired = isNoticeExpired(notice.lastDate);
-    return isExpired && notice.category !== "LOTTERY_RESULT" && notice.category !== "OTM"
+    return isExpired &&
+      notice.category !== "LOTTERY_RESULT" &&
+      notice.category !== "OTM" &&
+      notice.type !== "TEXT"
       ? "LOTTERY_PENDING"
       : notice.category;
   });
@@ -63,9 +70,13 @@ export default async function PublicEgpNoticePage() {
     }
 
     const isExpired = isNoticeExpired(notice.lastDate);
-    const finalCategory = (isExpired && notice.category !== "LOTTERY_RESULT" && notice.category !== "OTM") 
-      ? "LOTTERY_PENDING" 
-      : notice.category;
+    const finalCategory =
+      isExpired &&
+      notice.category !== "LOTTERY_RESULT" &&
+      notice.category !== "OTM" &&
+      notice.type !== "TEXT"
+        ? "LOTTERY_PENDING"
+        : notice.category;
 
     return {
       id: notice.id,

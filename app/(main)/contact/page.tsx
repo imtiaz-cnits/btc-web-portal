@@ -5,12 +5,14 @@ import Image from "next/image";
 import Link from "next/link";
 import { gsap } from "gsap";
 import { ScrollTrigger } from "gsap/ScrollTrigger";
+import { useLanguage } from "@/lib/LanguageContext";
 
 // Assets
 import ContactHeroImage from "@/assets/img/contact/contact-theame-image.png";
 import ContactBg from "@/assets/img/contact/contact-bg.png";
 
 const ContactPage: React.FC = () => {
+  const { isBn } = useLanguage();
   useEffect(() => {
     gsap.registerPlugin(ScrollTrigger);
 
@@ -56,17 +58,17 @@ const ContactPage: React.FC = () => {
                   style={{ backgroundImage: `url(${ContactBg.src})` }}
                 ></div>
                 <div className="wrapper inline-block relative z-10">
-                  <h2 className="title text-[48px] lg:text-[32px] font-medium font-primary text-[var(--secondary-color)] uppercase mb-2.5">
-                    CONTACT US
+                  <h2 className={`title text-[48px] lg:text-[32px] font-medium font-primary text-[var(--secondary-color)] mb-2.5 ${isBn ? "font-bangla" : "uppercase"}`}>
+                    {isBn ? "যোগাযোগ করুন" : "CONTACT US"}
                   </h2>
                   <div className="wrap inline-block bg-[var(--text-1)] px-3 py-1.5 lg:px-3 lg:py-1 rounded-[30px]">
                     <ul className="breadcrumb_item flex items-center justify-center gap-2.5">
                       <li>
                         <Link
                           href="/"
-                          className="item flex justify-center items-center font-primary text-sm uppercase text-[var(--secondary-color)] cursor-pointer transition-all duration-300"
+                          className={`item flex justify-center items-center font-primary text-sm text-[var(--secondary-color)] cursor-pointer transition-all duration-300 ${isBn ? "font-bangla" : "uppercase"}`}
                         >
-                          HOME
+                          {isBn ? "হোম" : "HOME"}
                         </Link>
                       </li>
                       <li>
@@ -82,8 +84,8 @@ const ContactPage: React.FC = () => {
                         </svg>
                       </li>
                       <li>
-                        <span className="active_item item flex justify-center items-center font-primary text-sm uppercase text-[var(--secondary-color)] cursor-pointer">
-                          CONTACT US
+                        <span className={`active_item item flex justify-center items-center font-primary text-sm text-[var(--secondary-color)] cursor-pointer ${isBn ? "font-bangla" : "uppercase"}`}>
+                          {isBn ? "যোগাযোগ" : "CONTACT US"}
                         </span>
                       </li>
                     </ul>
@@ -115,18 +117,18 @@ const ContactPage: React.FC = () => {
             {/* Contact Details Column */}
             <div className="w-full lg:w-1/2">
               <div className="details text-left">
-                <h2 className="title text-[38px] font-medium font-primary text-[var(--text-1)] uppercase mb-2.5">
-                  Get in Touch
+                <h2 className={`title text-[38px] font-medium font-primary text-[var(--text-1)] mb-2.5 ${isBn ? "font-bangla" : "uppercase"}`}>
+                  {isBn ? "আমাদের সাথে যোগাযোগ করুন" : "Get in Touch"}
                 </h2>
-                <p className="paragraph text-base leading-relaxed !text-left text-[var(--text-2)] mb-5 font-[var(--secondary-font)]">
-                  We pride ourselves on quality craftsmanship and timely
-                  delivery. Let's build your dream project—get in touch with us
-                  today!
+                <p className={`paragraph text-base leading-relaxed !text-left text-[var(--text-2)] mb-5 ${isBn ? "font-bangla" : "font-[var(--secondary-font)]"}`}>
+                  {isBn
+                    ? "আমরা মানসম্মত কাজ এবং নির্ধারিত সময়ে প্রকল্প হস্তান্তরে বিশ্বাসী। আপনার স্বপ্নের প্রজেক্ট বা ই-জিপি টেন্ডার সেবার জন্য আজই আমাদের সাথে যোগাযোগ করুন!"
+                    : "We pride ourselves on quality craftsmanship and timely delivery. Let's build your dream project—get in touch with us today!"}
                 </p>
 
                 {/* Phone Section */}
-                <h3 className="sub_title text-[26px] lg:text-[22px] font-medium font-primary text-[var(--text-1)] uppercase mb-3.5 text-left border-b-4 border-[var(--primary-color)] inline-block">
-                  PHONE NUMBER
+                <h3 className={`sub_title text-[26px] lg:text-[22px] font-medium font-primary text-[var(--text-1)] mb-3.5 text-left border-b-4 border-[var(--primary-color)] inline-block ${isBn ? "font-bangla" : "uppercase"}`}>
+                  {isBn ? "ফোন নম্বর" : "PHONE NUMBER"}
                 </h3>
                 <div className="contact_item flex items-center gap-2.5 mb-8 mt-4">
                   <div className="icon">
@@ -167,8 +169,8 @@ const ContactPage: React.FC = () => {
                 </div>
 
                 {/* Email Section */}
-                <h3 className="sub_title text-[26px] lg:text-[22px] font-medium font-primary text-[var(--text-1)] uppercase mb-3.5 text-left border-b-4 border-[var(--primary-color)] inline-block">
-                  E-MAIL
+                <h3 className={`sub_title text-[26px] lg:text-[22px] font-medium font-primary text-[var(--text-1)] mb-3.5 text-left border-b-4 border-[var(--primary-color)] inline-block ${isBn ? "font-bangla" : "uppercase"}`}>
+                  {isBn ? "ই-মেইল" : "E-MAIL"}
                 </h3>
                 <div className="contact_item flex items-center gap-2.5 mb-8 mt-4">
                   <div className="icon">
@@ -206,8 +208,8 @@ const ContactPage: React.FC = () => {
                 </div>
 
                 {/* Location Section */}
-                <h3 className="sub_title text-[26px] lg:text-[22px] font-medium font-primary text-[var(--text-1)] uppercase mb-3.5 text-left border-b-4 border-[var(--primary-color)] inline-block">
-                  LOCATION
+                <h3 className={`sub_title text-[26px] lg:text-[22px] font-medium font-primary text-[var(--text-1)] mb-3.5 text-left border-b-4 border-[var(--primary-color)] inline-block ${isBn ? "font-bangla" : "uppercase"}`}>
+                  {isBn ? "অফিসের ঠিকানা" : "LOCATION"}
                 </h3>
                 <div className="contact_item flex items-start gap-2.5 mb-8 mt-4">
                   <div className="icon">
@@ -236,11 +238,13 @@ const ContactPage: React.FC = () => {
                     </svg>
                   </div>
                   <div className="location w-full flex flex-col font-primary">
-                    <h4 className="location_title text-lg font-bold text-[var(--text-1)] text-left uppercase mb-1 border-b border-[var(--ac-1)] pb-1">
-                      Pabna
+                    <h4 className={`location_title text-lg font-bold text-[var(--text-1)] text-left mb-1 border-b border-[var(--ac-1)] pb-1 ${isBn ? "font-bangla" : "uppercase"}`}>
+                      {isBn ? "পাবনা" : "Pabna"}
                     </h4>
-                    <p className="text-[var(--text-2)]">
-                      L.M.B Market (1st Floor) Abdul Hamid Road, Pabna
+                    <p className={`text-[var(--text-2)] ${isBn ? "font-bangla" : ""}`}>
+                      {isBn
+                        ? "এল.এম.বি মার্কেট (২য় তলা), আব্দুল হামিদ রোড, পাবনা"
+                        : "L.M.B Market (1st Floor) Abdul Hamid Road, Pabna"}
                     </p>
                   </div>
                 </div>
@@ -250,13 +254,13 @@ const ContactPage: React.FC = () => {
             {/* Contact Form Column */}
             <div className="w-full lg:w-1/2 mt-10 lg:mt-0">
               <div className="send_message border border-[var(--ac-1)] rounded-[24px] p-8 lg:p-10 bg-[var(--shade-1)] shadow-xl">
-                <h3 className="sub_title text-[26px] lg:text-[22px] font-medium font-primary text-[var(--text-1)] uppercase mb-8 text-center">
-                  SEND US A Message
+                <h3 className={`sub_title text-[26px] lg:text-[22px] font-medium font-primary text-[var(--text-1)] mb-8 text-center ${isBn ? "font-bangla" : "uppercase"}`}>
+                  {isBn ? "আমাদের মেসেজ পাঠান" : "SEND US A Message"}
                 </h3>
                 <form className="w-full flex flex-col gap-6">
                   <div className="flex flex-col gap-2">
-                    <label className="text-base font-bold text-[var(--text-1)] uppercase font-[var(--secondary-font)]">
-                      Name
+                    <label className={`text-base font-bold text-[var(--text-1)] ${isBn ? "font-bangla" : "uppercase font-[var(--secondary-font)]"}`}>
+                      {isBn ? "আপনার নাম" : "Name"}
                     </label>
                     <input
                       type="text"
@@ -265,8 +269,8 @@ const ContactPage: React.FC = () => {
                     />
                   </div>
                   <div className="flex flex-col gap-2">
-                    <label className="text-base font-bold text-[var(--text-1)] uppercase font-[var(--secondary-font)]">
-                      E-mail
+                    <label className={`text-base font-bold text-[var(--text-1)] ${isBn ? "font-bangla" : "uppercase font-[var(--secondary-font)]"}`}>
+                      {isBn ? "ই-মেইল" : "E-mail"}
                     </label>
                     <input
                       type="email"
@@ -275,8 +279,8 @@ const ContactPage: React.FC = () => {
                     />
                   </div>
                   <div className="flex flex-col gap-2">
-                    <label className="text-base font-bold text-[var(--text-1)] uppercase font-[var(--secondary-font)]">
-                      Message
+                    <label className={`text-base font-bold text-[var(--text-1)] ${isBn ? "font-bangla" : "uppercase font-[var(--secondary-font)]"}`}>
+                      {isBn ? "বার্তা" : "Message"}
                     </label>
                     <textarea
                       rows={3}
@@ -286,8 +290,8 @@ const ContactPage: React.FC = () => {
                   </div>
                   <div className="button text-center mt-4">
                     <button className="send_msg_btn bg-[var(--text-1)] relative inline-block py-[12px] px-[40px] rounded-tl-none rounded-tr-[12px] rounded-br-[12px] rounded-bl-[12px] border-none cursor-pointer overflow-hidden z-[1] group transition-all duration-500">
-                      <span className="text-[var(--secondary-color)] transition-all duration-400 font-[var(--secondary-font)] text-[16px] font-bold uppercase relative z-10 group-hover:text-white">
-                        Send Message
+                      <span className={`text-[var(--secondary-color)] transition-all duration-400 text-[16px] font-bold relative z-10 group-hover:text-white ${isBn ? "font-bangla" : "font-[var(--secondary-font)] uppercase"}`}>
+                        {isBn ? "মেসেজ পাঠান" : "Send Message"}
                       </span>
                       <span className="absolute bottom-0 left-0 w-full h-0 rounded-tl-[6px] rounded-tr-[6px] bg-[var(--primary-color)] transition-all duration-400 -z-[1] group-hover:h-full group-hover:rounded-tl-none"></span>
                     </button>

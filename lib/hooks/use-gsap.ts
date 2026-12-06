@@ -204,41 +204,56 @@ export const formatSouthAsianNumber = (num: number): string => {
 };
 
 // Hook for Counter Animations
-export const useCounter = (counters: { id: string; target: number; format?: 'indian' | 'k' | 'plain' }[], triggerRef: React.RefObject<HTMLElement>) => {
+export const useCounter = (
+    counters: { id: string; target: number; format?: 'indian' | 'k' | 'plain' | 'decimal2' }[],
+    triggerRef: React.RefObject<HTMLElement>
+) => {
     const counterRefs = useRef<Record<string, HTMLElement>>({});
 
     useEffect(() => {
         if (!triggerRef.current) return;
+
+        const formatValue = (
+            val: number,
+            counter: { target: number; format?: 'indian' | 'k' | 'plain' | 'decimal2' }
+        ) => {
+            if (counter.format === 'decimal2') {
+                return val.toFixed(2);
+            }
+            const current = Math.floor(val);
+            if (counter.format === 'indian' || (!counter.format && counter.target >= 10000)) {
+                return formatSouthAsianNumber(current);
+            }
+            if (counter.format === 'k' || (!counter.format && counter.target >= 1000)) {
+                return (current / 1000).toFixed(1).replace(/\.0$/, '') + 'K';
+            }
+            return current.toString();
+        };
 
         const ctx = gsap.context(() => {
             counters.forEach((counter) => {
                 const element = counterRefs.current[counter.id];
                 if (!element) return;
 
-                gsap.fromTo(element, 
-                    { innerText: 0 }, 
-                    { 
-                        innerText: counter.target, 
-                        duration: 2, 
-                        ease: 'power1.out',
-                        snap: { innerText: 1 },
-                        scrollTrigger: {
-                            trigger: triggerRef.current,
-                            start: 'top 80%',
-                            toggleActions: 'play none none none'
-                        },
-                        onUpdate: function() {
-                            const current = Math.floor(Number(this.targets()[0].innerText));
-                            if (counter.format === 'indian' || counter.target >= 10000) {
-                                element.textContent = formatSouthAsianNumber(current);
-                            } else if (counter.format === 'k' || counter.target >= 1000) {
-                                element.textContent = (current / 1000).toFixed(1).replace(/\.0$/, '') + 'K';
-                            } else {
-                                element.textContent = current.toString();
-                            }
-                        }
-                    }
-                );
+                const proxy = { val: 0 };
+                element.textContent = formatValue(0, counter);
+
+                gsap.to(proxy, {
+                    val: counter.target,
+                    duration: 2,
+                    ease: 'power1.out',
+                    scrollTrigger: {
+                        trigger: triggerRef.current,
+                        start: 'top 85%',
+                        toggleActions: 'play none none none',
+                    },
+                    onUpdate: () => {
+                        element.textContent = formatValue(proxy.val, counter);
+                    },
+                    onComplete: () => {
+                        element.textContent = formatValue(counter.target, counter);
+                    },
+                });
             });
         }, triggerRef);
 

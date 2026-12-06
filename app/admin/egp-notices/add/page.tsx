@@ -1,8 +1,13 @@
 import NoticeForm from "@/components/dashboard/NoticeForm";
 import Link from "next/link";
 import { ArrowLeft } from "lucide-react";
+import { enforceAdminMenuAccess } from "@/lib/rbacGuard";
 
-export default function AddNoticePage() {
+export const revalidate = 0;
+
+export default async function AddNoticePage() {
+  await enforceAdminMenuAccess("egp-notices");
+
   return (
     <div className="w-full space-y-6">
       {/* Header */}

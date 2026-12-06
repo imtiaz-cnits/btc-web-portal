@@ -541,9 +541,9 @@ export default function SingleNoticeClient({
           color: #000000 !important;
         }
         .pdf-page-box th:not(.print-office-name):not(.print-subtitle):not(.date-block-th) {
-          font-size: 11px !important;
+          font-size: 16px !important;
           font-weight: 700 !important;
-          line-height: 1.15 !important;
+          line-height: 1.2 !important;
           color: #000000 !important;
           filter: brightness(1.3) !important;
           -webkit-print-color-adjust: exact !important;
@@ -551,9 +551,9 @@ export default function SingleNoticeClient({
         }
         .pdf-page-box td {
           color: #000000 !important;
-          font-size: 11px !important;
+          font-size: 16px !important;
           font-weight: 500 !important;
-          line-height: 1.2 !important;
+          line-height: 1.25 !important;
         }
         .pdf-page-box .auto-column {
           white-space: nowrap !important;
@@ -565,8 +565,8 @@ export default function SingleNoticeClient({
           min-width: 0 !important;
           max-width: none !important;
           text-align: center !important;
-          line-height: 1.15 !important;
-          font-size: 10.5px !important;
+          line-height: 1.2 !important;
+          font-size: 16px !important;
         }
         .pdf-page-box .location-cell {
           display: flex !important;
@@ -574,13 +574,13 @@ export default function SingleNoticeClient({
           align-items: center !important;
           justify-content: center !important;
           text-align: center !important;
-          line-height: 1.15 !important;
+          line-height: 1.2 !important;
         }
         .pdf-page-box .location-word {
           display: block !important;
           white-space: nowrap !important;
-          font-size: 10.5px !important;
-          line-height: 1.15 !important;
+          font-size: 16px !important;
+          line-height: 1.2 !important;
         }
         .pdf-page-box .desc-column {
           white-space: normal !important;
@@ -588,11 +588,11 @@ export default function SingleNoticeClient({
           min-width: 150px !important;
           word-wrap: break-word !important;
           word-break: normal !important;
-          font-size: 11px !important;
+          font-size: 16px !important;
           line-height: 1.25 !important;
         }
         .pdf-page-box td.desc-column {
-          font-size: 12px !important;
+          font-size: 16px !important;
           line-height: 1.25 !important;
         }
         .pdf-page-box .date-block-th {
@@ -617,9 +617,9 @@ export default function SingleNoticeClient({
           border-bottom: none !important;
           filter: brightness(1.3) !important;
         }
-        .pdf-page-box .selling-date-cell, .selling-date-cell {
-          font-size: 10.5px !important;
-          line-height: 1.15 !important;
+        .pdf-page-box .selling-date-cell, .selling-date-cell, .pdf-page-box .selling-date-cell *, .selling-date-cell * {
+          font-size: 16px !important;
+          line-height: 1.2 !important;
           white-space: nowrap !important;
         }
         .pdf-page-box .footer-card-label svg, .pdf-page-box .warning-card-label svg {
@@ -631,7 +631,7 @@ export default function SingleNoticeClient({
         }
         .pdf-page-box .total-amount-row, .pdf-page-box .total-amount-row td {
           background-color: #facc15 !important;
-          font-size: 12px !important;
+          font-size: 16px !important;
           font-weight: 700 !important;
           color: #000000 !important;
         }
@@ -693,7 +693,7 @@ export default function SingleNoticeClient({
           justify-content: center !important;
           padding: 5px 12px !important;
           border-right: 1px solid #000000 !important;
-          font-size: 12.5px !important;
+          font-size: 16px !important;
           font-weight: 800 !important;
           text-transform: uppercase !important;
           white-space: nowrap !important;
@@ -703,7 +703,7 @@ export default function SingleNoticeClient({
           box-sizing: border-box !important;
         }
         .pdf-page-box .details-footer-text, .pdf-page-box .details-footer-text * {
-          font-size: 12px !important;
+          font-size: 16px !important;
           font-weight: 700 !important;
           line-height: 1.3 !important;
           color: #000000 !important;
@@ -719,14 +719,14 @@ export default function SingleNoticeClient({
         .pdf-page-box .contact-info-line {
           display: flex !important;
           align-items: center !important;
-          gap: 4px !important;
+          gap: 5px !important;
         }
         .pdf-page-box .contact-info-icon,
         .pdf-page-box .details-footer-text svg.contact-info-icon {
-          width: 11px !important;
-          height: 11px !important;
-          min-width: 11px !important;
-          min-height: 11px !important;
+          width: 14px !important;
+          height: 14px !important;
+          min-width: 14px !important;
+          min-height: 14px !important;
           display: inline-block !important;
           vertical-align: middle !important;
           flex-shrink: 0 !important;
@@ -760,7 +760,7 @@ export default function SingleNoticeClient({
           padding: 5px 12px !important;
           background-color: #dc2626 !important;
           border-right: 1px solid #000000 !important;
-          font-size: 12.5px !important;
+          font-size: 16px !important;
           font-weight: 800 !important;
           text-transform: uppercase !important;
           white-space: nowrap !important;
@@ -1440,9 +1440,9 @@ export default function SingleNoticeClient({
               }
               th:not(.print-office-name):not(.print-subtitle):not(.date-block-th),
               .print-container th:not(.print-office-name):not(.print-subtitle):not(.date-block-th) {
-                font-size: 11px !important;
+                font-size: 16px !important;
                 font-weight: 700 !important;
-                line-height: 1.15 !important;
+                line-height: 1.2 !important;
                 text-transform: capitalize !important;
                 text-align: center !important;
                 vertical-align: middle !important;
@@ -1452,9 +1452,9 @@ export default function SingleNoticeClient({
               }
               td, .print-container td {
                 color: #000000 !important;
-                font-size: 11px !important;
+                font-size: 16px !important;
                 font-weight: 500 !important;
-                line-height: 1.2 !important;
+                line-height: 1.25 !important;
               }
               .date-block-th, .print-container th.date-block-th, thead th.date-block-th {
                 padding: 0 !important;
@@ -1478,14 +1478,14 @@ export default function SingleNoticeClient({
                 print-color-adjust: exact !important;
               }
               .schedule-date-header {
-                font-size: 11px !important;
-                line-height: 1.15 !important;
+                font-size: 16px !important;
+                line-height: 1.2 !important;
                 font-weight: 700 !important;
                 text-transform: capitalize !important;
               }
               .selling-date-cell, .selling-date-cell * {
-                font-size: 10.5px !important;
-                line-height: 1.15 !important;
+                font-size: 16px !important;
+                line-height: 1.2 !important;
                 white-space: nowrap !important;
               }
               .footer-card-label svg, .warning-card-label svg {
@@ -1505,8 +1505,8 @@ export default function SingleNoticeClient({
                 min-width: 0 !important;
                 max-width: none !important;
                 text-align: center !important;
-                line-height: 1.15 !important;
-                font-size: 10.5px !important;
+                line-height: 1.2 !important;
+                font-size: 16px !important;
               }
               .location-cell {
                 display: flex !important;
@@ -1514,13 +1514,13 @@ export default function SingleNoticeClient({
                 align-items: center !important;
                 justify-content: center !important;
                 text-align: center !important;
-                line-height: 1.15 !important;
+                line-height: 1.2 !important;
               }
               .location-word {
                 display: block !important;
                 white-space: nowrap !important;
-                font-size: 10.5px !important;
-                line-height: 1.15 !important;
+                font-size: 16px !important;
+                line-height: 1.2 !important;
               }
               .desc-column {
                 white-space: normal !important;
@@ -1528,12 +1528,15 @@ export default function SingleNoticeClient({
                 min-width: 150px !important;
                 word-wrap: break-word !important;
                 word-break: normal !important;
-                font-size: 11px !important;
+                font-size: 16px !important;
                 line-height: 1.25 !important;
               }
               td.desc-column, .print-container td.desc-column {
-                font-size: 12px !important;
+                font-size: 16px !important;
                 line-height: 1.25 !important;
+              }
+              .total-amount-row, .total-amount-row td {
+                font-size: 16px !important;
               }
               .print-footer-td,
               tbody td.print-footer-td,
@@ -1600,7 +1603,7 @@ export default function SingleNoticeClient({
                 justify-content: center !important;
                 padding: 5px 12px !important;
                 border-right: 1px solid #000000 !important;
-                font-size: 12.5px !important;
+                font-size: 16px !important;
                 font-weight: 800 !important;
                 text-transform: uppercase !important;
                 white-space: nowrap !important;
@@ -1611,7 +1614,7 @@ export default function SingleNoticeClient({
                 print-color-adjust: exact !important;
               }
               .details-footer-text, .details-footer-text * {
-                font-size: 12px !important;
+                font-size: 16px !important;
                 font-weight: 700 !important;
                 line-height: 1.3 !important;
                 color: #000000 !important;
@@ -1627,14 +1630,14 @@ export default function SingleNoticeClient({
               .contact-info-line {
                 display: flex !important;
                 align-items: center !important;
-                gap: 4px !important;
+                gap: 5px !important;
               }
               .contact-info-icon,
               .details-footer-text svg.contact-info-icon {
-                width: 11px !important;
-                height: 11px !important;
-                min-width: 11px !important;
-                min-height: 11px !important;
+                width: 14px !important;
+                height: 14px !important;
+                min-width: 14px !important;
+                min-height: 14px !important;
                 display: inline-block !important;
                 vertical-align: middle !important;
                 flex-shrink: 0 !important;
@@ -1669,7 +1672,7 @@ export default function SingleNoticeClient({
                 padding: 5px 12px !important;
                 background-color: #dc2626 !important;
                 border-right: 1px solid #000000 !important;
-                font-size: 12.5px !important;
+                font-size: 16px !important;
                 font-weight: 800 !important;
                 text-transform: uppercase !important;
                 white-space: nowrap !important;
@@ -1832,7 +1835,8 @@ export default function SingleNoticeClient({
   };
 
   // 1. FULLSCREEN TABLE VIEW (Hides layout headers and footers for pure document presentation)
-  if (parsedTables.length > 0) {
+  // Keep FILE notices with an attached PDF/image in the standard document view so BOTH Winner List and PDF display cleanly.
+  if (parsedTables.length > 0 && !(notice.type === "FILE" && resolvedFileUrl)) {
     return (
       <div className="w-full min-h-screen bg-transparent select-text relative font-bangla pb-20">
         <PageBackgroundWatermark variant="quickview" />
@@ -2233,7 +2237,7 @@ export default function SingleNoticeClient({
                       >
                         {!hasSl && (
                           <th
-                            className="p-2 font-bold border border-gray-400 text-sm capitalize text-center whitespace-nowrap"
+                            className="p-2 font-bold border border-gray-400 text-[16px] capitalize text-center whitespace-nowrap"
                             style={{
                               backgroundColor:
                                 table.headerBgColor || defaultHeaderBg,
@@ -2266,7 +2270,7 @@ export default function SingleNoticeClient({
                           return (
                             <th
                               key={idx}
-                              className={`p-2 font-bold border border-gray-400 text-base capitalize text-center ${isDesc
+                              className={`p-2 font-bold border border-gray-400 text-[16px] capitalize text-center ${isDesc
                                 ? "desc-column w-[32%] min-w-[220px] print:w-auto whitespace-normal"
                                 : isLocation
                                   ? "location-column w-[1%] print:w-[1%] whitespace-nowrap text-center"
@@ -2300,7 +2304,7 @@ export default function SingleNoticeClient({
                           >
                             {!hasSl && (
                               <td
-                                className="p-3 border border-gray-400 text-black text-base font-bold text-center whitespace-nowrap"
+                                className="p-3 border border-gray-400 text-black text-[16px] font-bold text-center whitespace-nowrap"
                                 style={
                                   isWinnerRow
                                     ? { backgroundColor: "#fffbeb" }
@@ -2408,7 +2412,7 @@ export default function SingleNoticeClient({
                               return (
                                 <td
                                   key={cIdx}
-                                  className={`p-2.5 border border-gray-400 text-black text-[15px] font-semibold ${cellAlignClass} ${isDesc
+                                  className={`p-2.5 border border-gray-400 text-black text-[16px] font-semibold ${cellAlignClass} ${isDesc
                                     ? "desc-column w-[32%] min-w-[220px] print:w-auto whitespace-normal text-left"
                                     : isLocationCol
                                       ? "location-column w-[1%] print:w-[1%] whitespace-nowrap text-center"
@@ -2442,11 +2446,11 @@ export default function SingleNoticeClient({
                                         getSellingDateDisplay(formattedVal);
                                       return (
                                         <div className="selling-date-cell flex flex-col text-center leading-tight">
-                                          <span className="whitespace-nowrap font-normal print:text-[12.5px] text-[12.5px]">
+                                          <span className="whitespace-nowrap font-semibold print:text-[16px] text-[16px]">
                                             {datePart}
                                           </span>
                                           {timePart ? (
-                                            <span className="whitespace-nowrap font-normal mt-0.5 print:text-[12.5px] text-[12.5px]">
+                                            <span className="whitespace-nowrap font-semibold mt-0.5 print:text-[16px] text-[16px]">
                                               {timePart}
                                             </span>
                                           ) : null}
@@ -2495,7 +2499,7 @@ export default function SingleNoticeClient({
                               return (
                                 <td
                                   key={idx}
-                                  className="p-3 border border-gray-400 text-right text-sm font-semibold text-black bg-[#facc15]"
+                                  className="p-3 border border-gray-400 text-right text-[16px] font-semibold text-black bg-[#facc15]"
                                   style={{
                                     backgroundColor: "#facc15",
                                     textAlign: "right",
@@ -2517,7 +2521,7 @@ export default function SingleNoticeClient({
                               return (
                                 <td
                                   key={idx}
-                                  className="p-3 border border-gray-400 text-sm font-semibold text-black bg-[#facc15] text-right"
+                                  className="p-3 border border-gray-400 text-[16px] font-semibold text-black bg-[#facc15] text-right"
                                   style={{
                                     backgroundColor: "#facc15",
                                     textAlign: "right",
@@ -2531,7 +2535,7 @@ export default function SingleNoticeClient({
                               return (
                                 <td
                                   key={idx}
-                                  className="p-3 border border-gray-400 text-sm font-semibold text-black bg-[#facc15] text-right"
+                                  className="p-3 border border-gray-400 text-[16px] font-semibold text-black bg-[#facc15] text-right"
                                   style={{
                                     backgroundColor: "#facc15",
                                     textAlign: "right",
@@ -2572,7 +2576,7 @@ export default function SingleNoticeClient({
                     {/* Left Column: BD/PAY ORDER TO */}
                     <div className="details-footer-col flex items-stretch p-0">
                       <div
-                        className="details-footer-label flex items-center justify-center px-3.5 py-2 text-[13.5px] font-extrabold uppercase tracking-wide flex-shrink-0 whitespace-nowrap"
+                        className="details-footer-label flex items-center justify-center px-3.5 py-2 text-[16px] font-extrabold uppercase tracking-wide flex-shrink-0 whitespace-nowrap"
                         style={{
                           backgroundColor: table.headerBgColor || defaultHeaderBg,
                           color: "#000000",
@@ -2582,7 +2586,7 @@ export default function SingleNoticeClient({
                       >
                         BD/PAY ORDER TO :
                       </div>
-                      <div className="details-footer-text flex-1 flex flex-col justify-center px-2.5 py-1.5 text-[13px] font-bold text-black leading-snug whitespace-pre-line">
+                      <div className="details-footer-text flex-1 flex flex-col justify-center px-2.5 py-1.5 text-[16px] font-bold text-black leading-snug whitespace-pre-line">
                         {table.payOrderTo || "N/A"}
                       </div>
                     </div>
@@ -2590,7 +2594,7 @@ export default function SingleNoticeClient({
                     {/* Right Column: CONTACT INFORMATION */}
                     <div className="details-footer-col flex items-stretch p-0">
                       <div
-                        className="details-footer-label flex items-center justify-center px-3.5 py-2 text-[13.5px] font-extrabold uppercase tracking-wide flex-shrink-0 whitespace-nowrap"
+                        className="details-footer-label flex items-center justify-center px-3.5 py-2 text-[16px] font-extrabold uppercase tracking-wide flex-shrink-0 whitespace-nowrap"
                         style={{
                           backgroundColor: table.headerBgColor || defaultHeaderBg,
                           color: "#000000",
@@ -2600,18 +2604,18 @@ export default function SingleNoticeClient({
                       >
                         CONTACT INFORMATION :
                       </div>
-                      <div className="details-footer-text flex-1 flex flex-col justify-center px-2.5 py-1.5 text-[13px] font-bold text-black leading-snug">
+                      <div className="details-footer-text flex-1 flex flex-col justify-center px-2.5 py-1.5 text-[16px] font-bold text-black leading-snug">
                         <div>Engr. Md. Shah Alom B.Sc. Engr.(Civil)</div>
-                        <div className="contact-info-line flex items-center gap-1">
-                          <Phone size={11} strokeWidth={2.5} className="contact-info-icon flex-shrink-0 text-black" />
+                        <div className="contact-info-line flex items-center gap-1.5">
+                          <Phone size={14} strokeWidth={2.5} className="contact-info-icon flex-shrink-0 text-black" />
                           <span>Mobile No: 01711-805086, 01972-805086</span>
                         </div>
-                        <div className="contact-info-line flex items-center gap-1">
-                          <MapPin size={11} strokeWidth={2.5} className="contact-info-icon flex-shrink-0 text-black" />
+                        <div className="contact-info-line flex items-center gap-1.5">
+                          <MapPin size={14} strokeWidth={2.5} className="contact-info-icon flex-shrink-0 text-black" />
                           <span>L M B Market 1st Floor, Pabna. | salomdhaka@gmail.com</span>
                         </div>
-                        <div className="contact-info-line flex items-center gap-1">
-                          <Globe size={11} strokeWidth={2.5} className="contact-info-icon flex-shrink-0 text-black" />
+                        <div className="contact-info-line flex items-center gap-1.5">
+                          <Globe size={14} strokeWidth={2.5} className="contact-info-icon flex-shrink-0 text-black" />
                           <span>Web: www.egpbtc.com</span>
                         </div>
                       </div>
@@ -2623,7 +2627,7 @@ export default function SingleNoticeClient({
                 {table.bottomWarning && (
                   <div className="warning-footer-block w-full bg-white flex items-stretch p-0 text-black">
                     <div
-                      className="warning-footer-label flex items-center justify-center px-3.5 py-2 text-[13.5px] font-extrabold uppercase tracking-wide flex-shrink-0 whitespace-nowrap"
+                      className="warning-footer-label flex items-center justify-center px-3.5 py-2 text-[16px] font-extrabold uppercase tracking-wide flex-shrink-0 whitespace-nowrap"
                       style={{
                         backgroundColor: "#dc2626",
                         color: "#000000",
@@ -2797,6 +2801,24 @@ export default function SingleNoticeClient({
                 <Download className="w-4 h-4 shrink-0" /> Download File
               </a>
             )}
+            {notice.type === "FILE" && parsedTables.length > 0 && (
+              <button
+                type="button"
+                onClick={handleDownloadPdf}
+                disabled={pdfDownloading}
+                className="flex-1 lg:flex-initial bg-amber-600 hover:bg-amber-700 !text-white px-3 py-3.5 rounded-xl font-bold text-sm uppercase transition flex items-center justify-center gap-2 shadow-md active:scale-95 cursor-pointer disabled:opacity-60"
+              >
+                {pdfDownloading ? (
+                  <>
+                    <Loader2 className="w-4 h-4 animate-spin shrink-0" /> Generating...
+                  </>
+                ) : (
+                  <>
+                    <Download className="w-4 h-4 shrink-0" /> Winner List PDF
+                  </>
+                )}
+              </button>
+            )}
           </div>
         </div>
 
@@ -2804,7 +2826,7 @@ export default function SingleNoticeClient({
         <div className="bg-white rounded-[32px] border border-ac-2 shadow-xl overflow-hidden p-6 md:p-10">
           <div
             ref={printAreaRef}
-            className="print-wrapper-box w-full space-y-10"
+            className="print-wrapper-box w-full flex flex-col gap-10"
           >
             {/* 1. ATTACHMENT VIEW (Renders if present) */}
             {resolvedFileUrl && (
@@ -2846,9 +2868,23 @@ export default function SingleNoticeClient({
               </div>
             )}
 
-            {/* 3. MULTIPLE TABLES LIST (Renders if any tables are built) */}
+            {/* 3. MULTIPLE TABLES LIST (Renders if any tables are built; shown first for PDF Winner Results) */}
             {parsedTables.length > 0 && (
-              <div className="space-y-12">
+              <div
+                className={`space-y-12 ${
+                  notice.type === "FILE" &&
+                  (notice.category === "LOTTERY_RESULT" || notice.category === "Lottery Result")
+                    ? "order-first"
+                    : ""
+                }`}
+              >
+                {notice.type === "FILE" &&
+                  (notice.category === "LOTTERY_RESULT" || notice.category === "Lottery Result") && (
+                    <div className="bg-amber-50 border border-amber-200 rounded-2xl px-4 py-3 text-amber-900 font-bold text-sm flex items-center gap-2 font-bangla print:hidden">
+                      <span>🏆</span>
+                      <span>বিজয়ী তালিকা (Lottery Winner Result)</span>
+                    </div>
+                  )}
                 {parsedTables.map((table, tIdx) => {
                   const defaultHeaderBg =
                     notice.category === "OTM" ? "#059669" : "#0891b2";
@@ -3061,7 +3097,7 @@ export default function SingleNoticeClient({
                             >
                               {!hasSl && (
                                 <th
-                                  className="p-2 font-bold border border-gray-400 text-sm capitalize whitespace-nowrap text-center"
+                                  className="p-2 font-bold border border-gray-400 text-[16px] capitalize whitespace-nowrap text-center"
                                   style={{
                                     backgroundColor:
                                       table.headerBgColor || defaultHeaderBg,
@@ -3082,7 +3118,7 @@ export default function SingleNoticeClient({
                                 return (
                                   <th
                                     key={idx}
-                                    className={`p-2 font-bold border border-gray-400 text-sm capitalize text-center ${isDesc
+                                    className={`p-2 font-bold border border-gray-400 text-[16px] capitalize text-center ${isDesc
                                       ? "desc-column w-[30%] min-w-[220px] print:w-auto whitespace-normal"
                                       : isLocation
                                         ? "location-column w-[1%] print:w-[1%] whitespace-nowrap text-center"
@@ -3118,7 +3154,7 @@ export default function SingleNoticeClient({
                                   >
                                     {!hasSl && (
                                       <td
-                                        className="p-2.5 border border-gray-400 text-black text-sm font-bold text-center whitespace-nowrap"
+                                        className="p-2.5 border border-gray-400 text-black text-[16px] font-bold text-center whitespace-nowrap"
                                         style={
                                           isWinnerRow
                                             ? { backgroundColor: "#fffbeb" }
@@ -3186,7 +3222,7 @@ export default function SingleNoticeClient({
                                       return (
                                         <td
                                           key={cIdx}
-                                          className={`p-2.5 border border-gray-400 text-black text-sm font-semibold ${cellAlignClass} ${isDesc
+                                          className={`p-2.5 border border-gray-400 text-black text-[16px] font-semibold ${cellAlignClass} ${isDesc
                                             ? "desc-column w-[30%] min-w-[220px] print:w-auto whitespace-normal text-left"
                                             : isLocationCol
                                               ? "location-column w-[1%] print:w-[1%] whitespace-nowrap text-center"
@@ -3231,11 +3267,11 @@ export default function SingleNoticeClient({
                                                 getSellingDateDisplay(formattedVal);
                                               return (
                                                 <div className="selling-date-cell flex flex-col text-center leading-tight">
-                                                  <span className="whitespace-nowrap font-normal text-[12.5px] print:text-[12.5px]">
+                                                  <span className="whitespace-nowrap font-semibold text-[16px] print:text-[16px]">
                                                     {datePart}
                                                   </span>
                                                   {timePart ? (
-                                                    <span className="whitespace-nowrap font-normal mt-0.5 text-[12.5px] print:text-[12.5px]">
+                                                    <span className="whitespace-nowrap font-semibold mt-0.5 text-[16px] print:text-[16px]">
                                                       {timePart}
                                                     </span>
                                                   ) : null}
@@ -3289,7 +3325,7 @@ export default function SingleNoticeClient({
                                       return (
                                         <td
                                           key={idx}
-                                          className="p-2.5 border border-gray-400 text-right text-sm font-semibold text-black bg-[#facc15]"
+                                          className="p-2.5 border border-gray-400 text-right text-[16px] font-semibold text-black bg-[#facc15]"
                                           style={{
                                             backgroundColor: "#facc15",
                                             textAlign: "right",
@@ -3313,7 +3349,7 @@ export default function SingleNoticeClient({
                                       return (
                                         <td
                                           key={idx}
-                                          className="p-2.5 border border-gray-400 text-sm font-semibold text-black bg-[#facc15] text-right"
+                                          className="p-2.5 border border-gray-400 text-[16px] font-semibold text-black bg-[#facc15] text-right"
                                           style={{
                                             backgroundColor: "#facc15",
                                             textAlign: "right",
@@ -3327,7 +3363,7 @@ export default function SingleNoticeClient({
                                       return (
                                         <td
                                           key={idx}
-                                          className="p-2.5 border border-gray-400 text-sm font-semibold text-black bg-[#facc15] text-right"
+                                          className="p-2.5 border border-gray-400 text-[16px] font-semibold text-black bg-[#facc15] text-right"
                                           style={{
                                             backgroundColor: "#facc15",
                                             textAlign: "right",
@@ -3368,7 +3404,7 @@ export default function SingleNoticeClient({
                           {/* Left Column: BD/PAY ORDER TO */}
                           <div className="details-footer-col flex items-stretch p-0">
                             <div
-                              className="details-footer-label flex items-center justify-center px-3.5 py-2 text-[13.5px] font-extrabold uppercase tracking-wide flex-shrink-0 whitespace-nowrap"
+                              className="details-footer-label flex items-center justify-center px-3.5 py-2 text-[16px] font-extrabold uppercase tracking-wide flex-shrink-0 whitespace-nowrap"
                               style={{
                                 backgroundColor: table.headerBgColor || defaultHeaderBg,
                                 color: "#000000",
@@ -3378,7 +3414,7 @@ export default function SingleNoticeClient({
                             >
                               BD/PAY ORDER TO :
                             </div>
-                            <div className="details-footer-text flex-1 flex flex-col justify-center px-2.5 py-1.5 text-[13px] font-bold text-black leading-snug whitespace-pre-line">
+                            <div className="details-footer-text flex-1 flex flex-col justify-center px-2.5 py-1.5 text-[16px] font-bold text-black leading-snug whitespace-pre-line">
                               {table.payOrderTo || "N/A"}
                             </div>
                           </div>
@@ -3386,7 +3422,7 @@ export default function SingleNoticeClient({
                           {/* Right Column: CONTACT INFORMATION */}
                           <div className="details-footer-col flex items-stretch p-0">
                             <div
-                              className="details-footer-label flex items-center justify-center px-3.5 py-2 text-[13.5px] font-extrabold uppercase tracking-wide flex-shrink-0 whitespace-nowrap"
+                              className="details-footer-label flex items-center justify-center px-3.5 py-2 text-[16px] font-extrabold uppercase tracking-wide flex-shrink-0 whitespace-nowrap"
                               style={{
                                 backgroundColor: table.headerBgColor || defaultHeaderBg,
                                 color: "#000000",
@@ -3396,18 +3432,18 @@ export default function SingleNoticeClient({
                             >
                               CONTACT INFORMATION :
                             </div>
-                            <div className="details-footer-text flex-1 flex flex-col justify-center px-2.5 py-1.5 text-[13px] font-bold text-black leading-snug">
+                            <div className="details-footer-text flex-1 flex flex-col justify-center px-2.5 py-1.5 text-[16px] font-bold text-black leading-snug">
                               <div>Engr. Md. Shah Alom B.Sc. Engr.(Civil)</div>
-                              <div className="contact-info-line flex items-center gap-1">
-                                <Phone size={11} strokeWidth={2.5} className="contact-info-icon flex-shrink-0 text-black" />
+                              <div className="contact-info-line flex items-center gap-1.5">
+                                <Phone size={14} strokeWidth={2.5} className="contact-info-icon flex-shrink-0 text-black" />
                                 <span>Mobile No: 01711-805086, 01972-805086</span>
                               </div>
-                              <div className="contact-info-line flex items-center gap-1">
-                                <MapPin size={11} strokeWidth={2.5} className="contact-info-icon flex-shrink-0 text-black" />
+                              <div className="contact-info-line flex items-center gap-1.5">
+                                <MapPin size={14} strokeWidth={2.5} className="contact-info-icon flex-shrink-0 text-black" />
                                 <span>L M B Market 1st Floor, Pabna. | salomdhaka@gmail.com</span>
                               </div>
-                              <div className="contact-info-line flex items-center gap-1">
-                                <Globe size={11} strokeWidth={2.5} className="contact-info-icon flex-shrink-0 text-black" />
+                              <div className="contact-info-line flex items-center gap-1.5">
+                                <Globe size={14} strokeWidth={2.5} className="contact-info-icon flex-shrink-0 text-black" />
                                 <span>Web: www.egpbtc.com</span>
                               </div>
                             </div>
@@ -3419,7 +3455,7 @@ export default function SingleNoticeClient({
                       {table.bottomWarning && (
                         <div className="warning-footer-block w-full bg-white flex items-stretch p-0 text-black">
                           <div
-                            className="warning-footer-label flex items-center justify-center px-3.5 py-2 text-[13.5px] font-extrabold uppercase tracking-wide flex-shrink-0 whitespace-nowrap"
+                            className="warning-footer-label flex items-center justify-center px-3.5 py-2 text-[16px] font-extrabold uppercase tracking-wide flex-shrink-0 whitespace-nowrap"
                             style={{
                               backgroundColor: "#dc2626",
                               color: "#000000",

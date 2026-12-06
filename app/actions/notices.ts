@@ -7,7 +7,8 @@ import { getServerSession } from "next-auth";
 import { authOptions } from "@/lib/authOptions";
 import fs from "fs/promises";
 import path from "path";
-import { getEndOfDayDhaka, isDateBeforeDhaka, parseDateSafe } from "@/lib/date";
+import { formatDateDhaka, getEndOfDayDhaka, isDateBeforeDhaka, parseDateSafe } from "@/lib/date";
+import { normalizeNoticeTableData, serializeNoticeTableData } from "@/lib/tableEngine/normalizer";
 
 export async function createNotice(formData: FormData) {
   const session = await getServerSession(authOptions);
@@ -270,6 +271,120 @@ export async function saveNoticeWinners(id: string, tableData: string, pdfBase64
   } catch (error: any) {
     console.error("Save notice winners error:", error);
     return { success: false, message: `Failed to save winners: ${error?.message || error}` };
+  }
+}
+
+export async function saveFileNoticeWinners(formData: FormData) {
+  const session = await getServerSession(authOptions);
+  if (!session?.user) {
+    return { success: false, message: "Unauthorized. Please login again." };
+  }
+
+  const id = ((formData.get("id") as string) || "").trim();
+  const lotteryDateStr = ((formData.get("lotteryDate") as string) || "").trim();
+  const winnersJson = ((formData.get("winnersJson") as string) || "[]").trim();
+  const winnerFile = formData.get("winnerFile") as File | null;
+
+  if (!id) {
+    return { success: false, message: "Invalid notice ID." };
+  }
+
+  try {
+    const existing = await prisma.notice.findUnique({ where: { id } });
+    if (!existing) {
+      return { success: false, message: "Notice not found." };
+    }
+
+    let winnerRows: Array<{ tenderId?: string; description?: string; winnerName?: string }> = [];
+    try {
+      const parsed = JSON.parse(winnersJson);
+      if (Array.isArray(parsed)) {
+        winnerRows = parsed.filter(
+          (r) =>
+            (r?.winnerName && String(r.winnerName).trim() !== "") ||
+            (r?.tenderId && String(r.tenderId).trim() !== "")
+        );
+      }
+    } catch {
+      winnerRows = [];
+    }
+
+    let nextFilePath = existing.filePath || null;
+    let uploadedNewFile = false;
+    if (winnerFile && winnerFile.size > 0) {
+      const uploaded = await uploadFile(winnerFile);
+      if (uploaded) {
+        nextFilePath = uploaded;
+        uploadedNewFile = true;
+      }
+    }
+
+    if (winnerRows.length === 0 && !uploadedNewFile && existing.category !== "LOTTERY_RESULT") {
+      return {
+        success: false,
+        message: "কমপক্ষে একজন বিজয়ীর নাম লিখুন অথবা রেজাল্ট PDF/ছবি আপলোড করুন।",
+      };
+    }
+
+    let nextTableData: string | null = null;
+    if (winnerRows.length > 0) {
+      const publishDateDisplay = existing.publishDate
+        ? formatDateDhaka(existing.publishDate)
+        : "";
+      const v2Payload = {
+        version: "v2",
+        tables: [
+          {
+            id: `file-winner-${Date.now()}`,
+            type: "LOTTERY_RESULT",
+            officeName: existing.title,
+            subTitle: "Lottery Winner Result",
+            noticeDateBlock: publishDateDisplay,
+            headerBgColor: "#0891b2",
+            headers: ["Tender Id", "Brief Description Of Works", "WINNER LIST NAME"],
+            columnColors: ["#ffffff", "#ffffff", "#fde047"],
+            rows: winnerRows.map((r) => [
+              String(r.tenderId || "").trim(),
+              String(r.description || "").trim(),
+              String(r.winnerName || "").trim(),
+            ]),
+          },
+        ],
+      };
+      const v3Payload = normalizeNoticeTableData(v2Payload);
+      nextTableData = serializeNoticeTableData(v3Payload);
+    }
+
+    const nextLotteryDate = lotteryDateStr
+      ? parseDateSafe(lotteryDateStr)
+      : existing.lotteryDate || new Date();
+
+    await prisma.notice.update({
+      where: { id },
+      data: {
+        category: "LOTTERY_RESULT",
+        status: "active",
+        filePath: nextFilePath,
+        tableData: nextTableData,
+        lotteryDate: nextLotteryDate,
+      },
+    });
+
+    revalidatePath("/admin/egp-notices");
+    revalidatePath(`/egp-notice/${id}`);
+    revalidatePath("/egp-notice");
+    revalidatePath("/");
+
+    return {
+      success: true,
+      message: "PDF নোটিশের বিজয়ী তালিকা সফলভাবে সেভ ও Lottery Result-এ পাবলিশ হয়েছে!",
+    };
+  } catch (error: any) {
+    console.error("Save file notice winners error:", error);
+    return {
+      success: false,
+      message: `Failed to save PDF winners: ${error?.message || error}`,
+    };
   }
 }
 

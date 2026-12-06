@@ -19,48 +19,67 @@ import {
   Calculator,
   ArrowUpRight,
 } from "lucide-react";
+import { useLanguage } from "@/lib/LanguageContext";
 
 const buildingDesignServices = [
   {
     no: "01",
-    title: "Architectural Design",
-    description:
+    titleEn: "Architectural Design",
+    titleBn: "আর্কিটেকচারাল ডিজাইন (3D + 2D)",
+    descEn:
       "Modern, functional architectural plans and 3D exterior designs tailored to your plot and vision.",
+    descBn:
+      "আপনার জমি ও চাহিদা অনুযায়ী আধুনিক, দৃষ্টিনন্দন ও কার্যকর ২ডি প্ল্যান ও ৩ডি এক্সটেরিয়র ডিজাইন।",
     icon: Compass,
   },
   {
     no: "02",
-    title: "Structural Design",
-    description:
+    titleEn: "Structural Design",
+    titleBn: "স্ট্রাকচারাল ডিজাইন",
+    descEn:
       "BNBC-compliant RCC and steel structural engineering for safe, durable, and cost-efficient builds.",
+    descBn:
+      "বিএনবিসি (BNBC) নীতিমালা অনুযায়ী নিরাপদ, টেকসই ও সাশ্রয়ী আরসিসি এবং স্টিল স্ট্রাকচারাল ইঞ্জিনিয়ারিং।",
     icon: Layers,
   },
   {
     no: "03",
-    title: "Interior Design",
-    description:
+    titleEn: "Interior Design",
+    titleBn: "ইন্টেরিয়র ডিজাইন",
+    descEn:
       "Aesthetic, space-optimized residential, office, and commercial interior layouts and finishing.",
+    descBn:
+      "বাসা, অফিস ও বাণিজ্যিক ভবনের জন্য নান্দনিক ও আধুনিক ইন্টেরিয়র লেআউট ও ফিনিশিং সলিউশন।",
     icon: Palette,
   },
   {
     no: "04",
-    title: "Pourashava Plan Approval",
-    description:
+    titleEn: "Pourashava Plan Approval",
+    titleBn: "পৌরসভা প্ল্যান অনুমোদন",
+    descEn:
       "Complete municipal drawing preparation, documentation, and Pourashava building plan approval.",
+    descBn:
+      "পৌরসভা অনুমোদনের জন্য সম্পূর্ণ ড্রয়িং প্রস্তুতি, নথিপত্র ও বিল্ডিং প্ল্যান অনুমোদন সেবা।",
     icon: FileCheck2,
   },
   {
     no: "05",
-    title: "Soil Test / Digital / Land Survey",
-    description:
+    titleEn: "Soil Test / Digital / Land Survey",
+    titleBn: "সয়েল টেস্ট / ডিজিটাল ল্যান্ড সার্ভে",
+    descEn:
       "Precise geotechnical soil testing, digital topographic surveying, and accurate land measurement.",
+    descBn:
+      "সঠিক জিওটেকনিক্যাল সয়েল টেস্ট, ডিজিটাল টপোগ্রাফিক সার্ভে ও নির্ভুল ভূমি পরিমাপ সেবা।",
     icon: MapPin,
   },
   {
     no: "06",
-    title: "Bank Valuation Report",
-    description:
+    titleEn: "Bank Valuation Report",
+    titleBn: "ব্যাংক ভ্যালুয়েশন রিপোর্ট",
+    descEn:
       "Certified property, land, and building valuation reports prepared for banks and financial institutions.",
+    descBn:
+      "ব্যাংক ও আর্থিক প্রতিষ্ঠানের জন্য সার্টিফাইড জমি, প্রোপার্টি ও ভবনের ভ্যালুয়েশন রিপোর্ট।",
     icon: Landmark,
   },
 ];
@@ -68,49 +87,69 @@ const buildingDesignServices = [
 const egpTenderServices = [
   {
     no: "01",
-    title: "e-GP Registration",
-    description:
+    titleEn: "e-GP Registration",
+    titleBn: "ই-জিপি রেজিস্ট্রেশন",
+    descEn:
       "End-to-end e-GP portal registration, document verification, and contractor profile activation.",
+    descBn:
+      "সম্পূর্ণ ই-জিপি পোর্টাল রেজিস্ট্রেশন, ডকুমেন্ট যাচাই ও ঠিকাদার প্রোফাইল অ্যাক্টিভেশন সেবা।",
     icon: UserCheck,
   },
   {
     no: "02",
-    title: "e-Tender (LTM/OTM) Submission",
-    description:
+    titleEn: "e-Tender (LTM/OTM) Submission",
+    titleBn: "ই-টেন্ডার (LTM/OTM) সাবমিশন",
+    descEn:
       "Accurate, timely LTM & OTM tender preparation, schedule processing, and secure online submission.",
+    descBn:
+      "সঠিক ও সময়মতো LTM এবং OTM টেন্ডার প্রস্তুতি, সিডিউল প্রসেসিং ও নিরাপদ অনলাইন সাবমিশন।",
     icon: FileSpreadsheet,
   },
   {
     no: "03",
-    title: "e-Tin Registration",
-    description:
+    titleEn: "e-Tin Registration",
+    titleBn: "ই-টিন (e-TIN) রেজিস্ট্রেশন",
+    descEn:
       "Fast and reliable Taxpayer Identification Number (e-TIN) registration and certificate update.",
+    descBn:
+      "দ্রুত ও নির্ভরযোগ্য ই-টিন সার্টিফিকেট রেজিস্ট্রেশন ও তথ্য হালনাগাদ সেবা।",
     icon: BadgeCheck,
   },
   {
     no: "04",
-    title: "VAT (BIN) Registration",
-    description:
+    titleEn: "VAT (BIN) Registration",
+    titleBn: "ভ্যাট (BIN) রেজিস্ট্রেশন",
+    descEn:
       "Complete Business Identification Number (BIN) registration and VAT compliance documentation.",
+    descBn:
+      "সম্পূর্ণ বিআইএন (BIN) রেজিস্ট্রেশন এবং ভ্যাট কমপ্লায়েন্স ডকুমেন্টেশন সহায়তা।",
     icon: ReceiptText,
   },
   {
     no: "05",
-    title: "Gov. Department License Profile",
-    description:
+    titleEn: "Gov. Department License Profile",
+    titleBn: "সরকারি দপ্তর লাইসেন্স প্রোফাইল",
+    descEn:
       "Enlistment and contractor license profile setup for PWD, LGED, RHD, BWDB, BADC, EED & more.",
+    descBn:
+      "PWD, LGED, RHD, BWDB, BADC, EED সহ সকল সরকারি দপ্তরের নতুন লাইসেন্স ও প্রোফাইল তৈরি।",
     icon: Briefcase,
   },
   {
     no: "06",
-    title: "Rate Analysis",
-    description:
+    titleEn: "Rate Analysis",
+    titleBn: "রেট অ্যানালাইসিস (BOQ)",
+    descEn:
       "Detailed BOQ item costing and competitive tender rate analysis for maximum winning precision.",
+    descBn:
+      "টেন্ডার জয়ের সর্বোচ্চ নিশ্চয়তার জন্য নির্ভুল BOQ আইটেম কস্টিং ও রেট অ্যানালাইসিস।",
     icon: Calculator,
   },
 ];
 
 const Services: React.FC = () => {
+  const { isBn, t } = useLanguage();
+
   return (
     <section id="services" className="offer py-20">
       <div className="custom-container mx-auto px-3">
@@ -169,37 +208,59 @@ const Services: React.FC = () => {
 
           {/* Heading Wrap */}
           <div className="heading_wrap relative text-center mb-10 z-10">
-            <span className="tag text-[14px] sm:text-[15px] font-semibold font-primary text-secondary bg-primary px-[22px] py-[6px] rounded-[30px] z-10 uppercase tracking-wider inline-block shadow-sm">
-              WHAT WE OFFER
+            <span
+              className={`tag text-[14px] sm:text-[15px] font-semibold text-secondary bg-primary px-[22px] py-[6px] rounded-[30px] z-10 tracking-wider inline-block shadow-sm ${
+                isBn ? "font-bangla" : "font-primary uppercase"
+              }`}
+            >
+              {t("আমাদের সেবাসমূহ", "WHAT WE OFFER")}
             </span>
-            <h2 className="title text-[30px] sm:text-[38px] font-bold font-primary text-text-1 uppercase pt-[16px] max-w-[760px] mx-auto z-[1] tracking-tight">
-              We Provide
+            <h2
+              className={`title text-[30px] sm:text-[38px] font-bold text-text-1 pt-[16px] max-w-[760px] mx-auto z-[1] tracking-tight ${
+                isBn ? "font-bangla" : "font-primary uppercase"
+              }`}
+            >
+              {t("আমরা যা প্রদান করি", "We Provide")}
             </h2>
-            <p className="text-[15px] sm:text-[16px] text-text-2 font-secondary mt-2 max-w-[660px] mx-auto">
-              Complete Building Design Solutions &amp; Professional e-GP Tender Consultancy Under One Roof
+            <p
+              className={`text-[15px] sm:text-[16px] text-text-2 mt-2 max-w-[660px] mx-auto ${
+                isBn ? "font-bangla" : "font-secondary"
+              }`}
+            >
+              {t(
+                "একই ছাদের নিচে সম্পূর্ণ বিল্ডিং ডিজাইন সমাধান এবং পেশাদার ই-জিপি টেন্ডার কনসালটেন্সি",
+                "Complete Building Design Solutions & Professional e-GP Tender Consultancy Under One Roof"
+              )}
             </p>
           </div>
 
-          {/* Two-Column Service Architecture matching sketch & visiting card */}
+          {/* Two-Column Service Architecture */}
           <div className="relative z-10 grid grid-cols-1 lg:grid-cols-2 gap-6 lg:gap-8 items-stretch">
-            {/* LEFT COLUMN: Building Technology & Consultant — Building Design Services */}
+            {/* LEFT COLUMN: Building Technology & Consultant */}
             <div className="bg-white/95 backdrop-blur-xs rounded-[28px] border border-emerald-200/90 shadow-lg shadow-emerald-950/5 overflow-hidden flex flex-col">
-              {/* Card Header */}
               <div className="bg-gradient-to-r from-[#1f5c3a] via-primary to-[#438e53] px-6 py-5 text-white">
                 <div className="flex items-start justify-between gap-3">
                   <div>
                     <div className="inline-flex items-center gap-1.5 bg-white/15 border border-white/25 px-3 py-1 rounded-full text-[11px] font-bold uppercase tracking-wider mb-2.5">
                       <Building2 className="w-3.5 h-3.5" />
-                      <span>Building Design Services</span>
+                      <span>
+                        {t("বিল্ডিং ডিজাইন সেবা", "Building Design Services")}
+                      </span>
                     </div>
-                    <h3 className="text-[20px] sm:text-[23px] font-bold font-primary leading-snug text-white">
-                      Building Technology &amp; Consultant
+                    <h3
+                      className={`text-[20px] sm:text-[23px] font-bold leading-snug text-white ${
+                        isBn ? "font-bangla" : "font-primary"
+                      }`}
+                    >
+                      {t(
+                        "বিল্ডিং টেকনোলজি এন্ড কন্সালটেন্ট",
+                        "Building Technology & Consultant"
+                      )}
                     </h3>
                   </div>
                 </div>
               </div>
 
-              {/* Service List */}
               <div className="p-5 sm:p-6 flex-1 flex flex-col justify-between gap-3">
                 <div className="grid grid-cols-1 gap-3">
                   {buildingDesignServices.map((service) => {
@@ -217,12 +278,20 @@ const Services: React.FC = () => {
                             <span className="text-[11px] font-extrabold text-primary bg-white border border-emerald-200 px-2 py-0.5 rounded-full">
                               {service.no}
                             </span>
-                            <h4 className="text-[15.5px] sm:text-[16.5px] font-bold font-primary text-text-1 group-hover:text-primary transition-colors">
-                              {service.title}
+                            <h4
+                              className={`text-[15.5px] sm:text-[16.5px] font-bold text-text-1 group-hover:text-primary transition-colors ${
+                                isBn ? "font-bangla" : "font-primary"
+                              }`}
+                            >
+                              {isBn ? service.titleBn : service.titleEn}
                             </h4>
                           </div>
-                          <p className="text-[13.5px] sm:text-[14px] text-text-2 font-secondary leading-relaxed mt-1 mb-0">
-                            {service.description}
+                          <p
+                            className={`text-[13.5px] sm:text-[14px] text-text-2 leading-relaxed mt-1 mb-0 ${
+                              isBn ? "font-bangla" : "font-secondary"
+                            }`}
+                          >
+                            {isBn ? service.descBn : service.descEn}
                           </p>
                         </div>
                       </div>
@@ -231,38 +300,57 @@ const Services: React.FC = () => {
                 </div>
 
                 <div className="pt-3 mt-1 border-t border-emerald-100 flex items-center justify-between gap-3">
-                  <span className="text-[13px] font-semibold text-text-2">
-                    Engineering &amp; Architectural Excellence
+                  <span
+                    className={`text-[13px] font-semibold text-text-2 ${
+                      isBn ? "font-bangla" : ""
+                    }`}
+                  >
+                    {t(
+                      "আধুনিক ইঞ্জিনিয়ারিং ও স্থাপত্য উৎকর্ষতা",
+                      "Engineering & Architectural Excellence"
+                    )}
                   </span>
                   <Link
                     href="/contact"
-                    className="inline-flex items-center gap-1.5 text-[13px] font-bold uppercase tracking-wide text-primary hover:text-text-1 transition-colors"
+                    className={`inline-flex items-center gap-1.5 text-[13px] font-bold tracking-wide text-primary hover:text-text-1 transition-colors ${
+                      isBn ? "font-bangla" : "uppercase"
+                    }`}
                   >
-                    <span>Consult Now</span>
+                    <span>{t("পরামর্শ নিন", "Consult Now")}</span>
                     <ArrowUpRight className="w-4 h-4" />
                   </Link>
                 </div>
               </div>
             </div>
 
-            {/* RIGHT COLUMN: S. Alom e-GP Tender Consultant — e-GP Tender & License Services */}
+            {/* RIGHT COLUMN: S. Alom e-GP Tender Consultant */}
             <div className="bg-white/95 backdrop-blur-xs rounded-[28px] border border-emerald-200/90 shadow-lg shadow-emerald-950/5 overflow-hidden flex flex-col">
-              {/* Card Header */}
               <div className="bg-gradient-to-r from-[#0f3d2e] via-[#1b5e3f] to-primary px-6 py-5 text-white">
                 <div className="flex items-start justify-between gap-3">
                   <div>
                     <div className="inline-flex items-center gap-1.5 bg-white/15 border border-white/25 px-3 py-1 rounded-full text-[11px] font-bold uppercase tracking-wider mb-2.5">
                       <ShieldCheck className="w-3.5 h-3.5" />
-                      <span>e-GP Tender &amp; License Services</span>
+                      <span>
+                        {t(
+                          "ই-জিপি টেন্ডার ও লাইসেন্স সেবা",
+                          "e-GP Tender & License Services"
+                        )}
+                      </span>
                     </div>
-                    <h3 className="text-[20px] sm:text-[23px] font-bold font-primary leading-snug text-white">
-                      S. Alom e-GP Tender Consultant
+                    <h3
+                      className={`text-[20px] sm:text-[23px] font-bold leading-snug text-white ${
+                        isBn ? "font-bangla" : "font-primary"
+                      }`}
+                    >
+                      {t(
+                        "এস. আলম ইজিপি-টেন্ডার কন্সালটেন্ট",
+                        "S. Alom e-GP Tender Consultant"
+                      )}
                     </h3>
                   </div>
                 </div>
               </div>
 
-              {/* Service List */}
               <div className="p-5 sm:p-6 flex-1 flex flex-col justify-between gap-3">
                 <div className="grid grid-cols-1 gap-3">
                   {egpTenderServices.map((service) => {
@@ -280,12 +368,20 @@ const Services: React.FC = () => {
                             <span className="text-[11px] font-extrabold text-primary bg-white border border-emerald-200 px-2 py-0.5 rounded-full">
                               {service.no}
                             </span>
-                            <h4 className="text-[15.5px] sm:text-[16.5px] font-bold font-primary text-text-1 group-hover:text-primary transition-colors">
-                              {service.title}
+                            <h4
+                              className={`text-[15.5px] sm:text-[16.5px] font-bold text-text-1 group-hover:text-primary transition-colors ${
+                                isBn ? "font-bangla" : "font-primary"
+                              }`}
+                            >
+                              {isBn ? service.titleBn : service.titleEn}
                             </h4>
                           </div>
-                          <p className="text-[13.5px] sm:text-[14px] text-text-2 font-secondary leading-relaxed mt-1 mb-0">
-                            {service.description}
+                          <p
+                            className={`text-[13.5px] sm:text-[14px] text-text-2 leading-relaxed mt-1 mb-0 ${
+                              isBn ? "font-bangla" : "font-secondary"
+                            }`}
+                          >
+                            {isBn ? service.descBn : service.descEn}
                           </p>
                         </div>
                       </div>
@@ -294,14 +390,23 @@ const Services: React.FC = () => {
                 </div>
 
                 <div className="pt-3 mt-1 border-t border-emerald-100 flex items-center justify-between gap-3">
-                  <span className="text-[13px] font-semibold text-text-2">
-                    Trusted e-GP &amp; Licensing Partner
+                  <span
+                    className={`text-[13px] font-semibold text-text-2 ${
+                      isBn ? "font-bangla" : ""
+                    }`}
+                  >
+                    {t(
+                      "বিশ্বস্ত ই-জিপি ও লাইসেন্সিং পার্টনার",
+                      "Trusted e-GP & Licensing Partner"
+                    )}
                   </span>
                   <Link
                     href="/egp-notice"
-                    className="inline-flex items-center gap-1.5 text-[13px] font-bold uppercase tracking-wide text-primary hover:text-text-1 transition-colors"
+                    className={`inline-flex items-center gap-1.5 text-[13px] font-bold tracking-wide text-primary hover:text-text-1 transition-colors ${
+                      isBn ? "font-bangla" : "uppercase"
+                    }`}
                   >
-                    <span>Browse Notices</span>
+                    <span>{t("নোটিশ দেখুন", "Browse Notices")}</span>
                     <ArrowUpRight className="w-4 h-4" />
                   </Link>
                 </div>

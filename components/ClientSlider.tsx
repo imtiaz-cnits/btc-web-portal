@@ -3,256 +3,97 @@
 import React, { useState } from "react";
 import Image, { StaticImageData } from "next/image";
 import { Landmark, Wrench, Layers } from "lucide-react";
+import { useLanguage } from "@/lib/LanguageContext";
 
-// Official PNG Assets available in project
+// Existing Official Brand Logos in assets/img/home
 import ClientLogo1 from "@/assets/img/home/client-logo1.png"; // KSRM
 import ClientLogo2 from "@/assets/img/home/client-logo2.png"; // BSRM
 import ClientLogo3 from "@/assets/img/home/client-logo3.png"; // Fresh Cement
 import ClientLogo4 from "@/assets/img/home/client-logo4.png"; // NRBC Bank
 import ClientLogo5 from "@/assets/img/home/client-logo5.png"; // Seven Rings Cement
 
+// Official Downloaded Brand Logos in assets/img/brands
+import NccBankLogo from "@/assets/img/brands/ncc-bank.png";
+import PubaliBankLogo from "@/assets/img/brands/pubali-bank.png";
+import ModhumotiBankLogo from "@/assets/img/brands/modhumoti-bank.png";
+import JamunaBankLogo from "@/assets/img/brands/jamuna-bank.png";
+import StandardBankLogo from "@/assets/img/brands/standard-bank.png";
+import AgraniBankLogo from "@/assets/img/brands/agrani-bank.png";
+import UttaraBankLogo from "@/assets/img/brands/uttara-bank.png";
+
+import ScrmLogo from "@/assets/img/brands/scrm.png";
+import AsbrmLogo from "@/assets/img/brands/asbrm.png";
+import AksLogo from "@/assets/img/brands/aks.png";
+
+import ShahCementLogo from "@/assets/img/brands/shah-cement.png";
+import PremierCementLogo from "@/assets/img/brands/premier-cement.png";
+import AmanCementLogo from "@/assets/img/brands/aman-cement.png";
+import CrownCementLogo from "@/assets/img/brands/crown-cement.svg";
+import AnwarCementLogo from "@/assets/img/brands/anwar-cement.jpg";
+import ScanCementLogo from "@/assets/img/brands/scan-cement.jpg";
+
 type FilterTab = "all" | "bank" | "rod" | "cement";
 
 interface LeaderItem {
   id: string;
   name: string;
-  subtitle?: string;
   category: "bank" | "rod" | "cement";
-  image?: StaticImageData;
-  accent?: string;
-  badge?: string;
+  image: StaticImageData | string;
 }
 
 const bankItems: LeaderItem[] = [
-  {
-    id: "ncc-bank",
-    name: "National Credit & Commerce Bank PLC",
-    subtitle: "NCC Bank PLC",
-    category: "bank",
-    accent: "#1E3A8A",
-    badge: "NCC",
-  },
-  {
-    id: "pubali-bank",
-    name: "Pubali Bank PLC",
-    subtitle: "Partner Bank",
-    category: "bank",
-    accent: "#15803D",
-    badge: "PBL",
-  },
-  {
-    id: "nrbc-bank",
-    name: "NRBC Bank PLC",
-    subtitle: "Partner Bank",
-    category: "bank",
-    image: ClientLogo4,
-  },
-  {
-    id: "modhumoti-bank",
-    name: "Modhumoti Bank PLC",
-    subtitle: "Partner Bank",
-    category: "bank",
-    accent: "#0F766E",
-    badge: "MBL",
-  },
-  {
-    id: "jamuna-bank",
-    name: "JAMUNA Bank PLC",
-    subtitle: "Partner Bank",
-    category: "bank",
-    accent: "#B91C1C",
-    badge: "JBL",
-  },
-  {
-    id: "standard-bank",
-    name: "Standard Bank PLC",
-    subtitle: "Partner Bank",
-    category: "bank",
-    accent: "#1D4ED8",
-    badge: "SBL",
-  },
-  {
-    id: "agrani-bank",
-    name: "Agrani Bank PLC",
-    subtitle: "Partner Bank",
-    category: "bank",
-    accent: "#047857",
-    badge: "ABL",
-  },
-  {
-    id: "uttara-bank",
-    name: "Uttara Bank PLC",
-    subtitle: "Partner Bank",
-    category: "bank",
-    accent: "#0369A1",
-    badge: "UBL",
-  },
+  { id: "ncc-bank", name: "National Credit & Commerce Bank PLC", category: "bank", image: NccBankLogo },
+  { id: "pubali-bank", name: "Pubali Bank PLC", category: "bank", image: PubaliBankLogo },
+  { id: "nrbc-bank", name: "NRBC Bank PLC", category: "bank", image: ClientLogo4 },
+  { id: "modhumoti-bank", name: "Modhumoti Bank PLC", category: "bank", image: ModhumotiBankLogo },
+  { id: "jamuna-bank", name: "Jamuna Bank PLC", category: "bank", image: JamunaBankLogo },
+  { id: "standard-bank", name: "Standard Bank PLC", category: "bank", image: StandardBankLogo },
+  { id: "agrani-bank", name: "Agrani Bank PLC", category: "bank", image: AgraniBankLogo },
+  { id: "uttara-bank", name: "Uttara Bank PLC", category: "bank", image: UttaraBankLogo },
 ];
 
 const rodBrandItems: LeaderItem[] = [
-  {
-    id: "ksrm",
-    name: "KSRM",
-    subtitle: "Rod & Steel Brand",
-    category: "rod",
-    image: ClientLogo1,
-  },
-  {
-    id: "bsrm",
-    name: "BSRM",
-    subtitle: "Rod & Steel Brand",
-    category: "rod",
-    image: ClientLogo2,
-  },
-  {
-    id: "scram",
-    name: "SCRAM",
-    subtitle: "Rod & Steel Brand",
-    category: "rod",
-    accent: "#991B1B",
-    badge: "SCRAM",
-  },
-  {
-    id: "asbrm",
-    name: "ASBRM",
-    subtitle: "Rod & Steel Brand",
-    category: "rod",
-    accent: "#1E293B",
-    badge: "ASBRM",
-  },
-  {
-    id: "aks",
-    name: "AKS",
-    subtitle: "Abul Khair Steel (Rod)",
-    category: "rod",
-    accent: "#B45309",
-    badge: "AKS",
-  },
+  { id: "ksrm", name: "KSRM", category: "rod", image: ClientLogo1 },
+  { id: "bsrm", name: "BSRM", category: "rod", image: ClientLogo2 },
+  { id: "scram", name: "SCRM (Salam Steel)", category: "rod", image: ScrmLogo },
+  { id: "asbrm", name: "ASBRM", category: "rod", image: AsbrmLogo },
+  { id: "aks", name: "AKS (Abul Khair Steel)", category: "rod", image: AksLogo },
 ];
 
 const cementBrandItems: LeaderItem[] = [
-  {
-    id: "shah-cement",
-    name: "Shah Cement",
-    subtitle: "Cement Brand",
-    category: "cement",
-    accent: "#B91C1C",
-    badge: "SHAH",
-  },
-  {
-    id: "fresh-cement",
-    name: "FRESH Cement",
-    subtitle: "Cement Brand",
-    category: "cement",
-    image: ClientLogo3,
-  },
-  {
-    id: "premier-cement",
-    name: "PREMIER Cement",
-    subtitle: "Cement Brand",
-    category: "cement",
-    accent: "#1D4ED8",
-    badge: "PREMIER",
-  },
-  {
-    id: "aman-cement",
-    name: "AMAN Cement",
-    subtitle: "Cement Brand",
-    category: "cement",
-    accent: "#047857",
-    badge: "AMAN",
-  },
-  {
-    id: "crown-cement",
-    name: "Crown Cement",
-    subtitle: "Cement Brand",
-    category: "cement",
-    accent: "#C2410C",
-    badge: "CROWN",
-  },
-  {
-    id: "seven-rings-cement",
-    name: "Seven Rings Cement",
-    subtitle: "Cement Brand",
-    category: "cement",
-    image: ClientLogo5,
-  },
-  {
-    id: "anwar-cement",
-    name: "Anwar Cement",
-    subtitle: "Anower Cement Brand",
-    category: "cement",
-    accent: "#0F766E",
-    badge: "ANWAR",
-  },
-  {
-    id: "scan-cement",
-    name: "Scan Cement",
-    subtitle: "Cement Brand",
-    category: "cement",
-    accent: "#4338CA",
-    badge: "SCAN",
-  },
+  { id: "shah-cement", name: "Shah Cement", category: "cement", image: ShahCementLogo },
+  { id: "fresh-cement", name: "Fresh Cement", category: "cement", image: ClientLogo3 },
+  { id: "premier-cement", name: "Premier Cement", category: "cement", image: PremierCementLogo },
+  { id: "aman-cement", name: "Aman Cement", category: "cement", image: AmanCementLogo },
+  { id: "crown-cement", name: "Crown Cement", category: "cement", image: CrownCementLogo },
+  { id: "seven-rings-cement", name: "Seven Rings Cement", category: "cement", image: ClientLogo5 },
+  { id: "anwar-cement", name: "Anwar Cement", category: "cement", image: AnwarCementLogo },
+  { id: "scan-cement", name: "Scan Cement", category: "cement", image: ScanCementLogo },
 ];
 
 const allBrandItems: LeaderItem[] = [...rodBrandItems, ...cementBrandItems];
 
+// Pure Logo-Only Card (NO text — official brand logo only)
 const LeaderCard: React.FC<{ item: LeaderItem }> = ({ item }) => {
-  if (item.image) {
-    return (
-      <div className="logo flex-shrink-0 w-[235px] sm:w-[247px] h-[106px] sm:h-[110px] rounded-[14px] bg-white border border-emerald-200/75 shadow-xs hover:shadow-md hover:border-primary/50 transition-all duration-300 flex items-center justify-center p-3 overflow-hidden relative">
-        <Image
-          src={item.image}
-          alt={item.name}
-          width={220}
-          height={90}
-          className="w-full h-full object-contain"
-        />
-      </div>
-    );
-  }
-
-  const categoryLabel =
-    item.category === "bank"
-      ? "Bank"
-      : item.category === "rod"
-        ? "Rod Brand"
-        : "Cement Brand";
-
-  const CategoryIcon =
-    item.category === "bank"
-      ? Landmark
-      : item.category === "rod"
-        ? Wrench
-        : Layers;
-
   return (
-    <div className="logo flex-shrink-0 w-[235px] sm:w-[247px] h-[106px] sm:h-[110px] rounded-[14px] bg-white border border-emerald-200/75 shadow-xs hover:shadow-md hover:border-primary/50 transition-all duration-300 flex items-center gap-3.5 px-4 overflow-hidden relative">
-      <div
-        className="absolute left-0 top-0 bottom-0 w-1.5"
-        style={{ backgroundColor: item.accent || "#5AA469" }}
+    <div
+      title={item.name}
+      className="logo flex-shrink-0 w-[215px] sm:w-[235px] h-[98px] sm:h-[106px] rounded-[14px] bg-white border border-emerald-200/75 shadow-xs hover:shadow-md hover:border-primary/60 hover:-translate-y-0.5 transition-all duration-300 flex items-center justify-center px-5 py-3 overflow-hidden relative"
+    >
+      <Image
+        src={item.image}
+        alt={item.name}
+        width={195}
+        height={78}
+        className="max-w-full max-h-full w-auto h-auto object-contain"
       />
-      <div
-        className="w-14 h-12 rounded-xl flex items-center justify-center text-white font-extrabold text-[10.5px] tracking-tight shrink-0 shadow-xs px-1 text-center leading-none"
-        style={{ backgroundColor: item.accent || "#5AA469" }}
-      >
-        {item.badge || <CategoryIcon className="w-5 h-5" />}
-      </div>
-      <div className="min-w-0 text-left">
-        <div className="text-[13.5px] font-extrabold text-slate-800 leading-snug line-clamp-2 font-primary">
-          {item.name}
-        </div>
-        <div className="inline-flex items-center gap-1 text-[10px] font-bold uppercase tracking-wider text-primary mt-1.5">
-          <CategoryIcon className="w-3 h-3 shrink-0" />
-          <span>{categoryLabel}</span>
-        </div>
-      </div>
     </div>
   );
 };
 
 const ClientSlider: React.FC = () => {
   const [activeFilter, setActiveFilter] = useState<FilterTab>("all");
+  const { isBn, t } = useLanguage();
 
   const showBanks = activeFilter === "all" || activeFilter === "bank";
   const showAllBrandsRow = activeFilter === "all";
@@ -267,12 +108,20 @@ const ClientSlider: React.FC = () => {
       <div className="custom-container mx-auto px-3">
         <div className="theame_content text-center mb-[34px]">
           <div className="flex justify-center items-center gap-[10px] mb-[18px]">
-            <h1 className="text-[16px] font-primary text-secondary bg-primary px-[20px] py-[5px] rounded-[30px] uppercase">
-              OUR PRECIOUS CLIENTS
+            <h1
+              className={`text-[15px] sm:text-[16px] text-secondary bg-primary px-[20px] py-[5px] rounded-[30px] ${
+                isBn ? "font-bangla font-bold" : "font-primary uppercase"
+              }`}
+            >
+              {t("আমাদের সম্মানিত পার্টনার", "OUR PRECIOUS CLIENTS")}
             </h1>
           </div>
-          <h2 className="text-[32px] sm:text-[38px] lg:text-[42px] font-bold text-text-1 mb-[18px] uppercase font-primary">
-            Trusted by Industry Leaders
+          <h2
+            className={`text-[28px] sm:text-[36px] lg:text-[42px] font-bold text-text-1 mb-[18px] ${
+              isBn ? "font-bangla" : "uppercase font-primary"
+            }`}
+          >
+            {t("শীর্ষস্থানীয় ব্যাংক ও ব্র্যান্ডসমূহ", "Trusted by Industry Leaders")}
           </h2>
 
           {/* Bank, Rod & Cement Filter Selector */}
@@ -280,49 +129,57 @@ const ClientSlider: React.FC = () => {
             <button
               type="button"
               onClick={() => setActiveFilter("all")}
-              className={`px-3.5 sm:px-4 py-1.5 rounded-lg text-xs sm:text-sm font-bold uppercase tracking-wide transition cursor-pointer border-0 ${
+              className={`px-3.5 sm:px-4 py-1.5 rounded-lg text-xs sm:text-sm font-bold tracking-wide transition cursor-pointer border-0 ${
+                isBn ? "font-bangla" : "uppercase"
+              } ${
                 activeFilter === "all"
                   ? "bg-primary text-white shadow-sm"
                   : "bg-transparent text-text-2 hover:bg-white/80"
               }`}
             >
-              All ({totalCount})
+              {t(`সকল (${totalCount})`, `All (${totalCount})`)}
             </button>
             <button
               type="button"
               onClick={() => setActiveFilter("bank")}
-              className={`inline-flex items-center gap-1.5 px-3.5 sm:px-4 py-1.5 rounded-lg text-xs sm:text-sm font-bold uppercase tracking-wide transition cursor-pointer border-0 ${
+              className={`inline-flex items-center gap-1.5 px-3.5 sm:px-4 py-1.5 rounded-lg text-xs sm:text-sm font-bold tracking-wide transition cursor-pointer border-0 ${
+                isBn ? "font-bangla" : "uppercase"
+              } ${
                 activeFilter === "bank"
                   ? "bg-primary text-white shadow-sm"
                   : "bg-transparent text-text-2 hover:bg-white/80"
               }`}
             >
               <Landmark className="w-3.5 h-3.5" />
-              <span>Bank ({bankItems.length})</span>
+              <span>{t(`ব্যাংক (${bankItems.length})`, `Bank (${bankItems.length})`)}</span>
             </button>
             <button
               type="button"
               onClick={() => setActiveFilter("rod")}
-              className={`inline-flex items-center gap-1.5 px-3.5 sm:px-4 py-1.5 rounded-lg text-xs sm:text-sm font-bold uppercase tracking-wide transition cursor-pointer border-0 ${
+              className={`inline-flex items-center gap-1.5 px-3.5 sm:px-4 py-1.5 rounded-lg text-xs sm:text-sm font-bold tracking-wide transition cursor-pointer border-0 ${
+                isBn ? "font-bangla" : "uppercase"
+              } ${
                 activeFilter === "rod"
                   ? "bg-primary text-white shadow-sm"
                   : "bg-transparent text-text-2 hover:bg-white/80"
               }`}
             >
               <Wrench className="w-3.5 h-3.5" />
-              <span>Rod ({rodBrandItems.length})</span>
+              <span>{t(`রড (${rodBrandItems.length})`, `Rod (${rodBrandItems.length})`)}</span>
             </button>
             <button
               type="button"
               onClick={() => setActiveFilter("cement")}
-              className={`inline-flex items-center gap-1.5 px-3.5 sm:px-4 py-1.5 rounded-lg text-xs sm:text-sm font-bold uppercase tracking-wide transition cursor-pointer border-0 ${
+              className={`inline-flex items-center gap-1.5 px-3.5 sm:px-4 py-1.5 rounded-lg text-xs sm:text-sm font-bold tracking-wide transition cursor-pointer border-0 ${
+                isBn ? "font-bangla" : "uppercase"
+              } ${
                 activeFilter === "cement"
                   ? "bg-primary text-white shadow-sm"
                   : "bg-transparent text-text-2 hover:bg-white/80"
               }`}
             >
               <Layers className="w-3.5 h-3.5" />
-              <span>Cement ({cementBrandItems.length})</span>
+              <span>{t(`সিমেন্ট (${cementBrandItems.length})`, `Cement (${cementBrandItems.length})`)}</span>
             </button>
           </div>
         </div>
@@ -351,7 +208,7 @@ const ClientSlider: React.FC = () => {
           </div>
         )}
 
-        {/* Rod Brands Row (when Rod tab selected) */}
+        {/* Rod Brands Row */}
         {showRodOnly && (
           <div className="btc-client-marquee-track max-w-full overflow-hidden">
             <div className="btc-client-marquee-left w-max flex flex-nowrap gap-6 sm:gap-8 items-center py-2">
@@ -362,7 +219,7 @@ const ClientSlider: React.FC = () => {
           </div>
         )}
 
-        {/* Cement Brands Row (when Cement tab selected) */}
+        {/* Cement Brands Row */}
         {showCementOnly && (
           <div className="btc-client-marquee-track max-w-full overflow-hidden">
             <div className="btc-client-marquee-right w-max flex flex-nowrap gap-6 sm:gap-8 items-center py-2">

@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { getServerSession } from "next-auth";
 import { revalidatePath } from "next/cache";
 import { authOptions } from "@/lib/authOptions";
+import { checkSessionMenuAccess } from "@/lib/rbacServer";
 import { uploadFile } from "@/lib/upload";
 import { readStoredProjects, writeStoredProjects } from "@/lib/projectsStore";
 
@@ -16,6 +17,14 @@ export async function PUT(
     return NextResponse.json(
       { success: false, message: "Unauthorized" },
       { status: 401 },
+    );
+  }
+
+  const menuAccess = await checkSessionMenuAccess(session, "projects");
+  if (!menuAccess.allowed) {
+    return NextResponse.json(
+      { success: false, message: "Forbidden: No access to Projects menu." },
+      { status: 403 },
     );
   }
 
@@ -106,6 +115,14 @@ export async function DELETE(
     return NextResponse.json(
       { success: false, message: "Unauthorized" },
       { status: 401 },
+    );
+  }
+
+  const menuAccess = await checkSessionMenuAccess(session, "projects");
+  if (!menuAccess.allowed) {
+    return NextResponse.json(
+      { success: false, message: "Forbidden: No access to Projects menu." },
+      { status: 403 },
     );
   }
 

@@ -3,12 +3,17 @@ import NoticeForm from "@/components/dashboard/NoticeForm";
 import { notFound } from "next/navigation";
 import Link from "next/link";
 import { ArrowLeft } from "lucide-react";
+import { enforceAdminMenuAccess } from "@/lib/rbacGuard";
+
+export const revalidate = 0;
 
 export default async function EditNoticePage({
   params,
 }: {
   params: { id: string };
 }) {
+  await enforceAdminMenuAccess("egp-notices");
+
   const notice = await getNoticeById(params.id);
 
   if (!notice) {

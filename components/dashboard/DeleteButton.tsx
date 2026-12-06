@@ -1,6 +1,7 @@
 "use client";
 
 import { useState } from "react";
+import { useRouter } from "next/navigation";
 
 interface DeleteButtonProps {
   id: string;
@@ -9,13 +10,14 @@ interface DeleteButtonProps {
 
 export default function DeleteButton({ id, action }: DeleteButtonProps) {
   const [isDeleting, setIsDeleting] = useState(false);
+  const router = useRouter();
 
   const handleDelete = async () => {
     if (confirm("Are you sure you want to delete this item?")) {
       setIsDeleting(true);
       const result = await action(id);
       if (result.success) {
-        // Success handled by revalidatePath in action
+        router.refresh();
       } else {
         alert(result.message);
       }

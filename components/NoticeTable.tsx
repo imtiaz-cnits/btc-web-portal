@@ -8,6 +8,7 @@ import { parseNoticeTableData, tableSpecToRowsArray } from "@/lib/tableEngine/no
 import { sortRowsByTenderIdAsc } from "@/lib/tableEngine/sortRows";
 import { resolveNoticeFileUrl, buildNoticeDownloadFilename } from "@/lib/fileUrl";
 import { getDynamicFiscalYear } from "@/lib/date";
+import { useLanguage } from "@/lib/LanguageContext";
 
 interface Notice {
   id: string;
@@ -551,7 +552,7 @@ function TablePdfPreview({ tableData, category }: { tableData: string; title: st
                     >
                       {!hasSl && (
                         <th
-                          className="p-2 font-bold text-sm capitalize text-center whitespace-nowrap"
+                          className="p-2 font-bold text-[16px] capitalize text-center whitespace-nowrap"
                           style={{
                             backgroundColor: table.headerBgColor || defaultHeaderBg,
                             color: "#000000",
@@ -583,7 +584,7 @@ function TablePdfPreview({ tableData, category }: { tableData: string; title: st
                         return (
                           <th
                             key={idx}
-                            className={`p-2 font-bold text-base capitalize text-center ${isDesc
+                            className={`p-2 font-bold text-[16px] capitalize text-center ${isDesc
                                 ? "desc-column w-[32%] min-w-[220px] whitespace-normal"
                                 : isLocation
                                   ? "location-column w-[1%] whitespace-nowrap text-center"
@@ -613,7 +614,7 @@ function TablePdfPreview({ tableData, category }: { tableData: string; title: st
                         >
                           {!hasSl && (
                             <td
-                              className="p-3 text-black text-base font-bold text-center whitespace-nowrap"
+                              className="p-3 text-black text-[16px] font-bold text-center whitespace-nowrap"
                               style={
                                 isWinnerRow
                                   ? { backgroundColor: "#fffbeb" }
@@ -713,7 +714,7 @@ function TablePdfPreview({ tableData, category }: { tableData: string; title: st
                             return (
                               <td
                                 key={cIdx}
-                                className={`p-2.5 text-black text-[15px] font-semibold ${cellAlignClass} ${isDesc
+                                className={`p-2.5 text-black text-[16px] font-semibold ${cellAlignClass} ${isDesc
                                     ? "desc-column w-[32%] min-w-[220px] whitespace-normal text-left"
                                     : isLocationCol
                                       ? "location-column w-[1%] whitespace-nowrap text-center"
@@ -747,11 +748,11 @@ function TablePdfPreview({ tableData, category }: { tableData: string; title: st
                                       getSellingDateDisplay(formattedVal);
                                     return (
                                       <div className="selling-date-cell flex flex-col text-center leading-tight">
-                                        <span className="whitespace-nowrap font-normal text-[12.5px]">
+                                        <span className="whitespace-nowrap font-semibold text-[16px]">
                                           {datePart}
                                         </span>
                                         {timePart ? (
-                                          <span className="whitespace-nowrap font-normal mt-0.5 text-[12.5px]">
+                                          <span className="whitespace-nowrap font-semibold mt-0.5 text-[16px]">
                                             {timePart}
                                           </span>
                                         ) : null}
@@ -799,7 +800,7 @@ function TablePdfPreview({ tableData, category }: { tableData: string; title: st
                             return (
                               <td
                                 key={idx}
-                                className="p-3 text-right text-sm font-semibold text-black bg-[#facc15]"
+                                className="p-3 text-right text-[16px] font-semibold text-black bg-[#facc15]"
                                 style={{
                                   backgroundColor: "#facc15",
                                   textAlign: "right",
@@ -821,7 +822,7 @@ function TablePdfPreview({ tableData, category }: { tableData: string; title: st
                             return (
                               <td
                                 key={idx}
-                                className="p-3 text-sm font-semibold text-black bg-[#facc15] text-right"
+                                className="p-3 text-[16px] font-semibold text-black bg-[#facc15] text-right"
                                 style={{
                                   backgroundColor: "#facc15",
                                   textAlign: "right",
@@ -835,7 +836,7 @@ function TablePdfPreview({ tableData, category }: { tableData: string; title: st
                             return (
                               <td
                                 key={idx}
-                                className="p-3 text-sm font-semibold text-black bg-[#facc15] text-right"
+                                className="p-3 text-[16px] font-semibold text-black bg-[#facc15] text-right"
                                 style={{
                                   backgroundColor: "#facc15",
                                   textAlign: "right",
@@ -863,7 +864,7 @@ function TablePdfPreview({ tableData, category }: { tableData: string; title: st
                 <div className="details-footer-block w-full bg-white grid grid-cols-2 text-black">
                   <div className="details-footer-col flex items-stretch p-0">
                     <div
-                      className="details-footer-label flex items-center justify-center px-3.5 py-2 text-[13.5px] font-extrabold uppercase tracking-wide flex-shrink-0 whitespace-nowrap"
+                      className="details-footer-label flex items-center justify-center px-3.5 py-2 text-[16px] font-extrabold uppercase tracking-wide flex-shrink-0 whitespace-nowrap"
                       style={{
                         backgroundColor: table.headerBgColor || defaultHeaderBg,
                         color: "#000000",
@@ -871,14 +872,14 @@ function TablePdfPreview({ tableData, category }: { tableData: string; title: st
                     >
                       BD/PAY ORDER TO :
                     </div>
-                    <div className="details-footer-text flex-1 flex flex-col justify-center px-2.5 py-1.5 text-[13px] font-bold text-black leading-snug whitespace-pre-line">
+                    <div className="details-footer-text flex-1 flex flex-col justify-center px-2.5 py-1.5 text-[16px] font-bold text-black leading-snug whitespace-pre-line">
                       {table.payOrderTo || "N/A"}
                     </div>
                   </div>
 
                   <div className="details-footer-col flex items-stretch p-0">
                     <div
-                      className="details-footer-label flex items-center justify-center px-3.5 py-2 text-[13.5px] font-extrabold uppercase tracking-wide flex-shrink-0 whitespace-nowrap"
+                      className="details-footer-label flex items-center justify-center px-3.5 py-2 text-[16px] font-extrabold uppercase tracking-wide flex-shrink-0 whitespace-nowrap"
                       style={{
                         backgroundColor: table.headerBgColor || defaultHeaderBg,
                         color: "#000000",
@@ -886,18 +887,18 @@ function TablePdfPreview({ tableData, category }: { tableData: string; title: st
                     >
                       CONTACT INFORMATION :
                     </div>
-                    <div className="details-footer-text flex-1 flex flex-col justify-center px-2.5 py-1.5 text-[13px] font-bold text-black leading-snug">
+                    <div className="details-footer-text flex-1 flex flex-col justify-center px-2.5 py-1.5 text-[16px] font-bold text-black leading-snug">
                       <div>Engr. Md. Shah Alom B.Sc. Engr.(Civil)</div>
-                      <div className="contact-info-line flex items-center gap-1">
-                        <Phone size={11} strokeWidth={2.5} className="contact-info-icon flex-shrink-0 text-black" />
+                      <div className="contact-info-line flex items-center gap-1.5">
+                        <Phone size={14} strokeWidth={2.5} className="contact-info-icon flex-shrink-0 text-black" />
                         <span>Mobile No: 01711-805086, 01972-805086</span>
                       </div>
-                      <div className="contact-info-line flex items-center gap-1">
-                        <MapPin size={11} strokeWidth={2.5} className="contact-info-icon flex-shrink-0 text-black" />
+                      <div className="contact-info-line flex items-center gap-1.5">
+                        <MapPin size={14} strokeWidth={2.5} className="contact-info-icon flex-shrink-0 text-black" />
                         <span>L M B Market 1st Floor, Pabna. | salomdhaka@gmail.com</span>
                       </div>
-                      <div className="contact-info-line flex items-center gap-1">
-                        <Globe size={11} strokeWidth={2.5} className="contact-info-icon flex-shrink-0 text-black" />
+                      <div className="contact-info-line flex items-center gap-1.5">
+                        <Globe size={14} strokeWidth={2.5} className="contact-info-icon flex-shrink-0 text-black" />
                         <span>Web: www.egpbtc.com</span>
                       </div>
                     </div>
@@ -1163,9 +1164,9 @@ function TableDownloadButton({
           color: #000000 !important;
         }
         .pdf-page-box th:not(.print-office-name):not(.print-subtitle):not(.date-block-th) {
-          font-size: 11px !important;
+          font-size: 16px !important;
           font-weight: 700 !important;
-          line-height: 1.15 !important;
+          line-height: 1.2 !important;
           color: #000000 !important;
           filter: brightness(1.3) !important;
           -webkit-print-color-adjust: exact !important;
@@ -1173,9 +1174,9 @@ function TableDownloadButton({
         }
         .pdf-page-box td {
           color: #000000 !important;
-          font-size: 11px !important;
+          font-size: 16px !important;
           font-weight: 500 !important;
-          line-height: 1.2 !important;
+          line-height: 1.25 !important;
         }
         .pdf-page-box .auto-column {
           white-space: nowrap !important;
@@ -1187,8 +1188,8 @@ function TableDownloadButton({
           min-width: 0 !important;
           max-width: none !important;
           text-align: center !important;
-          line-height: 1.15 !important;
-          font-size: 10.5px !important;
+          line-height: 1.2 !important;
+          font-size: 16px !important;
         }
         .pdf-page-box .location-cell {
           display: flex !important;
@@ -1196,13 +1197,13 @@ function TableDownloadButton({
           align-items: center !important;
           justify-content: center !important;
           text-align: center !important;
-          line-height: 1.15 !important;
+          line-height: 1.2 !important;
         }
         .pdf-page-box .location-word {
           display: block !important;
           white-space: nowrap !important;
-          font-size: 10.5px !important;
-          line-height: 1.15 !important;
+          font-size: 16px !important;
+          line-height: 1.2 !important;
         }
         .pdf-page-box .desc-column {
           white-space: normal !important;
@@ -1210,11 +1211,11 @@ function TableDownloadButton({
           min-width: 150px !important;
           word-wrap: break-word !important;
           word-break: normal !important;
-          font-size: 11px !important;
+          font-size: 16px !important;
           line-height: 1.25 !important;
         }
         .pdf-page-box td.desc-column {
-          font-size: 12px !important;
+          font-size: 16px !important;
           line-height: 1.25 !important;
         }
         .pdf-page-box .date-block-th {
@@ -1239,9 +1240,9 @@ function TableDownloadButton({
           border-bottom: none !important;
           filter: brightness(1.3) !important;
         }
-        .pdf-page-box .selling-date-cell, .selling-date-cell {
-          font-size: 10.5px !important;
-          line-height: 1.15 !important;
+        .pdf-page-box .selling-date-cell, .selling-date-cell, .pdf-page-box .selling-date-cell *, .selling-date-cell * {
+          font-size: 16px !important;
+          line-height: 1.2 !important;
           white-space: nowrap !important;
         }
         .pdf-page-box .footer-card-label svg, .pdf-page-box .warning-card-label svg {
@@ -1253,7 +1254,7 @@ function TableDownloadButton({
         }
         .pdf-page-box .total-amount-row, .pdf-page-box .total-amount-row td {
           background-color: #facc15 !important;
-          font-size: 12px !important;
+          font-size: 16px !important;
           font-weight: 700 !important;
           color: #000000 !important;
         }
@@ -1315,7 +1316,7 @@ function TableDownloadButton({
           justify-content: center !important;
           padding: 5px 12px !important;
           border-right: 1px solid #000000 !important;
-          font-size: 12.5px !important;
+          font-size: 16px !important;
           font-weight: 800 !important;
           text-transform: uppercase !important;
           white-space: nowrap !important;
@@ -1325,7 +1326,7 @@ function TableDownloadButton({
           box-sizing: border-box !important;
         }
         .pdf-page-box .details-footer-text, .pdf-page-box .details-footer-text * {
-          font-size: 12px !important;
+          font-size: 16px !important;
           font-weight: 700 !important;
           line-height: 1.3 !important;
           color: #000000 !important;
@@ -1341,14 +1342,14 @@ function TableDownloadButton({
         .pdf-page-box .contact-info-line {
           display: flex !important;
           align-items: center !important;
-          gap: 4px !important;
+          gap: 5px !important;
         }
         .pdf-page-box .contact-info-icon,
         .pdf-page-box .details-footer-text svg.contact-info-icon {
-          width: 11px !important;
-          height: 11px !important;
-          min-width: 11px !important;
-          min-height: 11px !important;
+          width: 14px !important;
+          height: 14px !important;
+          min-width: 14px !important;
+          min-height: 14px !important;
           display: inline-block !important;
           vertical-align: middle !important;
           flex-shrink: 0 !important;
@@ -1382,7 +1383,7 @@ function TableDownloadButton({
           padding: 5px 12px !important;
           background-color: #dc2626 !important;
           border-right: 1px solid #000000 !important;
-          font-size: 12.5px !important;
+          font-size: 16px !important;
           font-weight: 800 !important;
           text-transform: uppercase !important;
           white-space: nowrap !important;
@@ -1704,6 +1705,7 @@ function TableDownloadButton({
 // Main NoticeTable component
 // -----------------------------------------------
 const NoticeTable: React.FC<NoticeTableProps> = ({ notices, category }) => {
+  const { isBn } = useLanguage();
   // Determine which date columns to display based on active tab/category
   const currentCategory = category || (notices.length > 0 ? notices[0].category : null);
   const normalizedCategory = (currentCategory || "").toLowerCase().trim();
@@ -1821,24 +1823,24 @@ const NoticeTable: React.FC<NoticeTableProps> = ({ notices, category }) => {
               <th className="py-[7px] px-3 font-bold text-[14.5px] uppercase w-[68px] text-center border-r border-emerald-200/80">
                 #
               </th>
-              <th className={`py-[7px] px-3 font-bold text-[14.5px] uppercase border-r border-emerald-200/80 ${titleColWidthClass}`}>
-                Procuring Entity / Title
+              <th className={`py-[7px] px-3 font-bold text-[14.5px] border-r border-emerald-200/80 ${titleColWidthClass} ${isBn ? "font-bangla" : "uppercase"}`}>
+                {isBn ? "প্রতিষ্ঠান / নোটিশের শিরোনাম" : "Procuring Entity / Title"}
               </th>
               {showPublishDate && (
-                <th className={`py-[7px] px-2 font-bold text-[14.5px] uppercase text-center border-r border-emerald-200/80 whitespace-nowrap ${dateColWidthClass}`}>
-                  Publish Date
+                <th className={`py-[7px] px-2 font-bold text-[14.5px] text-center border-r border-emerald-200/80 whitespace-nowrap ${dateColWidthClass} ${isBn ? "font-bangla" : "uppercase"}`}>
+                  {isBn ? "প্রকাশের তারিখ" : "Publish Date"}
                 </th>
               )}
-              <th className={`py-[7px] px-2 font-bold text-[14.5px] uppercase text-center border-r border-emerald-200/80 whitespace-nowrap ${dateColWidthClass}`}>
-                Last Date
+              <th className={`py-[7px] px-2 font-bold text-[14.5px] text-center border-r border-emerald-200/80 whitespace-nowrap ${dateColWidthClass} ${isBn ? "font-bangla" : "uppercase"}`}>
+                {isBn ? "শেষ তারিখ" : "Last Date"}
               </th>
               {isLotteryResult && (
-                <th className={`py-[7px] px-2 font-bold text-[14.5px] uppercase text-center border-r border-emerald-200/80 whitespace-nowrap ${dateColWidthClass}`}>
-                  Lottery Date
+                <th className={`py-[7px] px-2 font-bold text-[14.5px] text-center border-r border-emerald-200/80 whitespace-nowrap ${dateColWidthClass} ${isBn ? "font-bangla" : "uppercase"}`}>
+                  {isBn ? "লটারির তারিখ" : "Lottery Date"}
                 </th>
               )}
-              <th className={`py-[7px] px-3 font-bold text-[14.5px] uppercase text-center ${actionColWidthClass}`}>
-                Action
+              <th className={`py-[7px] px-3 font-bold text-[14.5px] text-center ${actionColWidthClass} ${isBn ? "font-bangla" : "uppercase"}`}>
+                {isBn ? "অ্যাকশন" : "Action"}
               </th>
             </tr>
           </thead>
@@ -1891,9 +1893,9 @@ const NoticeTable: React.FC<NoticeTableProps> = ({ notices, category }) => {
                     <div className="flex items-center justify-center gap-2">
                       <Link
                         href={`/egp-notice/${notice.id}`}
-                        className="bg-primary hover:!text-secondary !text-white px-3.5 py-[4px] rounded-lg font-bold text-[12.5px] uppercase hover:bg-text-1 transition shadow-sm flex items-center gap-1.5 cursor-pointer whitespace-nowrap"
+                        className={`bg-primary hover:!text-secondary !text-white px-3.5 py-[4px] rounded-lg font-bold text-[12.5px] hover:bg-text-1 transition shadow-sm flex items-center gap-1.5 cursor-pointer whitespace-nowrap ${isBn ? "font-bangla" : "uppercase"}`}
                       >
-                        <i className="fa-solid fa-eye"></i> View
+                        <i className="fa-solid fa-eye"></i> {isBn ? "দেখুন" : "View"}
                       </Link>
                       {canDownload(notice) && desktopDownloadBtn(notice)}
                     </div>
@@ -1902,12 +1904,12 @@ const NoticeTable: React.FC<NoticeTableProps> = ({ notices, category }) => {
               ))
             ) : (
               <tr>
-                <td
-                  colSpan={isLotteryResult ? (showPublishDate ? 6 : 5) : (showPublishDate ? 5 : 4)}
-                  className="p-10 text-center text-text-2 font-medium italic text-[15.5px]"
-                >
-                  No notices found in this category.
-                </td>
+                  <td
+                    colSpan={isLotteryResult ? (showPublishDate ? 6 : 5) : (showPublishDate ? 5 : 4)}
+                    className={`p-10 text-center text-text-2 font-medium italic text-[15.5px] ${isBn ? "font-bangla not-italic" : ""}`}
+                  >
+                    {isBn ? "এই ক্যাটাগরিতে কোনো নোটিশ পাওয়া যায়নি।" : "No notices found in this category."}
+                  </td>
               </tr>
             )}
           </tbody>
@@ -1922,14 +1924,18 @@ const NoticeTable: React.FC<NoticeTableProps> = ({ notices, category }) => {
               <th className="w-[32px] py-2 px-1 text-center font-bold text-[12.5px] border-r border-emerald-300/75">
                 #
               </th>
-              <th className="py-2 px-2 text-center font-bold text-[12.5px] border-r border-emerald-300/75">
-                Procuring Entity
+              <th className={`py-2 px-2 text-center font-bold text-[12.5px] border-r border-emerald-300/75 ${isBn ? "font-bangla" : ""}`}>
+                {isBn ? "প্রতিষ্ঠান / শিরোনাম" : "Procuring Entity"}
               </th>
-              <th className="w-[74px] py-2 px-1 text-center font-bold text-[12px] leading-tight border-r border-emerald-300/75">
-                Last<br />Date
+              <th className={`w-[74px] py-2 px-1 text-center font-bold text-[12px] leading-tight border-r border-emerald-300/75 ${isBn ? "font-bangla" : ""}`}>
+                {isBn ? (
+                  <>শেষ<br />তারিখ</>
+                ) : (
+                  <>Last<br />Date</>
+                )}
               </th>
-              <th className="w-[62px] py-2 px-1 text-center font-bold text-[12px]">
-                Action
+              <th className={`w-[62px] py-2 px-1 text-center font-bold text-[12px] ${isBn ? "font-bangla" : ""}`}>
+                {isBn ? "দেখুন" : "Action"}
               </th>
             </tr>
           </thead>
@@ -1969,9 +1975,9 @@ const NoticeTable: React.FC<NoticeTableProps> = ({ notices, category }) => {
                     <td className="py-2 px-1 text-center align-middle">
                       <Link
                         href={`/egp-notice/${notice.id}`}
-                        className="inline-flex items-center justify-center bg-primary hover:bg-text-1 !text-white px-2.5 py-1.5 rounded-md font-bold text-[12px] shadow-xs active:scale-95 transition-all whitespace-nowrap"
+                        className={`inline-flex items-center justify-center bg-primary hover:bg-text-1 !text-white px-2.5 py-1.5 rounded-md font-bold text-[12px] shadow-xs active:scale-95 transition-all whitespace-nowrap ${isBn ? "font-bangla" : ""}`}
                       >
-                        View
+                        {isBn ? "দেখুন" : "View"}
                       </Link>
                     </td>
                   </tr>
@@ -1979,8 +1985,8 @@ const NoticeTable: React.FC<NoticeTableProps> = ({ notices, category }) => {
               })
             ) : (
               <tr>
-                <td colSpan={4} className="p-8 text-center text-text-2 font-medium italic text-[14px]">
-                  No notices found in this category.
+                <td colSpan={4} className={`p-8 text-center text-text-2 font-medium italic text-[14px] ${isBn ? "font-bangla not-italic" : ""}`}>
+                  {isBn ? "এই ক্যাটাগরিতে কোনো নোটিশ পাওয়া যায়নি।" : "No notices found in this category."}
                 </td>
               </tr>
             )}

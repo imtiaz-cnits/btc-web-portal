@@ -3,6 +3,7 @@ import { getServerSession } from "next-auth";
 import { revalidatePath } from "next/cache";
 import { v4 as uuidv4 } from "uuid";
 import { authOptions } from "@/lib/authOptions";
+import { checkSessionMenuAccess } from "@/lib/rbacServer";
 import { uploadFile } from "@/lib/upload";
 import {
   ProjectItem,
@@ -31,6 +32,14 @@ export async function POST(request: NextRequest) {
     return NextResponse.json(
       { success: false, message: "Unauthorized" },
       { status: 401 },
+    );
+  }
+
+  const menuAccess = await checkSessionMenuAccess(session, "projects");
+  if (!menuAccess.allowed) {
+    return NextResponse.json(
+      { success: false, message: "Forbidden: No access to Projects menu." },
+      { status: 403 },
     );
   }
 

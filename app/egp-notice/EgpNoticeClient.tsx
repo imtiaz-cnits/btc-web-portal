@@ -9,6 +9,7 @@ import PageBackgroundWatermark, {
 import { gsap } from "gsap";
 import { ScrollTrigger } from "gsap/ScrollTrigger";
 import { useCounter } from "@/lib/hooks/use-gsap";
+import { useLanguage } from "@/lib/LanguageContext";
 import {
   ShieldCheck,
   UserCheck,
@@ -19,9 +20,11 @@ import {
   Calculator,
   ArrowUpRight,
   FileCheck2,
-  MapPin,
-  Mail,
-  PhoneCall,
+  FileText,
+  Send,
+  Award,
+  CalendarClock,
+  Sparkles,
 } from "lucide-react";
 
 interface NoticeItem {
@@ -44,44 +47,62 @@ interface EgpNoticeClientProps {
 const egpConsultancyServices = [
   {
     no: "01",
-    title: "e-GP Registration",
-    description:
+    titleEn: "e-GP Registration",
+    titleBn: "ই-জিপি রেজিস্ট্রেশন",
+    descEn:
       "End-to-end e-GP portal registration, document verification, and contractor profile activation.",
+    descBn:
+      "সম্পূর্ণ ই-জিপি পোর্টাল রেজিস্ট্রেশন, ডকুমেন্ট যাচাই ও ঠিকাদার প্রোফাইল অ্যাক্টিভেশন সেবা।",
     icon: UserCheck,
   },
   {
     no: "02",
-    title: "e-Tender (LTM/OTM) Submission",
-    description:
+    titleEn: "e-Tender (LTM/OTM) Submission",
+    titleBn: "ই-টেন্ডার (LTM/OTM) সাবমিশন",
+    descEn:
       "Accurate, timely LTM & OTM tender preparation, schedule processing, and secure online submission.",
+    descBn:
+      "সঠিক ও সময়মতো LTM এবং OTM টেন্ডার প্রস্তুতি, সিডিউল প্রসেসিং ও নিরাপদ অনলাইন সাবমিশন।",
     icon: FileSpreadsheet,
   },
   {
     no: "03",
-    title: "e-Tin Registration",
-    description:
+    titleEn: "e-Tin Registration",
+    titleBn: "ই-টিন (e-TIN) রেজিস্ট্রেশন",
+    descEn:
       "Fast and reliable Taxpayer Identification Number (e-TIN) registration and certificate update.",
+    descBn:
+      "দ্রুত ও নির্ভরযোগ্য ই-টিন সার্টিফিকেট রেজিস্ট্রেশন ও তথ্য হালনাগাদ সেবা।",
     icon: BadgeCheck,
   },
   {
     no: "04",
-    title: "VAT (BIN) Registration",
-    description:
+    titleEn: "VAT (BIN) Registration",
+    titleBn: "ভ্যাট (BIN) রেজিস্ট্রেশন",
+    descEn:
       "Complete Business Identification Number (BIN) registration and VAT compliance documentation.",
+    descBn:
+      "সম্পূর্ণ বিআইএন (BIN) রেজিস্ট্রেশন এবং ভ্যাট কমপ্লায়েন্স ডকুমেন্টেশন সহায়তা।",
     icon: ReceiptText,
   },
   {
     no: "05",
-    title: "Gov. Department License Profile",
-    description:
+    titleEn: "Gov. Department License Profile",
+    titleBn: "সরকারি দপ্তর লাইসেন্স প্রোফাইল",
+    descEn:
       "Enlistment and contractor license profile setup for PWD, LGED, RHD, BWDB, BADC, EED & more.",
+    descBn:
+      "PWD, LGED, RHD, BWDB, BADC, EED সহ সকল সরকারি দপ্তরের নতুন লাইসেন্স ও প্রোফাইল তৈরি।",
     icon: Briefcase,
   },
   {
     no: "06",
-    title: "Rate Analysis",
-    description:
+    titleEn: "Rate Analysis",
+    titleBn: "রেট অ্যানালাইসিস (BOQ)",
+    descEn:
       "Detailed BOQ item costing and competitive tender rate analysis for maximum winning precision.",
+    descBn:
+      "টেন্ডার জয়ের সর্বোচ্চ নিশ্চয়তার জন্য নির্ভুল BOQ আইটেম কস্টিং ও রেট অ্যানালাইসিস।",
     icon: Calculator,
   },
 ];
@@ -112,36 +133,35 @@ export default function EgpNoticeClient({
   const [currentPage, setCurrentPage] = useState(1);
   const itemsPerPage = 15;
   const experienceCounterRef = useRef<HTMLDivElement>(null);
+  const { isBn, t } = useLanguage();
 
   const experienceCounters = useMemo(
     () => [
-      { id: "notice-tenders", target: 550000, format: "indian" as const },
-      { id: "notice-clients", target: 700, format: "plain" as const },
-      { id: "notice-projects", target: 200, format: "plain" as const },
+      { id: "notice-tenders", target: 1200, format: "indian" as const },
+      { id: "notice-submissions", target: 350000, format: "indian" as const },
+      { id: "notice-success", target: 99.99, format: "decimal2" as const },
       { id: "notice-years", target: 11, format: "plain" as const },
     ],
-    [],
+    []
   );
 
   const { counterRefs } = useCounter(experienceCounters, experienceCounterRef);
 
   const tabs = [
-    { value: "LTM", label: "Live LTM" },
-    { value: "OTM", label: "Live OTM" },
-    { value: "Lottery Pending", label: "Lottery Pending" },
-    { value: "Lottery Result", label: "Lottery Result" },
+    { value: "LTM", label: t("লাইভ এলটিএম", "Live LTM") },
+    { value: "OTM", label: t("লাইভ ওটিএম", "Live OTM") },
+    { value: "Lottery Pending", label: t("লটারি পেন্ডিং", "Lottery Pending") },
+    { value: "Lottery Result", label: t("লটারি রেজাল্ট", "Lottery Result") },
   ];
 
   const filteredNotices = initialNotices.filter(
-    (n) => n.category.toLowerCase() === activeTab.toLowerCase(),
+    (n) => n.category.toLowerCase() === activeTab.toLowerCase()
   );
 
-  // Reset page when tab changes
   useEffect(() => {
     setCurrentPage(1);
   }, [activeTab]);
 
-  // Refresh ScrollTrigger positions when table length changes (tabs/pagination)
   useEffect(() => {
     const rafId = requestAnimationFrame(() => {
       ScrollTrigger.refresh();
@@ -152,13 +172,13 @@ export default function EgpNoticeClient({
   const totalPages = Math.ceil(filteredNotices.length / itemsPerPage);
   const paginatedNotices = filteredNotices.slice(
     (currentPage - 1) * itemsPerPage,
-    currentPage * itemsPerPage,
+    currentPage * itemsPerPage
   );
 
   useEffect(() => {
     gsap.registerPlugin(ScrollTrigger);
 
-    let ctx = gsap.context(() => {
+    const ctx = gsap.context(() => {
       const selectors = [
         ".breadcrumb_section",
         ".tab_section",
@@ -178,7 +198,7 @@ export default function EgpNoticeClient({
               start: "top 90%",
               toggleActions: "play none none none",
             },
-          },
+          }
         );
       });
 
@@ -195,16 +215,37 @@ export default function EgpNoticeClient({
       <div className="relative z-10">
         <div className="relative overflow-hidden">
           <NoticeSectionAccentIcons />
-          {/* Tabs System */}
+          {/* Clean Highlighted Hero Title (No box/border, original font sizes, Red & Purple colors) + Tabs System */}
           <div className="tab_section pt-4 pb-3 relative z-10">
             <div className="custom-container text-center">
               <div className="text-center mb-2.5">
-                <h1 className="text-[20px] sm:text-[24px] font-bold text-black mb-[2px] font-bangla leading-[1.3] tracking-tight">
-                  ইজিপি টেন্ডার নোটিশ
+                <h2
+                  className={`text-[20px] sm:text-[24px] font-bold text-[#dc2626] mb-[2px] leading-[1.3] tracking-tight ${
+                    isBn ? "font-bangla" : "font-primary"
+                  }`}
+                >
+                  {t(
+                    "এস. আলম ইজিপি-টেন্ডার কন্সালটেন্ট",
+                    "S. Alom e-GP Tender Consultant"
+                  )}
+                </h2>
+                <h1
+                  className={`text-[19px] sm:text-[22px] font-bold text-[#7e22ce] mb-[2px] leading-[1.3] tracking-tight ${
+                    isBn ? "font-bangla" : "font-primary"
+                  }`}
+                >
+                  {t("ইজিপি টেন্ডার নোটিশ", "e-GP Tender Notices")}
                 </h1>
-                <p className="text-[14px] sm:text-[15px] font-semibold text-primary mb-0 font-bangla leading-[1.35]">
-                  সকল চলমান এলটিএম, ওটিএম ও লটারি নোটিশ সমূহ
-                </p>
+                <div
+                  className={`text-[14px] sm:text-[15px] font-semibold text-primary mb-0 leading-[1.35] ${
+                    isBn ? "font-bangla" : "font-secondary"
+                  }`}
+                >
+                  {t(
+                    "সকল চলমান এলটিএম, ওটিএম ও লটারি নোটিশ সমূহ",
+                    "All Ongoing LTM, OTM & Lottery Notices"
+                  )}
+                </div>
               </div>
 
               <div className="inline-flex flex-wrap justify-center gap-1.5 bg-white/90 backdrop-blur-sm p-1.5 rounded-xl border border-emerald-200/70 shadow-sm">
@@ -212,7 +253,9 @@ export default function EgpNoticeClient({
                   <button
                     key={tab.value}
                     onClick={() => setActiveTab(tab.value)}
-                    className={`px-3.5 sm:px-5 py-1.5 min-h-[34px] rounded-lg font-bold text-[13px] sm:text-[14.5px] transition-all duration-300 uppercase tracking-wide cursor-pointer ${
+                    className={`px-3.5 sm:px-5 py-1.5 min-h-[34px] rounded-lg font-bold text-[13px] sm:text-[14.5px] transition-all duration-300 tracking-wide cursor-pointer ${
+                      isBn ? "font-bangla" : "uppercase"
+                    } ${
                       activeTab.toLowerCase() === tab.value.toLowerCase()
                         ? "bg-primary text-white shadow-md"
                         : "bg-transparent text-text-2 hover:bg-shade-1"
@@ -268,11 +311,10 @@ export default function EgpNoticeClient({
           </div>
         )}
 
-        {/* Section: S. Alom e-GP সেবাসমূহ (Same WHAT WE OFFER design — Left: S. Alom e-GP Tender Consultant, Right: নতুন লাইসেন্স এর তালিকা) */}
+        {/* Section: এস. আলম ই-জিপি সেবাসমূহ */}
         <section id="egp-services" className="pt-10 pb-8">
           <div className="custom-container mx-auto px-3">
             <div className="relative bg-shade-1 lg:rounded-[64px] rounded-[32px] lg:py-[46px] py-[28px] px-4 sm:px-6 lg:px-[36px] overflow-hidden border border-emerald-200/75 shadow-sm">
-              {/* Subtle Decorative Accent Circles */}
               <div
                 aria-hidden="true"
                 className="pointer-events-none absolute -left-16 -top-16 w-56 h-56 rounded-full bg-emerald-200/30 blur-3xl"
@@ -284,28 +326,55 @@ export default function EgpNoticeClient({
 
               {/* Heading Wrap */}
               <div className="relative text-center mb-9 z-10">
-                <span className="inline-block text-[13px] sm:text-[14px] font-semibold font-primary text-secondary bg-primary px-[22px] py-[5px] rounded-[30px] uppercase tracking-wider shadow-sm">
-                  WHAT WE OFFER
+                <span
+                  className={`inline-block text-[13px] sm:text-[14px] font-semibold text-secondary bg-primary px-[22px] py-[5px] rounded-[30px] tracking-wider shadow-sm ${
+                    isBn ? "font-bangla" : "font-primary uppercase"
+                  }`}
+                >
+                  {t("আমাদের সেবাসমূহ", "WHAT WE OFFER")}
                 </span>
-                <h2 className="text-[28px] sm:text-[36px] font-bold font-bangla text-text-1 pt-[14px] max-w-[760px] mx-auto tracking-tight">
-                  এস. আলম ই-জিপি সেবাসমূহ
+                <h2
+                  className={`text-[28px] sm:text-[36px] font-bold text-text-1 pt-[14px] max-w-[760px] mx-auto tracking-tight ${
+                    isBn ? "font-bangla" : "font-primary"
+                  }`}
+                >
+                  {t("এস. আলম ই-জিপি সেবাসমূহ", "S. Alom e-GP Services")}
                 </h2>
-                <p className="text-[14.5px] sm:text-[15.5px] text-text-2 font-bangla mt-1.5 max-w-[640px] mx-auto">
-                  ই-জিপি টেন্ডার সাবমিশন, রেজিস্ট্রেশন ও সকল সরকারি ডিপার্টমেন্টের নতুন লাইসেন্স প্রোফাইল সেবা
+                <p
+                  className={`text-[14.5px] sm:text-[15.5px] text-text-2 mt-1.5 max-w-[640px] mx-auto ${
+                    isBn ? "font-bangla" : "font-secondary"
+                  }`}
+                >
+                  {t(
+                    "ই-জিপি টেন্ডার সাবমিশন, রেজিস্ট্রেশন ও সকল সরকারি ডিপার্টমেন্টের নতুন লাইসেন্স প্রোফাইল সেবা",
+                    "Complete e-GP Tender Submission, Registration & New Government Department License Profile Services"
+                  )}
                 </p>
               </div>
 
-              {/* 2-Column Cards: Left = S. Alom e-GP Tender Consultant, Right = নতুন লাইসেন্স এর তালিকা (Equal Stretched Height) */}
+              {/* 2-Column Equal Stretched Cards */}
               <div className="relative z-10 grid grid-cols-1 lg:grid-cols-2 gap-6 lg:gap-8 items-stretch">
-                {/* LEFT CARD: S. Alom e-GP Tender Consultant */}
+                {/* LEFT CARD */}
                 <div className="h-full bg-white/95 backdrop-blur-xs rounded-[28px] border border-emerald-200/90 shadow-lg shadow-emerald-950/5 overflow-hidden flex flex-col">
                   <div className="bg-gradient-to-r from-[#0f3d2e] via-[#1b5e3f] to-primary px-6 py-5 text-white shrink-0">
                     <div className="inline-flex items-center gap-1.5 bg-white/15 border border-white/25 px-3 py-1 rounded-full text-[11px] font-bold uppercase tracking-wider mb-2.5">
                       <ShieldCheck className="w-3.5 h-3.5" />
-                      <span>e-GP Tender &amp; License Services</span>
+                      <span>
+                        {t(
+                          "ই-জিপি টেন্ডার ও লাইসেন্স সেবা",
+                          "e-GP Tender & License Services"
+                        )}
+                      </span>
                     </div>
-                    <h3 className="text-[20px] sm:text-[23px] font-bold font-bangla leading-snug text-white">
-                      এস. আলম ইজিপি-টেন্ডার কনসালটেন্ট
+                    <h3
+                      className={`text-[20px] sm:text-[23px] font-bold leading-snug text-white ${
+                        isBn ? "font-bangla" : "font-primary"
+                      }`}
+                    >
+                      {t(
+                        "এস. আলম ইজিপি-টেন্ডার কনসালটেন্ট",
+                        "S. Alom e-GP Tender Consultant"
+                      )}
                     </h3>
                   </div>
 
@@ -326,12 +395,20 @@ export default function EgpNoticeClient({
                                 <span className="text-[11px] font-extrabold text-primary bg-white border border-emerald-200 px-2 py-0.5 rounded-full">
                                   {service.no}
                                 </span>
-                                <h4 className="text-[15.5px] sm:text-[16.5px] font-bold font-primary text-text-1 group-hover:text-primary transition-colors">
-                                  {service.title}
+                                <h4
+                                  className={`text-[15.5px] sm:text-[16.5px] font-bold text-text-1 group-hover:text-primary transition-colors ${
+                                    isBn ? "font-bangla" : "font-primary"
+                                  }`}
+                                >
+                                  {isBn ? service.titleBn : service.titleEn}
                                 </h4>
                               </div>
-                              <p className="text-[13.5px] sm:text-[14px] text-text-2 font-secondary leading-relaxed mt-1 mb-0">
-                                {service.description}
+                              <p
+                                className={`text-[13.5px] sm:text-[14px] text-text-2 leading-relaxed mt-1 mb-0 ${
+                                  isBn ? "font-bangla" : "font-secondary"
+                                }`}
+                              >
+                                {isBn ? service.descBn : service.descEn}
                               </p>
                             </div>
                           </div>
@@ -340,14 +417,23 @@ export default function EgpNoticeClient({
                     </div>
 
                     <div className="pt-3 mt-1 border-t border-emerald-100 flex items-center justify-between gap-3 shrink-0">
-                      <span className="text-[13px] font-semibold text-text-2">
-                        Trusted e-GP &amp; Licensing Partner
+                      <span
+                        className={`text-[13px] font-semibold text-text-2 ${
+                          isBn ? "font-bangla" : ""
+                        }`}
+                      >
+                        {t(
+                          "বিশ্বস্ত ই-জিপি ও লাইসেন্সিং পার্টনার",
+                          "Trusted e-GP & Licensing Partner"
+                        )}
                       </span>
                       <Link
                         href="/contact"
-                        className="inline-flex items-center gap-1.5 text-[13px] font-bold uppercase tracking-wide text-primary hover:text-text-1 transition-colors"
+                        className={`inline-flex items-center gap-1.5 text-[13px] font-bold tracking-wide text-primary hover:text-text-1 transition-colors ${
+                          isBn ? "font-bangla" : "uppercase"
+                        }`}
                       >
-                        <span>যোগাযোগ করুন</span>
+                        <span>{t("যোগাযোগ করুন", "Contact Us")}</span>
                         <ArrowUpRight className="w-4 h-4" />
                       </Link>
                     </div>
@@ -359,10 +445,19 @@ export default function EgpNoticeClient({
                   <div className="bg-gradient-to-r from-[#1f5c3a] via-primary to-[#438e53] px-6 py-5 text-white shrink-0">
                     <div className="inline-flex items-center gap-1.5 bg-white/15 border border-white/25 px-3 py-1 rounded-full text-[11px] font-bold uppercase tracking-wider mb-2.5">
                       <FileCheck2 className="w-3.5 h-3.5" />
-                      <span>Government Department Enlistment</span>
+                      <span>
+                        {t(
+                          "সরকারি দপ্তর তালিকাভুক্তি",
+                          "Government Department Enlistment"
+                        )}
+                      </span>
                     </div>
-                    <h3 className="text-[20px] sm:text-[23px] font-bold font-bangla leading-snug text-white">
-                      নতুন লাইসেন্স এর তালিকা
+                    <h3
+                      className={`text-[20px] sm:text-[23px] font-bold leading-snug text-white ${
+                        isBn ? "font-bangla" : "font-primary"
+                      }`}
+                    >
+                      {t("নতুন লাইসেন্স এর তালিকা", "New License Department List")}
                     </h3>
                   </div>
 
@@ -389,8 +484,15 @@ export default function EgpNoticeClient({
                     </div>
 
                     <div className="pt-3 mt-1 border-t border-emerald-100 flex items-center justify-between gap-3 shrink-0">
-                      <span className="text-[13px] font-semibold text-text-2 font-bangla">
-                        সকল সরকারি দপ্তরের নতুন লাইসেন্স ও নবায়ন
+                      <span
+                        className={`text-[13px] font-semibold text-text-2 ${
+                          isBn ? "font-bangla" : ""
+                        }`}
+                      >
+                        {t(
+                          "সকল সরকারি দপ্তরের নতুন লাইসেন্স ও নবায়ন",
+                          "New Enlistment & Renewal for All Departments"
+                        )}
                       </span>
                       <a
                         href="https://wa.me/8801972805086"
@@ -409,198 +511,170 @@ export default function EgpNoticeClient({
           </div>
         </section>
 
-        {/* Section above Footer: Experience (2015-2026, 11 Years), Project Counters & Contact Strip (2nd Image Style, No Vector) */}
+        {/* Bottom Experience & Counter Section (BTC Project Green & Clean Light Theme) */}
         <section className="pt-8 pb-4">
           <div className="custom-container mx-auto px-3">
-            <div className="rounded-[28px] bg-white/95 backdrop-blur-xs border border-emerald-200/80 shadow-md shadow-emerald-950/5 overflow-hidden">
-              {/* Top Welcome & 11 Years Experience Header */}
-              <div className="px-6 sm:px-10 pt-9 pb-7 text-center">
-                <span className="inline-block text-[13px] font-bold text-rose-600 font-bangla tracking-wide mb-2">
-                  স্বাগতম
-                </span>
-                <h2 className="text-[26px] sm:text-[34px] font-extrabold text-slate-900 font-bangla leading-tight">
-                  টেন্ডার আপনার, দায়িত্ব আমাদের
-                </h2>
-                <p className="text-[18px] sm:text-[22px] font-bold text-primary font-bangla mt-2">
-                  অভিজ্ঞতা, নির্ভুলতা ও আস্থার সাথে ১১ বছর (২০১৫ – ২০২৬)।
-                </p>
-                <p className="text-[14.5px] sm:text-[15.5px] font-semibold text-slate-600 font-bangla mt-3 max-w-2xl mx-auto">
-                  দীর্ঘ ১১ বছরের অভিজ্ঞতায় (২০১৫–২০২৬) টেন্ডার সংক্রান্ত সকল সেবায় সহযোগিতা করতে প্রতিশ্রুতিবদ্ধ।
-                </p>
+            <div className="relative rounded-[32px] bg-gradient-to-br from-[#f4fff2] via-white to-[#ecfdf5] border border-emerald-200/90 shadow-[0_14px_42px_rgba(90,164,105,0.12)] overflow-hidden px-5 sm:px-10 py-10 sm:py-12 text-center">
+              {/* Top BTC Brand Accent Strip */}
+              <div
+                aria-hidden="true"
+                className="absolute inset-x-0 top-0 h-1.5 bg-gradient-to-r from-primary via-emerald-500 to-teal-500"
+              />
+              {/* Soft Ambient Decorative Glows */}
+              <div
+                aria-hidden="true"
+                className="pointer-events-none absolute -top-24 -left-24 w-72 h-72 rounded-full bg-emerald-200/35 blur-3xl"
+              />
+              <div
+                aria-hidden="true"
+                className="pointer-events-none absolute -bottom-24 -right-24 w-72 h-72 rounded-full bg-green-200/30 blur-3xl"
+              />
 
-                {/* Project-Related Animated Counter Row (matching 2nd Image accent bar style) */}
+              <div className="relative z-10">
+                <span
+                  className={`inline-flex items-center gap-1.5 px-4 py-1 rounded-full bg-primary text-white text-[13px] sm:text-[14px] font-bold tracking-wide shadow-sm mb-3 ${
+                    isBn ? "font-bangla" : "uppercase font-primary"
+                  }`}
+                >
+                  <Sparkles className="w-3.5 h-3.5 text-white" />
+                  <span>{t("স্বাগতম", "Welcome")}</span>
+                </span>
+
+                <h2
+                  className={`text-[28px] sm:text-[38px] lg:text-[42px] font-extrabold text-text-1 leading-tight ${
+                    isBn ? "font-bangla" : "font-primary"
+                  }`}
+                >
+                  {t(
+                    "টেন্ডার আপনার, দায়িত্ব আমাদের",
+                    "Your Tender, Our Responsibility"
+                  )}
+                </h2>
+
+                {/* Highlighted Larger Experience Headlines (div used so global p styles never override color/size) */}
+                <div
+                  className={`text-[21px] sm:text-[26px] lg:text-[30px] font-extrabold text-emerald-700 mt-3 leading-snug ${
+                    isBn ? "font-bangla" : "font-primary"
+                  }`}
+                >
+                  {t(
+                    "অভিজ্ঞতা, নির্ভুলতা ও আস্থার সাথে ১১ বছর (২০১৫ – ২০২৬)।",
+                    "11 Years of Experience, Accuracy & Trust (2015 – 2026)."
+                  )}
+                </div>
+
+                <div className="mt-4 max-w-3xl mx-auto px-5 py-3.5 rounded-2xl bg-emerald-50/90 border border-emerald-200/90 shadow-2xs">
+                  <div
+                    className={`text-[17px] sm:text-[20px] lg:text-[22px] font-bold text-slate-800 leading-relaxed ${
+                      isBn ? "font-bangla" : "font-secondary"
+                    }`}
+                  >
+                    {t(
+                      "বিল্ডিং ডিজাইন এবং টেন্ডার সংক্রান্ত সকল সেবা নিয়ে আপনাদের সাথে পথ চলা ১১ বছর চলছে।",
+                      "Walking together with you for 11 years with complete building design and e-GP tender services."
+                    )}
+                  </div>
+                </div>
+
+                {/* BTC Project Theme Counter Cards */}
                 <div
                   ref={experienceCounterRef}
-                  className="grid grid-cols-2 lg:grid-cols-4 gap-5 sm:gap-7 mt-8 max-w-4xl mx-auto"
+                  className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 sm:gap-5 mt-9 max-w-5xl mx-auto"
                 >
-                  {/* Counter 1: Total Tenders */}
-                  <div className="flex items-center justify-center gap-3 p-3 rounded-2xl bg-slate-50/80 border border-slate-100">
-                    <div className="flex items-center gap-1 shrink-0" aria-hidden="true">
-                      <span className="w-1.5 h-10 rounded-full bg-emerald-500 -skew-x-12 inline-block" />
-                      <span className="w-1.5 h-10 rounded-full bg-emerald-300 -skew-x-12 inline-block" />
+                  {/* Card 1: Total Tender 1,200+ */}
+                  <div className="group relative rounded-2xl bg-white hover:bg-shade-1/70 border border-emerald-200/90 p-5 text-center transition-all duration-300 hover:-translate-y-1 shadow-sm hover:shadow-md overflow-hidden">
+                    <div className="absolute inset-x-0 top-0 h-1 bg-gradient-to-r from-primary to-emerald-400" />
+                    <div className="w-11 h-11 rounded-xl bg-emerald-50 border border-emerald-200 text-primary flex items-center justify-center mx-auto mb-3 group-hover:bg-primary group-hover:text-white transition-colors">
+                      <FileText className="w-5 h-5" />
                     </div>
-                    <div className="text-left">
-                      <div className="text-[22px] sm:text-[26px] font-extrabold text-slate-900 font-primary leading-none whitespace-nowrap">
-                        <span
-                          ref={(el) => {
-                            if (el) counterRefs.current["notice-tenders"] = el;
-                          }}
-                        >
-                          0
-                        </span>
-                        <span className="text-primary">+</span>
-                      </div>
-                      <div className="text-[11.5px] sm:text-[12px] font-bold text-slate-500 mt-1">
-                        Total Tenders
-                      </div>
-                    </div>
-                  </div>
-
-                  {/* Counter 2: Design Clients */}
-                  <div className="flex items-center justify-center gap-3 p-3 rounded-2xl bg-slate-50/80 border border-slate-100">
-                    <div className="flex items-center gap-1 shrink-0" aria-hidden="true">
-                      <span className="w-1.5 h-10 rounded-full bg-indigo-500 -skew-x-12 inline-block" />
-                      <span className="w-1.5 h-10 rounded-full bg-blue-300 -skew-x-12 inline-block" />
-                    </div>
-                    <div className="text-left">
-                      <div className="text-[22px] sm:text-[26px] font-extrabold text-slate-900 font-primary leading-none whitespace-nowrap">
-                        <span
-                          ref={(el) => {
-                            if (el) counterRefs.current["notice-clients"] = el;
-                          }}
-                        >
-                          0
-                        </span>
-                        <span className="text-primary">+</span>
-                      </div>
-                      <div className="text-[11.5px] sm:text-[12px] font-bold text-slate-500 mt-1">
-                        Design Clients
-                      </div>
-                    </div>
-                  </div>
-
-                  {/* Counter 3: Projects */}
-                  <div className="flex items-center justify-center gap-3 p-3 rounded-2xl bg-slate-50/80 border border-slate-100">
-                    <div className="flex items-center gap-1 shrink-0" aria-hidden="true">
-                      <span className="w-1.5 h-10 rounded-full bg-amber-500 -skew-x-12 inline-block" />
-                      <span className="w-1.5 h-10 rounded-full bg-amber-300 -skew-x-12 inline-block" />
-                    </div>
-                    <div className="text-left">
-                      <div className="text-[22px] sm:text-[26px] font-extrabold text-slate-900 font-primary leading-none whitespace-nowrap">
-                        <span
-                          ref={(el) => {
-                            if (el) counterRefs.current["notice-projects"] = el;
-                          }}
-                        >
-                          0
-                        </span>
-                        <span className="text-primary">+</span>
-                      </div>
-                      <div className="text-[11.5px] sm:text-[12px] font-bold text-slate-500 mt-1">
-                        Projects
-                      </div>
-                    </div>
-                  </div>
-
-                  {/* Counter 4: 11 Years Experience (2015-2026) */}
-                  <div className="flex items-center justify-center gap-3 p-3 rounded-2xl bg-slate-50/80 border border-slate-100">
-                    <div className="flex items-center gap-1 shrink-0" aria-hidden="true">
-                      <span className="w-1.5 h-10 rounded-full bg-rose-500 -skew-x-12 inline-block" />
-                      <span className="w-1.5 h-10 rounded-full bg-rose-300 -skew-x-12 inline-block" />
-                    </div>
-                    <div className="text-left">
-                      <div className="text-[22px] sm:text-[26px] font-extrabold text-slate-900 font-primary leading-none whitespace-nowrap">
-                        <span
-                          ref={(el) => {
-                            if (el) counterRefs.current["notice-years"] = el;
-                          }}
-                        >
-                          0
-                        </span>{" "}
-                        <span>Years</span>
-                      </div>
-                      <div className="text-[11.5px] sm:text-[12px] font-bold text-slate-500 mt-1">
-                        2015 – 2026
-                      </div>
-                    </div>
-                  </div>
-                </div>
-              </div>
-
-              {/* Bottom Contact Banner (Project Contact Info) */}
-              <div className="bg-gradient-to-r from-[#f3fbf6] via-[#f8fafc] to-[#f0f9ff] border-t border-emerald-100 px-6 sm:px-10 py-7">
-                <div className="text-center mb-6">
-                  <span className="inline-block text-[12.5px] font-bold text-rose-600 font-bangla mb-1">
-                    চলুন একসাথে কাজ করি
-                  </span>
-                  <h3 className="text-[20px] sm:text-[26px] font-extrabold text-slate-900 font-bangla leading-snug">
-                    টেন্ডার সংক্রান্ত যেকোনো প্রয়োজনে যোগাযোগ করুন।
-                  </h3>
-                </div>
-
-                <div className="grid grid-cols-1 md:grid-cols-3 gap-5 max-w-5xl mx-auto">
-                  {/* Office Location */}
-                  <div className="flex items-center gap-3.5 bg-white/90 rounded-2xl p-4 border border-emerald-100/90 shadow-2xs">
-                    <span className="w-11 h-11 rounded-full bg-slate-900 text-white flex items-center justify-center shrink-0 shadow-sm">
-                      <MapPin className="w-5 h-5" />
-                    </span>
-                    <div className="min-w-0 text-left">
-                      <p className="text-[13px] font-bold text-slate-800 leading-snug m-0">
-                        L.M.B Market-1st Floor (Bina-Bani Hall Side),
-                      </p>
-                      <p className="text-[12.5px] font-semibold text-slate-500 leading-snug m-0 mt-0.5">
-                        Abdul Hamid Road, Pabna.
-                      </p>
-                    </div>
-                  </div>
-
-                  {/* Email */}
-                  <div className="flex items-center gap-3.5 bg-white/90 rounded-2xl p-4 border border-rose-100/90 shadow-2xs">
-                    <span className="w-11 h-11 rounded-full bg-rose-500 text-white flex items-center justify-center shrink-0 shadow-sm">
-                      <Mail className="w-5 h-5" />
-                    </span>
-                    <div className="min-w-0 text-left space-y-0.5">
-                      <a
-                        href="mailto:salomdhaka@gmail.com"
-                        className="block text-[13px] font-bold text-slate-800 hover:text-primary transition-colors truncate"
+                    <div className="text-[28px] sm:text-[34px] font-extrabold text-text-1 font-primary leading-none whitespace-nowrap">
+                      <span
+                        ref={(el) => {
+                          if (el) counterRefs.current["notice-tenders"] = el;
+                        }}
                       >
-                        salomdhaka@gmail.com
-                      </a>
-                      <a
-                        href="mailto:info@egpbtc.com"
-                        className="block text-[12.5px] font-semibold text-slate-500 hover:text-primary transition-colors truncate"
-                      >
-                        info@egpbtc.com
-                      </a>
+                        0
+                      </span>
+                      <span className="text-primary">+</span>
+                    </div>
+                    <div
+                      className={`text-[13.5px] font-bold text-text-2 mt-2 ${
+                        isBn ? "font-bangla" : "uppercase tracking-wider"
+                      }`}
+                    >
+                      {t("মোট টেন্ডার", "Total Tender")}
                     </div>
                   </div>
 
-                  {/* Phone & WhatsApp */}
-                  <div className="flex items-center gap-3.5 bg-white/90 rounded-2xl p-4 border border-sky-100/90 shadow-2xs">
-                    <span className="w-11 h-11 rounded-full bg-sky-500 text-white flex items-center justify-center shrink-0 shadow-sm">
-                      <PhoneCall className="w-5 h-5" />
-                    </span>
-                    <div className="min-w-0 text-left space-y-0.5">
-                      <a
-                        href="tel:01711805086"
-                        className="block text-[13px] font-bold text-slate-800 hover:text-primary transition-colors whitespace-nowrap"
+                  {/* Card 2: Total Submission 3,50,000 */}
+                  <div className="group relative rounded-2xl bg-white hover:bg-shade-1/70 border border-emerald-200/90 p-5 text-center transition-all duration-300 hover:-translate-y-1 shadow-sm hover:shadow-md overflow-hidden">
+                    <div className="absolute inset-x-0 top-0 h-1 bg-gradient-to-r from-teal-500 to-emerald-500" />
+                    <div className="w-11 h-11 rounded-xl bg-teal-50 border border-teal-200 text-teal-700 flex items-center justify-center mx-auto mb-3 group-hover:bg-teal-600 group-hover:text-white transition-colors">
+                      <Send className="w-5 h-5" />
+                    </div>
+                    <div className="text-[28px] sm:text-[34px] font-extrabold text-text-1 font-primary leading-none whitespace-nowrap">
+                      <span
+                        ref={(el) => {
+                          if (el) counterRefs.current["notice-submissions"] = el;
+                        }}
                       >
-                        01711-805086 (Shah Alom)
-                      </a>
-                      <a
-                        href="tel:01711010929"
-                        className="block text-[12.5px] font-semibold text-slate-600 hover:text-primary transition-colors whitespace-nowrap"
+                        0
+                      </span>
+                    </div>
+                    <div
+                      className={`text-[13.5px] font-bold text-text-2 mt-2 ${
+                        isBn ? "font-bangla" : "uppercase tracking-wider"
+                      }`}
+                    >
+                      {t("মোট সাবমিশন", "Total Submission")}
+                    </div>
+                  </div>
+
+                  {/* Card 3: Success Rate 99.99% */}
+                  <div className="group relative rounded-2xl bg-white hover:bg-shade-1/70 border border-emerald-200/90 p-5 text-center transition-all duration-300 hover:-translate-y-1 shadow-sm hover:shadow-md overflow-hidden">
+                    <div className="absolute inset-x-0 top-0 h-1 bg-gradient-to-r from-emerald-600 to-green-500" />
+                    <div className="w-11 h-11 rounded-xl bg-green-50 border border-green-200 text-green-700 flex items-center justify-center mx-auto mb-3 group-hover:bg-green-600 group-hover:text-white transition-colors">
+                      <Award className="w-5 h-5" />
+                    </div>
+                    <div className="text-[28px] sm:text-[34px] font-extrabold text-text-1 font-primary leading-none whitespace-nowrap">
+                      <span
+                        ref={(el) => {
+                          if (el) counterRefs.current["notice-success"] = el;
+                        }}
                       >
-                        01711-010929 (Imran)
-                      </a>
-                      <a
-                        href="https://wa.me/8801972805086"
-                        target="_blank"
-                        rel="noopener noreferrer"
-                        className="block text-[12px] font-bold text-emerald-700 hover:text-emerald-800 transition-colors whitespace-nowrap"
+                        0.00
+                      </span>
+                      <span className="text-primary">%</span>
+                    </div>
+                    <div
+                      className={`text-[13.5px] font-bold text-text-2 mt-2 ${
+                        isBn ? "font-bangla" : "uppercase tracking-wider"
+                      }`}
+                    >
+                      {t("সফলতার হার", "Success Rate")}
+                    </div>
+                  </div>
+
+                  {/* Card 4: 11 Years (2015 – 2026) */}
+                  <div className="group relative rounded-2xl bg-white hover:bg-shade-1/70 border border-emerald-200/90 p-5 text-center transition-all duration-300 hover:-translate-y-1 shadow-sm hover:shadow-md overflow-hidden">
+                    <div className="absolute inset-x-0 top-0 h-1 bg-gradient-to-r from-primary to-lime-500" />
+                    <div className="w-11 h-11 rounded-xl bg-emerald-50 border border-emerald-200 text-emerald-700 flex items-center justify-center mx-auto mb-3 group-hover:bg-emerald-600 group-hover:text-white transition-colors">
+                      <CalendarClock className="w-5 h-5" />
+                    </div>
+                    <div className="text-[28px] sm:text-[34px] font-extrabold text-text-1 font-primary leading-none whitespace-nowrap">
+                      <span
+                        ref={(el) => {
+                          if (el) counterRefs.current["notice-years"] = el;
+                        }}
                       >
-                        WhatsApp: 01972-805086
-                      </a>
+                        0
+                      </span>{" "}
+                      <span className="text-primary text-[22px] sm:text-[26px]">
+                        {t("বছর", "Years")}
+                      </span>
+                    </div>
+                    <div className="text-[13.5px] font-bold text-emerald-700 mt-2 tracking-wide">
+                      2015 – 2026
                     </div>
                   </div>
                 </div>

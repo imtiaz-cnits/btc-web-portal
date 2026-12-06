@@ -6,14 +6,16 @@ export async function middleware(request: NextRequest) {
 
   // Protect /admin routes
   if (pathname.startsWith('/admin')) {
-    const token = await getToken({ 
-      req: request, 
-      secret: process.env.NEXTAUTH_SECRET || process.env.JWT_SECRET 
+    const token = await getToken({
+      req: request,
+      secret: process.env.NEXTAUTH_SECRET || process.env.JWT_SECRET,
     })
+
+    const validRoles = ['ADMIN', 'USER', 'SUPER_ADMIN', 'MANAGER', 'STAFF']
 
     // Skip protection for auth pages
     if (pathname === '/admin/auth') {
-      if (token && (token.role === 'ADMIN' || token.role === 'USER')) {
+      if (token && validRoles.includes(String(token.role || ''))) {
         return NextResponse.redirect(new URL('/admin/egp-notices', request.url))
       }
       return NextResponse.next()
@@ -23,8 +25,8 @@ export async function middleware(request: NextRequest) {
       return NextResponse.redirect(new URL('/admin/auth', request.url))
     }
 
-    // Enforce valid role (ADMIN or USER)
-    if (token.role !== 'ADMIN' && token.role !== 'USER') {
+    // Enforce valid role
+    if (!validRoles.includes(String(token.role || ''))) {
       return new NextResponse("Access Denied. Invalid role.", { status: 403 })
     }
   }
@@ -35,4 +37,3 @@ export async function middleware(request: NextRequest) {
 export const config = {
   matcher: ['/admin/:path*'],
 }
-

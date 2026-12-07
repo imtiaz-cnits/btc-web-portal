@@ -36,4 +36,10 @@ export const LIVE_TOPBAR_NOTICES: TopbarLiveNotice[] = [
     titleEn: "All Latest LTM & OTM Tender Notices Available Here.",
     link: "/egp-notice",
   },
+  {
+    id: "live-6",
+    title: "বুয়েট ইঞ্জিনিয়ারদের মাধ্যমে সয়েল টেস্ট করা হয়।",
+    titleEn: "Soil Testing Conducted by BUET Engineers.",
+    link: "/#services",
+  },
 ];

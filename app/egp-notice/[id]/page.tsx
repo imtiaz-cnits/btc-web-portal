@@ -137,6 +137,12 @@ export default async function PublicSingleNoticePage({
       ? "LOTTERY_PENDING"
       : notice.category;
 
+  // Hide unpublished draft winner table on FILE notices until published as LOTTERY_RESULT
+  const publicTableData =
+    notice.type === "FILE" && finalCategory !== "LOTTERY_RESULT"
+      ? null
+      : notice.tableData;
+
   const mappedNotice = {
     id: notice.id,
     title: notice.title,
@@ -147,16 +153,16 @@ export default async function PublicSingleNoticePage({
     date: formattedLastDate || formattedPublishDate, // backward compatibility fallback for date field
     type: notice.type,
     content: notice.content,
-    tableData: notice.tableData,
+    tableData: publicTableData,
     filePath: resolveNoticeFileUrl(notice.filePath) || null,
     year: notice.year || "",
   };
 
-  // Check if there is ACTUALLY a valid parsed table in notice.tableData
+  // Check if there is ACTUALLY a valid parsed table in publicTableData
   let parsedTablesCount = 0;
-  if (notice.tableData) {
+  if (publicTableData) {
     try {
-      const parsed = JSON.parse(notice.tableData);
+      const parsed = JSON.parse(publicTableData);
       if ((parsed.version === "v3" || parsed.version === "v2") && Array.isArray(parsed.tables)) {
         parsedTablesCount = parsed.tables.length;
       } else if (parsed.isPwdTemplate) {

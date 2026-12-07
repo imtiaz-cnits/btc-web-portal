@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useState, useEffect, useRef } from "react";
 import Link from "next/link";
 import { useSearchParams } from "next/navigation";
 import { deleteNotice, saveNoticeWinners, saveFileNoticeWinners } from "@/app/actions/notices";
@@ -11,7 +11,13 @@ import {
   normalizeNoticeTableData,
 } from "@/lib/tableEngine/normalizer";
 import { sortRowsByTenderIdAsc } from "@/lib/tableEngine/sortRows";
-import { isNoticeExpired } from "@/lib/date";
+import { isNoticeExpired, normalizeFiscalYear } from "@/lib/date";
+import { resolveDynamicPayOrderTo } from "@/lib/payOrder";
+import {
+  DEFAULT_LIGHT_LTM_HEADER_BG,
+  LIGHT_WINNER_CELL_BG,
+  softenTableColor,
+} from "@/lib/tableColors";
 import { resolveNoticeFileUrl } from "@/lib/fileUrl";
 import jsPDF from "jspdf";
 import html2canvas from "html2canvas-pro";
@@ -25,13 +31,14 @@ import {
   FileDown,
   Edit3,
   Eye,
+  EyeOff,
   X,
   ExternalLink,
   CheckCircle2,
   Trophy,
   Plus,
   Trash2,
-  Upload,
+  Save,
 } from "lucide-react";
 
 interface Notice {
@@ -107,6 +114,81 @@ const bengaliDigits = ["০", "১", "২", "৩", "৪", "৫", "৬", "৭", "
 const toBengaliDigits = (numStr: string | number) =>
   numStr.toString().replace(/\d/g, (d) => bengaliDigits[parseInt(d)]);
 
+const PDF_WINNER_HEADERS = [
+  "Tender Id",
+  "Brief Description of Works",
+  "Work Location",
+  "Type of Method",
+  "APP Estimate Cost Tk.",
+  "Bank Credit Line",
+  "Tender Security (BD)",
+  "Document Price. Tk",
+  "Schedule & BD Last Selling Date",
+  "WINNER LIST NAME",
+];
+
+interface FileWinnerTableState {
+  officeName: string;
+  subTitle: string;
+  payOrderTo: string;
+  bottomWarning: string;
+  headerBgColor: string;
+  headers: string[];
+  rows: string[][];
+  columnColors: string[];
+}
+
+const getTodayDhakaInputDate = () =>
+  new Intl.DateTimeFormat("en-GB", {
+    timeZone: "Asia/Dhaka",
+    day: "2-digit",
+    month: "2-digit",
+    year: "numeric",
+  })
+    .format(new Date())
+    .replace(/\//g, "-");
+
+const formatDateToDhakaInput = (dateVal?: Date | string | null) => {
+  if (!dateVal) return "";
+  try {
+    const d = new Date(dateVal);
+    if (isNaN(d.getTime())) return "";
+    return new Intl.DateTimeFormat("en-GB", {
+      timeZone: "Asia/Dhaka",
+      day: "2-digit",
+      month: "2-digit",
+      year: "numeric",
+    })
+      .format(d)
+      .replace(/\//g, "-");
+  } catch {
+    return "";
+  }
+};
+
+const getDraftWinnerCount = (tableData?: string | null, category?: string): number => {
+  if (!tableData || category === "LOTTERY_RESULT") return 0;
+  try {
+    const v3Data = parseNoticeTableData(tableData);
+    if (v3Data.tables && v3Data.tables.length > 0) {
+      return v3Data.tables.reduce((acc: number, t: any) => {
+        const { headers, rows } = tableSpecToRowsArray(t);
+        const winnerColIdx = (headers || []).findIndex((h: string) =>
+          h.toUpperCase().replace(/\./g, "").includes("WINNER")
+        );
+        if (winnerColIdx === -1) return acc;
+        const count = (rows || []).filter(
+          (r: any) => r[winnerColIdx] && String(r[winnerColIdx]).trim() !== ""
+        ).length;
+        return acc + count;
+      }, 0);
+    }
+  } catch {
+    // ignore
+  }
+  return 0;
+};
+
 const getNoticeGroupCount = (tableData?: string | null, category?: string): number => {
   if (!tableData) return 0;
   try {
@@ -130,10 +212,17 @@ const getNoticeGroupCount = (tableData?: string | null, category?: string): numb
 };
 
 const getHeaderTextColor = (bgColor: string) => {
-  if (!bgColor) return "text-white";
-  const lower = bgColor.toLowerCase().trim();
-  const lightColors = ["#ffffff", "#fff", "#22d3ee", "#34d399", "#4ade80", "#fef08a", "#a7f3d0", "#bae6fd", "#fecdd3", "#ccffff"];
-  return lightColors.includes(lower) ? "text-slate-800" : "text-white";
+  if (!bgColor) return "text-slate-800";
+  const softened = softenTableColor(bgColor);
+  const m = softened.match(/^#([0-9a-f]{6})$/i);
+  if (m) {
+    const r = parseInt(m[1].slice(0, 2), 16);
+    const g = parseInt(m[1].slice(2, 4), 16);
+    const b = parseInt(m[1].slice(4, 6), 16);
+    const lum = 0.299 * r + 0.587 * g + 0.114 * b;
+    return lum >= 165 ? "text-slate-800" : "text-white";
+  }
+  return "text-slate-800";
 };
 
 function TableDataPreview({ tableData, category }: { tableData: string; category?: string }) {
@@ -157,10 +246,28 @@ function TableDataPreview({ tableData, category }: { tableData: string; category
       return (
         <div className="space-y-6 custom-table-preview">
           {tables.map((table: any, tIdx: number) => {
-            const headerBg = table.headerBgColor;
-            const isCustomHeader = !!headerBg;
-            const headers = table.headers || [];
-            const rows = table.rows || [];
+            const headerBg = softenTableColor(table.headerBgColor, DEFAULT_LIGHT_LTM_HEADER_BG);
+            const rawHeaders = table.headers || [];
+            const rawRows = table.rows || [];
+            const isWinnerNotice =
+              category === "LOTTERY_RESULT" ||
+              table.type === "LOTTERY_RESULT";
+            const rawWinnerColIdx = rawHeaders.findIndex((h: string) =>
+              h.toUpperCase().replace(/\./g, "").includes("WINNER")
+            );
+            const hideDraftWinnerCol = !isWinnerNotice && rawWinnerColIdx !== -1;
+            const headers = hideDraftWinnerCol
+              ? rawHeaders.filter((_: string, idx: number) => idx !== rawWinnerColIdx)
+              : rawHeaders;
+            const rows = hideDraftWinnerCol
+              ? rawRows.map((r: string[]) =>
+                  Array.isArray(r) ? r.filter((_: string, idx: number) => idx !== rawWinnerColIdx) : r
+                )
+              : rawRows;
+            const effectiveColumnColors =
+              hideDraftWinnerCol && Array.isArray(table.columnColors)
+                ? table.columnColors.filter((_: string, idx: number) => idx !== rawWinnerColIdx)
+                : table.columnColors;
             const hasSl = headers.some((h: string) => {
               const norm = (h || "").toLowerCase().replace(/\./g, "").trim();
               return norm === "slno" || norm === "sl";
@@ -197,9 +304,6 @@ function TableDataPreview({ tableData, category }: { tableData: string; category
               }
             };
 
-            const isWinnerNotice =
-              category === "LOTTERY_RESULT" ||
-              table.type === "LOTTERY_RESULT";
             const winningRows =
               winnerColIdx !== -1
                 ? (rows || []).filter(
@@ -240,13 +344,13 @@ function TableDataPreview({ tableData, category }: { tableData: string; category
                   <table className="w-full text-xs border-collapse">
                     <thead>
                       <tr
-                        style={headerBg ? { backgroundColor: headerBg } : { backgroundColor: "#1b4332" }}
-                        className={getHeaderTextColor(headerBg || "#1b4332")}
+                        style={{ backgroundColor: headerBg }}
+                        className={getHeaderTextColor(headerBg)}
                       >
                         {!hasSl && (
                           <th
-                            style={headerBg ? { backgroundColor: headerBg } : { backgroundColor: "#1b4332" }}
-                            className={`px-3 py-2 text-left font-bold whitespace-nowrap border text-[10px] uppercase tracking-wide border-slate-200 ${getHeaderTextColor(headerBg || "#1b4332") === "text-white" ? "!text-white" : "!text-slate-800"
+                            style={{ backgroundColor: headerBg }}
+                            className={`px-3 py-2 text-left font-bold whitespace-nowrap border text-[10px] uppercase tracking-wide border-slate-200 ${getHeaderTextColor(headerBg) === "text-white" ? "!text-white" : "!text-slate-800"
                               }`}
                           >
                             SL No
@@ -255,8 +359,8 @@ function TableDataPreview({ tableData, category }: { tableData: string; category
                         {headers.map((h: string, i: number) => (
                           <th
                             key={i}
-                            style={headerBg ? { backgroundColor: headerBg } : { backgroundColor: "#1b4332" }}
-                            className={`px-3 py-2 text-left font-bold whitespace-normal border text-[10px] uppercase tracking-wide border-slate-200 ${getHeaderTextColor(headerBg || "#1b4332") === "text-white" ? "!text-white" : "!text-slate-800"
+                            style={{ backgroundColor: headerBg }}
+                            className={`px-3 py-2 text-left font-bold whitespace-normal border text-[10px] uppercase tracking-wide border-slate-200 ${getHeaderTextColor(headerBg) === "text-white" ? "!text-white" : "!text-slate-800"
                               }`}
                           >
                             {h}
@@ -280,14 +384,18 @@ function TableDataPreview({ tableData, category }: { tableData: string; category
                           >
                             {!hasSl && (
                               <td
-                                style={isWinnerRow ? { backgroundColor: "#fffbeb" } : table.columnColors?.[0] ? { backgroundColor: table.columnColors[0] } : undefined}
+                                style={isWinnerRow ? { backgroundColor: "#fffbeb" } : effectiveColumnColors?.[0] ? { backgroundColor: softenTableColor(effectiveColumnColors[0], "#ffffff", 232) } : undefined}
                                 className="px-3 py-2 border border-slate-200 !text-slate-800 text-left whitespace-normal font-bold"
                               >
                                 {rIdx + 1}
                               </td>
                             )}
                             {row.map((cell: string, cIdx: number) => {
-                              const cellBg = isWinnerRow ? "#fffbeb" : table.columnColors?.[cIdx];
+                              const cellBg = isWinnerRow
+                                ? "#fffbeb"
+                                : effectiveColumnColors?.[cIdx]
+                                  ? softenTableColor(effectiveColumnColors[cIdx], "#ffffff", 232)
+                                  : undefined;
                               const isDesc = (headers[cIdx] || "").toLowerCase().includes("description");
                               const isCurrency = isCurrencyColumn(headers[cIdx] || "");
                               const isWinnerCell = cIdx === winnerColIdx;
@@ -585,24 +693,93 @@ export default function NoticesTable({ notices, startIndex, now, activeFilter }:
 
   const [isSelectingWinners, setIsSelectingWinners] = useState(false);
   const [tempTableData, setTempTableData] = useState<any>(null);
+  const [tableWinnerLotteryDate, setTableWinnerLotteryDate] = useState("");
   const [submitWinnersLoading, setSubmitWinnersLoading] = useState(false);
+  const [savingAction, setSavingAction] = useState<"draft" | "publish" | null>(null);
 
-  // PDF / File Notice Winner Selection State
+  // PDF / File Notice Winner Selection State (Full LTM/OTM Table)
   const [isSelectingFileWinners, setIsSelectingFileWinners] = useState(false);
-  const [fileWinnerRows, setFileWinnerRows] = useState<
-    Array<{ tenderId: string; description: string; winnerName: string }>
-  >([{ tenderId: "", description: "", winnerName: "" }]);
+  const [fileWinnerTable, setFileWinnerTable] = useState<FileWinnerTableState | null>(null);
   const [fileWinnerLotteryDate, setFileWinnerLotteryDate] = useState("");
-  const [fileWinnerUpload, setFileWinnerUpload] = useState<File | null>(null);
+  const [showPdfRefPreview, setShowPdfRefPreview] = useState(true);
+
+  // Project Flatpickr Calendar setup for Winner Modal Lottery Date
+  const [flatpickrReady, setFlatpickrReady] = useState(false);
+  const winnerLotteryDateRef = useRef<HTMLInputElement | null>(null);
+
+  useEffect(() => {
+    if (!document.getElementById("flatpickr-css")) {
+      const link = document.createElement("link");
+      link.id = "flatpickr-css";
+      link.rel = "stylesheet";
+      link.href = "https://cdn.jsdelivr.net/npm/flatpickr/dist/flatpickr.min.css";
+      document.head.appendChild(link);
+    }
+
+    const existingScript = document.getElementById("flatpickr-js") as HTMLScriptElement | null;
+    if (!existingScript) {
+      const script = document.createElement("script");
+      script.id = "flatpickr-js";
+      script.src = "https://cdn.jsdelivr.net/npm/flatpickr";
+      script.onload = () => setFlatpickrReady(true);
+      document.head.appendChild(script);
+    } else if ((window as any).flatpickr) {
+      setFlatpickrReady(true);
+    } else {
+      const onLoaded = () => setFlatpickrReady(true);
+      existingScript.addEventListener("load", onLoaded);
+      return () => existingScript.removeEventListener("load", onLoaded);
+    }
+  }, []);
+
+  useEffect(() => {
+    const isModalOpen = isSelectingWinners || isSelectingFileWinners;
+    const el = winnerLotteryDateRef.current as any;
+    if (!isModalOpen || !el || !(window as any).flatpickr) return;
+
+    if (el._flatpickr) {
+      el._flatpickr.destroy();
+    }
+
+    const activeDate = isSelectingFileWinners
+      ? fileWinnerLotteryDate
+      : tableWinnerLotteryDate;
+
+    const fp = (window as any).flatpickr(el, {
+      dateFormat: "d-m-Y",
+      allowInput: true,
+      defaultDate: activeDate || getTodayDhakaInputDate(),
+      onOpen: (_selectedDates: any, _dateStr: string, instance: any) => {
+        if (instance?.calendarContainer) {
+          instance.calendarContainer.style.zIndex = "100000";
+        }
+      },
+      onChange: (_selectedDates: any, dateStr: string) => {
+        if (isSelectingFileWinners) {
+          setFileWinnerLotteryDate(dateStr);
+        } else {
+          setTableWinnerLotteryDate(dateStr);
+        }
+      },
+    });
+
+    return () => {
+      if (fp && typeof fp.destroy === "function") {
+        fp.destroy();
+      }
+    };
+  }, [isSelectingWinners, isSelectingFileWinners, flatpickrReady]);
 
   const resetModalState = () => {
     setQuickViewNotice(null);
     setIsSelectingWinners(false);
     setTempTableData(null);
+    setTableWinnerLotteryDate("");
+    setSavingAction(null);
     setIsSelectingFileWinners(false);
-    setFileWinnerRows([{ tenderId: "", description: "", winnerName: "" }]);
+    setFileWinnerTable(null);
     setFileWinnerLotteryDate("");
-    setFileWinnerUpload(null);
+    setShowPdfRefPreview(true);
   };
 
   const formatLastDate = (notice: Notice) => {
@@ -664,7 +841,7 @@ export default function NoticesTable({ notices, startIndex, now, activeFilter }:
         });
       }
 
-      // Ensure "WINNER LIST NAME" column exists in each table
+      // Ensure "WINNER LIST NAME" column exists in each table (keep original table type until Publish so drafts stay hidden publicly)
       const updatedTables = tables.map((table: any) => {
         const headers = [...(table.headers || [])];
         const rows = (table.rows || []).map((r: any) => Array.isArray(r) ? [...r] : []);
@@ -673,22 +850,28 @@ export default function NoticesTable({ notices, startIndex, now, activeFilter }:
         const winnerColIdx = headers.findIndex((h: string) => h.toUpperCase().replace(/\./g, "").includes("WINNER"));
         if (winnerColIdx === -1) {
           headers.push("WINNER LIST NAME");
-          columnColors.push("#fde047");
+          columnColors.push(LIGHT_WINNER_CELL_BG);
           rows.forEach((r: any) => r.push(""));
         }
         return {
           ...table,
-          type: "LOTTERY_RESULT",
+          type: notice.category === "LOTTERY_RESULT" ? "LOTTERY_RESULT" : (table.type && table.type !== "LOTTERY_RESULT" ? table.type : notice.category || "LTM"),
           headers,
           rows,
           columnColors
         };
       });
 
+      const initialLotteryDate =
+        notice.category === "LOTTERY_RESULT" && notice.lotteryDate
+          ? formatDateToDhakaInput(notice.lotteryDate) || getTodayDhakaInputDate()
+          : getTodayDhakaInputDate();
+
       setTempTableData({
         version: "v2",
         tables: updatedTables
       });
+      setTableWinnerLotteryDate(initialLotteryDate);
       setIsSelectingFileWinners(false);
       setIsSelectingWinners(true);
     } catch (err) {
@@ -696,91 +879,192 @@ export default function NoticesTable({ notices, startIndex, now, activeFilter }:
     }
   };
 
+  const createEmptyPdfWinnerRow = (notice: Notice): string[] => [
+    "",
+    "",
+    "",
+    notice.category === "OTM" ? "OTM" : "LTM",
+    "",
+    "",
+    "",
+    "",
+    notice.lastDate ? formatLastDate(notice) : "",
+    "",
+  ];
+
   const initFileWinnersMode = (notice: Notice) => {
     setIsSelectingWinners(false);
     setTempTableData(null);
-    setFileWinnerUpload(null);
+    setShowPdfRefPreview(true);
 
-    // Pre-fill existing winner rows if this FILE notice already has structured winner tableData
-    let existingRows: Array<{ tenderId: string; description: string; winnerName: string }> = [];
+    const defaultMethod = notice.category === "OTM" ? "OTM" : "LTM";
+    const defaultLastDate = notice.lastDate ? formatLastDate(notice) : "";
+    const defaultSubTitle = `e-TENDER NOTICE. ${notice.title} (${defaultMethod} Method)`;
+    const defaultColumnColors = ["", "", "", "", "", "", "", "", "", LIGHT_WINNER_CELL_BG];
+
+    let savedPayOrderOptions: string[] = [];
+    if (typeof window !== "undefined") {
+      try {
+        const rawOpts = localStorage.getItem("btc_notice_payorder_options");
+        if (rawOpts) {
+          const parsedOpts = JSON.parse(rawOpts);
+          if (Array.isArray(parsedOpts)) savedPayOrderOptions = parsedOpts;
+        }
+      } catch {
+        savedPayOrderOptions = [];
+      }
+    }
+    const dynamicDefaultPayOrder = resolveDynamicPayOrderTo(
+      "",
+      [notice.title, defaultSubTitle],
+      savedPayOrderOptions
+    );
+
+    let restoredTable: FileWinnerTableState | null = null;
+
     if (notice.tableData) {
       try {
         const v3Data = parseNoticeTableData(notice.tableData);
         if (v3Data.tables && v3Data.tables.length > 0) {
-          const { headers, rows } = tableSpecToRowsArray(v3Data.tables[0]);
-          const tenderIdx = headers.findIndex((h) => h.toLowerCase().replace(/\s/g, "").includes("tenderid"));
-          const descIdx = headers.findIndex((h) => h.toLowerCase().includes("description") || h.toLowerCase().includes("group"));
-          const winnerIdx = headers.findIndex((h) => h.toUpperCase().replace(/\./g, "").includes("WINNER"));
-          existingRows = (rows || []).map((r) => ({
-            tenderId: tenderIdx !== -1 ? String(r[tenderIdx] || "") : String(r[0] || ""),
-            description: descIdx !== -1 ? String(r[descIdx] || "") : String(r[1] || ""),
-            winnerName: winnerIdx !== -1 ? String(r[winnerIdx] || "") : String(r[r.length - 1] || ""),
-          }));
+          const tbl = v3Data.tables[0];
+          const { headers, rows } = tableSpecToRowsArray(tbl);
+          const normHeaders = (headers || []).map((h) => (h || "").toLowerCase().replace(/\s+/g, " ").trim());
+          const hasFullColumns = normHeaders.length >= PDF_WINNER_HEADERS.length;
+
+          let mappedRows: string[][] = [];
+          if (hasFullColumns) {
+            mappedRows = (rows || []).map((r) =>
+              PDF_WINNER_HEADERS.map((_, colIdx) => String(r[colIdx] ?? ""))
+            );
+          } else {
+            const tenderIdx = normHeaders.findIndex((h) => h.replace(/\s/g, "").includes("tenderid"));
+            const descIdx = normHeaders.findIndex((h) => h.includes("description") || h.includes("group"));
+            const locIdx = normHeaders.findIndex((h) => h.includes("location"));
+            const methodIdx = normHeaders.findIndex((h) => h.includes("method"));
+            const costIdx = normHeaders.findIndex((h) => h.includes("estimate") || h.includes("cost"));
+            const creditIdx = normHeaders.findIndex((h) => h.includes("credit") || h.includes("solvency"));
+            const secIdx = normHeaders.findIndex((h) => h.includes("security"));
+            const priceIdx = normHeaders.findIndex((h) => h.includes("price") || h.includes("fee"));
+            const dateIdx = normHeaders.findIndex((h) => h.includes("selling") || h.includes("date"));
+            const winnerIdx = normHeaders.findIndex((h) => h.toUpperCase().replace(/\./g, "").includes("WINNER"));
+
+            mappedRows = (rows || []).map((r) => [
+              tenderIdx !== -1 ? String(r[tenderIdx] ?? "") : String(r[0] ?? ""),
+              descIdx !== -1 ? String(r[descIdx] ?? "") : String(r[1] ?? ""),
+              locIdx !== -1 ? String(r[locIdx] ?? "") : "",
+              methodIdx !== -1 ? String(r[methodIdx] ?? "") || defaultMethod : defaultMethod,
+              costIdx !== -1 ? String(r[costIdx] ?? "") : "",
+              creditIdx !== -1 ? String(r[creditIdx] ?? "") : "",
+              secIdx !== -1 ? String(r[secIdx] ?? "") : "",
+              priceIdx !== -1 ? String(r[priceIdx] ?? "") : "",
+              dateIdx !== -1 ? String(r[dateIdx] ?? "") || defaultLastDate : defaultLastDate,
+              winnerIdx !== -1 ? String(r[winnerIdx] ?? "") : String(r[r.length - 1] ?? ""),
+            ]);
+          }
+
+          restoredTable = {
+            officeName: tbl.title || notice.title,
+            subTitle: tbl.subtitle || defaultSubTitle,
+            payOrderTo: resolveDynamicPayOrderTo(
+              tbl.payOrderTo || v3Data.sharedFooter?.payOrderTo || "",
+              [tbl.title || notice.title, tbl.subtitle || defaultSubTitle],
+              savedPayOrderOptions
+            ),
+            bottomWarning:
+              tbl.bottomWarning ||
+              v3Data.sharedFooter?.bottomWarning ||
+              "ব্যাংক স্টেটমেন্ট অথবা ক্রেডিট কমিটমেন্ট দিতে হবে।",
+            headerBgColor: tbl.headerBgColor || DEFAULT_LIGHT_LTM_HEADER_BG,
+            headers: [...PDF_WINNER_HEADERS],
+            rows: mappedRows.length > 0 ? mappedRows : [createEmptyPdfWinnerRow(notice)],
+            columnColors: defaultColumnColors,
+          };
         }
       } catch {
-        existingRows = [];
+        restoredTable = null;
       }
     }
 
-    setFileWinnerRows(
-      existingRows.length > 0
-        ? existingRows
-        : [{ tenderId: "", description: "", winnerName: "" }]
+    setFileWinnerTable(
+      restoredTable || {
+        officeName: notice.title,
+        subTitle: defaultSubTitle,
+        payOrderTo: dynamicDefaultPayOrder !== "N/A" ? dynamicDefaultPayOrder : "",
+        bottomWarning: "ব্যাংক স্টেটমেন্ট অথবা ক্রেডিট কমিটমেন্ট দিতে হবে।",
+        headerBgColor: DEFAULT_LIGHT_LTM_HEADER_BG,
+        headers: [...PDF_WINNER_HEADERS],
+        rows: [createEmptyPdfWinnerRow(notice)],
+        columnColors: defaultColumnColors,
+      }
     );
 
-    if (notice.lotteryDate) {
-      try {
-        const d = new Date(notice.lotteryDate);
-        if (!isNaN(d.getTime())) {
-          const formatted = new Intl.DateTimeFormat("en-CA", {
-            timeZone: "Asia/Dhaka",
-            year: "numeric",
-            month: "2-digit",
-            day: "2-digit",
-          }).format(d);
-          setFileWinnerLotteryDate(formatted);
-        } else {
-          setFileWinnerLotteryDate("");
-        }
-      } catch {
-        setFileWinnerLotteryDate("");
-      }
-    } else {
-      const todayDhaka = new Intl.DateTimeFormat("en-CA", {
-        timeZone: "Asia/Dhaka",
-        year: "numeric",
-        month: "2-digit",
-        day: "2-digit",
-      }).format(new Date());
-      setFileWinnerLotteryDate(todayDhaka);
-    }
+    const initialLotteryDate =
+      notice.category === "LOTTERY_RESULT" && notice.lotteryDate
+        ? formatDateToDhakaInput(notice.lotteryDate) || getTodayDhakaInputDate()
+        : getTodayDhakaInputDate();
+    setFileWinnerLotteryDate(initialLotteryDate);
 
     setIsSelectingFileWinners(true);
   };
 
-  const handleSaveFileWinners = async () => {
-    if (!quickViewNotice) return;
+  const handleSaveFileWinners = async (mode: "publish" | "draft") => {
+    if (!quickViewNotice || !fileWinnerTable) return;
 
-    const validRows = fileWinnerRows.filter(
-      (r) => r.winnerName.trim() !== "" || r.tenderId.trim() !== ""
+    const winnerColIdx = fileWinnerTable.headers.findIndex((h) =>
+      h.toUpperCase().replace(/\./g, "").includes("WINNER")
     );
 
-    if (validRows.length === 0 && !fileWinnerUpload && quickViewNotice.category !== "LOTTERY_RESULT") {
-      alert("কমপক্ষে একজন বিজয়ীর নাম লিখুন অথবা রেজাল্ট PDF/ছবি আপলোড করুন।");
+    const nonEmptyRows = fileWinnerTable.rows.filter((r) =>
+      r.some((cell, idx) => idx !== 3 && idx !== 8 && (cell || "").trim() !== "")
+    );
+
+    if (mode === "publish") {
+      const hasWinner = nonEmptyRows.some(
+        (r) => winnerColIdx !== -1 && (r[winnerColIdx] || "").trim() !== ""
+      );
+      if (!hasWinner) {
+        alert("পাবলিশ করার জন্য কমপক্ষে একটি সারিতে বিজয়ীর নাম (WINNER LIST NAME) লিখুন।");
+        return;
+      }
+    } else if (nonEmptyRows.length === 0) {
+      alert("ড্রাফট সেভ করার জন্য কমপক্ষে একটি সারির তথ্য লিখুন।");
       return;
     }
 
     setSubmitWinnersLoading(true);
+    setSavingAction(mode);
     try {
+      const v2Payload = {
+        version: "v2",
+        tables: [
+          {
+            id: `pdf-winner-${quickViewNotice.id}`,
+            type: mode === "publish" ? "LOTTERY_RESULT" : (quickViewNotice.category || "LTM"),
+            officeName: fileWinnerTable.officeName || quickViewNotice.title,
+            subTitle: fileWinnerTable.subTitle,
+            noticeDateBlock: quickViewNotice.publishDate ? formatPublishDate(quickViewNotice) : "",
+            lastDateBlock: quickViewNotice.lastDate ? formatLastDate(quickViewNotice) : "",
+            lotteryDateBlock: mode === "publish" ? (fileWinnerLotteryDate || "") : "",
+            payOrderTo: fileWinnerTable.payOrderTo,
+            bottomWarning: fileWinnerTable.bottomWarning,
+            headerBgColor: fileWinnerTable.headerBgColor || DEFAULT_LIGHT_LTM_HEADER_BG,
+            headers: fileWinnerTable.headers,
+            columnColors: fileWinnerTable.columnColors,
+            rows: nonEmptyRows,
+          },
+        ],
+      };
+
+      const v3Payload = normalizeNoticeTableData(v2Payload);
+      const serialized = serializeNoticeTableData(v3Payload);
+
       const formData = new FormData();
       formData.append("id", quickViewNotice.id);
+      formData.append("mode", mode);
       if (fileWinnerLotteryDate) {
         formData.append("lotteryDate", fileWinnerLotteryDate);
       }
-      formData.append("winnersJson", JSON.stringify(validRows));
-      if (fileWinnerUpload) {
-        formData.append("winnerFile", fileWinnerUpload);
-      }
+      formData.append("tableData", serialized);
 
       const res = await saveFileNoticeWinners(formData);
       if (res.success) {
@@ -795,62 +1079,100 @@ export default function NoticesTable({ notices, startIndex, now, activeFilter }:
       alert(`Failed to save PDF winners: ${err?.message || err}`);
     } finally {
       setSubmitWinnersLoading(false);
+      setSavingAction(null);
     }
   };
 
-  const handleSaveWinners = async () => {
-    if (!quickViewNotice) return;
+  const handleSaveWinners = async (mode: "publish" | "draft") => {
+    if (!quickViewNotice || !tempTableData) return;
+
+    if (mode === "publish") {
+      const hasAnyWinner = (tempTableData.tables || []).some((t: any) => {
+        const wIdx = (t.headers || []).findIndex((h: string) =>
+          h.toUpperCase().replace(/\./g, "").includes("WINNER")
+        );
+        if (wIdx === -1) return false;
+        return (t.rows || []).some((r: string[]) => r[wIdx] && r[wIdx].trim() !== "");
+      });
+      if (!hasAnyWinner) {
+        alert("পাবলিশ করার জন্য কমপক্ষে একজন বিজয়ীর নাম লিখুন অথবা Draft হিসেবে সেভ করুন।");
+        return;
+      }
+    }
+
     setSubmitWinnersLoading(true);
+    setSavingAction(mode);
     try {
       let pdfBase64 = "";
 
-      // Ensure the hidden render div exists
-      const element = document.getElementById("pdf-render-capture");
-      if (element) {
-        const canvas = await html2canvas(element, {
-          scale: 2, // higher resolution
-          useCORS: true,
-          backgroundColor: "#ffffff",
-        });
-        const imgData = canvas.toDataURL("image/jpeg", 0.95);
+      if (mode === "publish") {
+        // Ensure the hidden render div exists
+        const element = document.getElementById("pdf-render-capture");
+        if (element) {
+          const canvas = await html2canvas(element, {
+            scale: 2, // higher resolution
+            useCORS: true,
+            backgroundColor: "#ffffff",
+          });
+          const imgData = canvas.toDataURL("image/jpeg", 0.95);
 
-        const pdf = new jsPDF("p", "mm", "a4");
-        const imgWidth = 210; // A4 size width in mm
-        const pageHeight = 295; // A4 size height in mm
-        const imgHeight = (canvas.height * imgWidth) / canvas.width;
-        let heightLeft = imgHeight;
-        let position = 0;
+          const pdf = new jsPDF("p", "mm", "a4");
+          const imgWidth = 210; // A4 size width in mm
+          const pageHeight = 295; // A4 size height in mm
+          const imgHeight = (canvas.height * imgWidth) / canvas.width;
+          let heightLeft = imgHeight;
+          let position = 0;
 
-        pdf.addImage(imgData, "JPEG", 0, position, imgWidth, imgHeight);
-        heightLeft -= pageHeight;
-
-        while (heightLeft >= 0) {
-          position = heightLeft - imgHeight;
-          pdf.addPage();
           pdf.addImage(imgData, "JPEG", 0, position, imgWidth, imgHeight);
           heightLeft -= pageHeight;
-        }
 
-        const pdfDataUri = pdf.output("datauristring");
-        pdfBase64 = pdfDataUri.split(",")[1];
+          while (heightLeft >= 0) {
+            position = heightLeft - imgHeight;
+            pdf.addPage();
+            pdf.addImage(imgData, "JPEG", 0, position, imgWidth, imgHeight);
+            heightLeft -= pageHeight;
+          }
+
+          const pdfDataUri = pdf.output("datauristring");
+          pdfBase64 = pdfDataUri.split(",")[1];
+        }
       }
 
-      const v3Payload = normalizeNoticeTableData(tempTableData);
-      const res = await saveNoticeWinners(quickViewNotice.id, serializeNoticeTableData(v3Payload), pdfBase64);
+      const payloadToNormalize = {
+        ...tempTableData,
+        tables: (tempTableData.tables || []).map((t: any) => ({
+          ...t,
+          type:
+            mode === "publish"
+              ? "LOTTERY_RESULT"
+              : (t.type && t.type !== "LOTTERY_RESULT" ? t.type : quickViewNotice.category || "LTM"),
+          lotteryDateBlock: mode === "publish" ? (tableWinnerLotteryDate || t.lotteryDateBlock || "") : (t.lotteryDateBlock || ""),
+        })),
+      };
+
+      const v3Payload = normalizeNoticeTableData(payloadToNormalize);
+      const res = await saveNoticeWinners(
+        quickViewNotice.id,
+        serializeNoticeTableData(v3Payload),
+        pdfBase64,
+        {
+          mode,
+          lotteryDate: tableWinnerLotteryDate,
+        }
+      );
       if (res.success) {
         alert(res.message);
-        setQuickViewNotice(null);
-        setIsSelectingWinners(false);
-        setTempTableData(null);
+        resetModalState();
         window.location.reload();
       } else {
         alert(res.message);
       }
     } catch (err: any) {
-      console.error("Failed to save winners and generate PDF:", err);
+      console.error("Failed to save winners:", err);
       alert(`Failed to save winners: ${err?.message || err}`);
     } finally {
       setSubmitWinnersLoading(false);
+      setSavingAction(null);
     }
   };
 
@@ -933,24 +1255,14 @@ export default function NoticesTable({ notices, startIndex, now, activeFilter }:
       );
     };
 
-    // FILE notice with Winner Table attached: render BOTH Winner Table + PDF preview
-    if (notice.type === "FILE" && notice.tableData && notice.filePath) {
-      return (
-        <div className="space-y-6">
-          <div className="bg-amber-50/70 border border-amber-200 rounded-2xl p-4">
-            <p className="text-xs font-extrabold text-amber-800 uppercase tracking-wider mb-3 flex items-center gap-1.5">
-              🏆 Winner List (Lottery Result)
-            </p>
-            <TableDataPreview tableData={notice.tableData} category={notice.category} />
-          </div>
-          <div>
-            <p className="text-xs font-bold text-slate-500 uppercase tracking-wider mb-2">
-              Attached PDF / Document
-            </p>
-            {renderFileNode()}
-          </div>
-        </div>
-      );
+    // Unpublished PDF notice (even if draft winner rows exist): show original PDF in Quick View
+    if (notice.type === "FILE" && notice.category !== "LOTTERY_RESULT" && notice.filePath) {
+      return renderFileNode();
+    }
+
+    // Legacy FILE notice with Winner Table attached: render Winner Table (or PDF fallback)
+    if (notice.type === "FILE" && notice.category === "LOTTERY_RESULT" && notice.tableData) {
+      return <TableDataPreview tableData={notice.tableData} category={notice.category} />;
     }
 
     // Table — render inline first (avoids PDF iframe cut-off/dark-theme issues)
@@ -1031,15 +1343,26 @@ export default function NoticesTable({ notices, startIndex, now, activeFilter }:
                         </span>
                       )}
                       {(() => {
-                        const grpCount = getNoticeGroupCount(notice.tableData, notice.category);
-                        if (grpCount > 0) {
-                          return (
-                            <span className="inline-flex items-center gap-1 text-slate-700 bg-slate-100 border border-slate-200/80 px-2 py-0.5 rounded text-[11px] font-bold">
-                              {toBengaliDigits(grpCount)} গ্রুপ
-                            </span>
-                          );
-                        }
-                        return null;
+                        const effectiveTableData =
+                          notice.type === "FILE" && notice.category !== "LOTTERY_RESULT"
+                            ? null
+                            : notice.tableData;
+                        const grpCount = getNoticeGroupCount(effectiveTableData, notice.category);
+                        const draftWinners = getDraftWinnerCount(notice.tableData, notice.category);
+                        return (
+                          <>
+                            {grpCount > 0 && (
+                              <span className="inline-flex items-center gap-1 text-slate-700 bg-slate-100 border border-slate-200/80 px-2 py-0.5 rounded text-[11px] font-bold">
+                                {toBengaliDigits(grpCount)} গ্রুপ
+                              </span>
+                            )}
+                            {draftWinners > 0 && (
+                              <span className="inline-flex items-center gap-1 text-amber-700 bg-amber-50 border border-amber-200 px-2 py-0.5 rounded text-[10px] font-bold">
+                                ড্রাফট বিজয়ী: {toBengaliDigits(draftWinners)}
+                              </span>
+                            )}
+                          </>
+                        );
                       })()}
                     </div>
                   </div>
@@ -1052,8 +1375,10 @@ export default function NoticesTable({ notices, startIndex, now, activeFilter }:
                   </span>
                 </td>
 
-                {/* Year */}
-                <td className="px-3 py-4 text-slate-600 text-sm font-semibold">{notice.year || "N/A"}</td>
+                {/* Year (Dynamic Bangladesh Fiscal Year) */}
+                <td className="px-3 py-4 text-slate-600 text-sm font-semibold whitespace-nowrap">
+                  {normalizeFiscalYear(notice.year, notice.publishDate)}
+                </td>
 
                 {/* Status */}
                 <td className="px-3 py-4">
@@ -1225,7 +1550,11 @@ export default function NoticesTable({ notices, startIndex, now, activeFilter }:
                     </span>
                   )}
                   {(() => {
-                    const grpCount = getNoticeGroupCount(quickViewNotice.tableData, quickViewNotice.category);
+                    const effectiveTableData =
+                      quickViewNotice.type === "FILE" && quickViewNotice.category !== "LOTTERY_RESULT"
+                        ? null
+                        : quickViewNotice.tableData;
+                    const grpCount = getNoticeGroupCount(effectiveTableData, quickViewNotice.category);
                     if (grpCount > 0) {
                       return (
                         <span className="inline-flex items-center gap-1 text-slate-700 bg-slate-100 border border-slate-200/80 px-2 py-0.5 rounded-md text-[10px] font-bold">
@@ -1246,7 +1575,9 @@ export default function NoticesTable({ notices, startIndex, now, activeFilter }:
                   <span className="bg-green-50 text-green-700 px-2 py-0.5 rounded-md font-bold uppercase text-[10px]">
                     {quickViewNotice.category.replace("_", " ")}
                   </span>
-                  {quickViewNotice.year && <span>Year: {quickViewNotice.year}</span>}
+                  {quickViewNotice.type === "TABLE" || quickViewNotice.year ? (
+                    <span>Year: {normalizeFiscalYear(quickViewNotice.year, quickViewNotice.publishDate)}</span>
+                  ) : null}
                   <span className="flex items-center gap-1">
                     <Calendar className="w-3 h-3 text-slate-400" />
                     Pub: {formatPublishDate(quickViewNotice)}
@@ -1279,20 +1610,39 @@ export default function NoticesTable({ notices, startIndex, now, activeFilter }:
 
             {/* Content */}
             <div className="flex-1 overflow-auto p-6 min-h-0">
-              {isSelectingFileWinners ? (
-                <div className="space-y-5">
-                  <p className="text-xs text-amber-800 font-bold bg-amber-50 border border-amber-200 p-3.5 rounded-xl leading-relaxed font-bangla">
-                    🏆 PDF নোটিশের বিজয়ী নির্বাচন করুন: নিচে বিজয়ী ঠিকাদারের তথ্য (Tender ID, কাজের বিবরণ ও বিজয়ীর নাম) যুক্ত করুন অথবা নতুন রেজাল্ট PDF/ছবি আপলোড করুন। সেভ করলে নোটিশটি স্বয়ংক্রিয়ভাবে <strong>Winners (Lottery Result)</strong>-এ পাবলিশ হবে।
-                  </p>
+              {isSelectingFileWinners && fileWinnerTable ? (
+                <div className="space-y-4">
+                  {/* Top Info + Auto-Selected Lottery Date Bar */}
+                  <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-3 bg-amber-50 border border-amber-200 p-3.5 rounded-xl">
+                    <p className="text-xs text-amber-800 font-bold leading-relaxed font-bangla m-0">
+                      🏆 PDF নোটিশের বিজয়ী নির্বাচন করুন: নিচের LTM/OTM টেবিলে নির্বাচিত সারির তথ্য ও ডানপাশে <strong>WINNER LIST NAME</strong> কলামে বিজয়ীর নাম টাইপ করুন। আংশিক সেভ করতে <strong>Save Draft</strong> এবং চূড়ান্তভাবে প্রকাশ করতে <strong>Save Winners &amp; Publish</strong> ক্লিক করুন (পাবলিশ হলে PDF-এর বদলে শুধুমাত্র বিজয়ী টেবিল দেখাবে)।
+                    </p>
+                    <div className="flex items-center gap-2 shrink-0 bg-white border border-amber-200 rounded-xl px-3 py-1.5">
+                      <label className="text-[11px] font-extrabold text-slate-700 uppercase tracking-wider whitespace-nowrap">
+                        Lottery Date:
+                      </label>
+                      <div className="relative">
+                        <input
+                          ref={winnerLotteryDateRef}
+                          type="text"
+                          value={fileWinnerLotteryDate}
+                          onChange={(e) => setFileWinnerLotteryDate(e.target.value)}
+                          placeholder="DD-MM-YYYY"
+                          className="bg-slate-50 border border-slate-200 focus:border-[var(--primary-color)] focus:bg-white outline-none rounded-lg pl-8 pr-2.5 py-1 text-xs font-bold text-slate-800 cursor-pointer w-[135px] transition"
+                        />
+                        <Calendar className="w-3.5 h-3.5 text-slate-400 absolute left-2.5 top-1/2 -translate-y-1/2 pointer-events-none" />
+                      </div>
+                    </div>
+                  </div>
 
-                  <div className={`grid grid-cols-1 ${quickViewNotice.filePath ? "lg:grid-cols-12" : ""} gap-5`}>
-                    {/* Left: Existing PDF / File Preview for easy reference */}
-                    {quickViewNotice.filePath && (
-                      <div className="lg:col-span-5 flex flex-col gap-2">
-                        <div className="flex items-center justify-between">
-                          <span className="text-[11px] font-extrabold text-slate-600 uppercase tracking-wider">
-                            Uploaded PDF / File Preview
-                          </span>
+                  {/* Collapsible Uploaded PDF Reference Preview */}
+                  {quickViewNotice.filePath && (
+                    <div className="rounded-xl border border-slate-200 bg-slate-50/70 overflow-hidden">
+                      <div className="flex items-center justify-between px-3.5 py-2 bg-slate-100/90 border-b border-slate-200">
+                        <span className="text-[11px] font-extrabold text-slate-700 uppercase tracking-wider">
+                          Uploaded PDF Reference Preview
+                        </span>
+                        <div className="flex items-center gap-3">
                           <a
                             href={resolveNoticeFileUrl(quickViewNotice.filePath)}
                             target="_blank"
@@ -1301,8 +1651,25 @@ export default function NoticesTable({ notices, startIndex, now, activeFilter }:
                           >
                             <ExternalLink className="w-3 h-3" /> Open Full File
                           </a>
+                          <button
+                            type="button"
+                            onClick={() => setShowPdfRefPreview((prev) => !prev)}
+                            className="inline-flex items-center gap-1 text-[11px] font-bold text-slate-700 bg-white hover:bg-slate-200/70 border border-slate-300 px-2.5 py-1 rounded-md transition cursor-pointer"
+                          >
+                            {showPdfRefPreview ? (
+                              <>
+                                <EyeOff className="w-3 h-3" /> Hide PDF
+                              </>
+                            ) : (
+                              <>
+                                <Eye className="w-3 h-3" /> Show PDF
+                              </>
+                            )}
+                          </button>
                         </div>
-                        <div className="rounded-xl border border-slate-200 bg-slate-50 overflow-hidden h-[380px] lg:h-[440px]">
+                      </div>
+                      {showPdfRefPreview && (
+                        <div className="h-[300px] bg-white">
                           {(() => {
                             const resolvedUrl = resolveNoticeFileUrl(quickViewNotice.filePath);
                             const ext = quickViewNotice.filePath.split("?")[0].split(".").pop()?.toLowerCase();
@@ -1324,159 +1691,257 @@ export default function NoticesTable({ notices, startIndex, now, activeFilter }:
                             );
                           })()}
                         </div>
-                      </div>
-                    )}
+                      )}
+                    </div>
+                  )}
 
-                    {/* Right: Winner List Entry Form + Optional Result PDF Upload */}
-                    <div className={`${quickViewNotice.filePath ? "lg:col-span-7" : ""} space-y-4`}>
-                      {/* Lottery Date */}
-                      <div className="bg-slate-50 border border-slate-200 rounded-xl p-3.5 flex flex-col sm:flex-row sm:items-center justify-between gap-2">
-                        <label className="text-xs font-extrabold text-slate-700 uppercase tracking-wider">
-                          Lottery Date
-                        </label>
-                        <input
-                          type="date"
-                          value={fileWinnerLotteryDate}
-                          onChange={(e) => setFileWinnerLotteryDate(e.target.value)}
-                          className="border border-slate-300 focus:border-emerald-500 outline-none rounded-lg px-3 py-1.5 text-xs font-bold text-slate-800 bg-white"
-                        />
-                      </div>
+                  {/* Compact Table Metadata Bar (matches LTM/OTM Print Header & Footer) */}
+                  <div className="grid grid-cols-1 md:grid-cols-3 gap-2.5 bg-slate-50 border border-slate-200 rounded-xl p-3">
+                    <div>
+                      <label className="block text-[10px] font-extrabold text-slate-500 uppercase tracking-wider mb-1">
+                        Table Sub-Title
+                      </label>
+                      <input
+                        type="text"
+                        value={fileWinnerTable.subTitle}
+                        onChange={(e) =>
+                          setFileWinnerTable((prev) => (prev ? { ...prev, subTitle: e.target.value } : prev))
+                        }
+                        placeholder="e-TENDER NOTICE..."
+                        className="w-full border border-slate-300 focus:border-emerald-500 outline-none rounded-lg px-2.5 py-1.5 text-xs font-semibold text-slate-800 bg-white"
+                      />
+                    </div>
+                    <div>
+                      <label className="block text-[10px] font-extrabold text-slate-500 uppercase tracking-wider mb-1">
+                        BD / Pay Order To (Optional)
+                      </label>
+                      <input
+                        type="text"
+                        value={fileWinnerTable.payOrderTo}
+                        onChange={(e) =>
+                          setFileWinnerTable((prev) => (prev ? { ...prev, payOrderTo: e.target.value } : prev))
+                        }
+                        placeholder="Executive Engineer, ..."
+                        className="w-full border border-slate-300 focus:border-emerald-500 outline-none rounded-lg px-2.5 py-1.5 text-xs font-semibold text-slate-800 bg-white"
+                      />
+                    </div>
+                    <div>
+                      <label className="block text-[10px] font-extrabold text-slate-500 uppercase tracking-wider mb-1">
+                        Information / Note (Optional)
+                      </label>
+                      <input
+                        type="text"
+                        value={fileWinnerTable.bottomWarning}
+                        onChange={(e) =>
+                          setFileWinnerTable((prev) => (prev ? { ...prev, bottomWarning: e.target.value } : prev))
+                        }
+                        placeholder="ব্যাংক স্টেটমেন্ট অথবা ক্রেডিট কমিটমেন্ট..."
+                        className="w-full border border-slate-300 focus:border-emerald-500 outline-none rounded-lg px-2.5 py-1.5 text-xs font-semibold text-slate-800 bg-white font-bangla"
+                      />
+                    </div>
+                  </div>
 
-                      {/* Winner Rows */}
-                      <div className="border border-slate-200 rounded-xl overflow-hidden">
-                        <div className="bg-slate-100/90 px-3.5 py-2.5 border-b border-slate-200 flex items-center justify-between">
-                          <span className="text-xs font-extrabold text-slate-700 uppercase tracking-wider">
-                            🏆 Winner List ({fileWinnerRows.length})
-                          </span>
-                          <button
-                            type="button"
-                            onClick={() =>
-                              setFileWinnerRows((prev) => [
-                                ...prev,
-                                { tenderId: "", description: "", winnerName: "" },
-                              ])
-                            }
-                            className="inline-flex items-center gap-1 bg-emerald-600 hover:bg-emerald-700 !text-white text-[11px] font-bold px-2.5 py-1 rounded-lg transition cursor-pointer border-0"
+                  {/* Exact LTM/OTM Heading-Row Winner Table */}
+                  <div className="space-y-2">
+                    <div className="flex items-center justify-between gap-2">
+                      <p className="text-xs font-extrabold text-slate-700 m-0">
+                        {fileWinnerTable.officeName || quickViewNotice.title} — মোট সারি: {toBengaliDigits(fileWinnerTable.rows.length)}
+                      </p>
+                      <button
+                        type="button"
+                        onClick={() =>
+                          setFileWinnerTable((prev) =>
+                            prev
+                              ? { ...prev, rows: [...prev.rows, createEmptyPdfWinnerRow(quickViewNotice)] }
+                              : prev
+                          )
+                        }
+                        className="inline-flex items-center gap-1 bg-emerald-600 hover:bg-emerald-700 !text-white text-xs font-bold px-3 py-1.5 rounded-lg transition cursor-pointer border-0"
+                      >
+                        <Plus className="w-3.5 h-3.5" /> Add Row
+                      </button>
+                    </div>
+
+                    <div className="overflow-x-auto rounded-xl border border-slate-200">
+                      <table className="w-full text-xs border-collapse">
+                        <thead>
+                          <tr
+                            style={{
+                              backgroundColor: softenTableColor(
+                                fileWinnerTable.headerBgColor,
+                                DEFAULT_LIGHT_LTM_HEADER_BG
+                              ),
+                            }}
                           >
-                            <Plus className="w-3.5 h-3.5" /> Add Winner Row
-                          </button>
-                        </div>
-
-                        <div className="divide-y divide-slate-100 max-h-[260px] overflow-y-auto p-3 space-y-2.5 bg-white">
-                          {fileWinnerRows.map((row, idx) => (
-                            <div
-                              key={idx}
-                              className="grid grid-cols-1 sm:grid-cols-12 gap-2 items-center pt-2 first:pt-0"
+                            <th
+                              style={{
+                                backgroundColor: softenTableColor(
+                                  fileWinnerTable.headerBgColor,
+                                  DEFAULT_LIGHT_LTM_HEADER_BG
+                                ),
+                              }}
+                              className="px-2.5 py-2 text-center font-bold border border-slate-300 text-[10px] uppercase tracking-wide !text-slate-800 whitespace-nowrap"
                             >
-                              <div className="sm:col-span-3">
-                                <input
-                                  type="text"
-                                  value={row.tenderId}
-                                  placeholder="Tender ID"
-                                  onChange={(e) => {
-                                    const val = e.target.value;
-                                    setFileWinnerRows((prev) =>
-                                      prev.map((item, i) =>
-                                        i === idx ? { ...item, tenderId: val } : item
-                                      )
-                                    );
-                                  }}
-                                  className="w-full border border-slate-300 focus:border-amber-500 outline-none rounded-lg px-2.5 py-1.5 text-xs font-semibold text-slate-800 bg-white"
-                                />
-                              </div>
-                              <div className="sm:col-span-4">
-                                <input
-                                  type="text"
-                                  value={row.description}
-                                  placeholder="Work / Group (Optional)"
-                                  onChange={(e) => {
-                                    const val = e.target.value;
-                                    setFileWinnerRows((prev) =>
-                                      prev.map((item, i) =>
-                                        i === idx ? { ...item, description: val } : item
-                                      )
-                                    );
-                                  }}
-                                  className="w-full border border-slate-300 focus:border-amber-500 outline-none rounded-lg px-2.5 py-1.5 text-xs font-semibold text-slate-800 bg-white"
-                                />
-                              </div>
-                              <div className="sm:col-span-4">
-                                <input
-                                  type="text"
-                                  value={row.winnerName}
-                                  placeholder="🏆 Winner Contractor Name"
-                                  onChange={(e) => {
-                                    const val = e.target.value;
-                                    setFileWinnerRows((prev) =>
-                                      prev.map((item, i) =>
-                                        i === idx ? { ...item, winnerName: val } : item
-                                      )
-                                    );
-                                  }}
-                                  className="w-full border border-amber-300 focus:border-amber-500 outline-none rounded-lg px-2.5 py-1.5 text-xs font-bold text-amber-900 bg-[#fffbeb]"
-                                />
-                              </div>
-                              <div className="sm:col-span-1 flex justify-end">
-                                <button
-                                  type="button"
-                                  onClick={() =>
-                                    setFileWinnerRows((prev) =>
-                                      prev.length > 1
-                                        ? prev.filter((_, i) => i !== idx)
-                                        : [{ tenderId: "", description: "", winnerName: "" }]
-                                    )
-                                  }
-                                  className="p-1.5 text-rose-500 hover:text-rose-700 hover:bg-rose-50 rounded-lg transition cursor-pointer border-0 bg-transparent"
-                                  title="Remove Row"
-                                >
-                                  <Trash2 className="w-4 h-4" />
-                                </button>
-                              </div>
-                            </div>
-                          ))}
-                        </div>
-                      </div>
-
-                      {/* Optional Upload Replacement Winner Result PDF / Image */}
-                      <div className="border border-dashed border-slate-300 rounded-xl p-3.5 bg-slate-50/70 space-y-2">
-                        <div className="flex items-center justify-between gap-2">
-                          <span className="text-xs font-extrabold text-slate-700 flex items-center gap-1.5">
-                            <Upload className="w-3.5 h-3.5 text-emerald-600" />
-                            Upload Winner Result PDF / Image (Optional)
-                          </span>
-                          {fileWinnerUpload && (
-                            <button
-                              type="button"
-                              onClick={() => setFileWinnerUpload(null)}
-                              className="text-[11px] font-bold text-rose-600 hover:underline bg-transparent border-0 cursor-pointer"
+                              SL.NO
+                            </th>
+                            {fileWinnerTable.headers.map((h, i) => (
+                              <th
+                                key={i}
+                                style={{
+                                  backgroundColor: softenTableColor(
+                                    fileWinnerTable.headerBgColor,
+                                    DEFAULT_LIGHT_LTM_HEADER_BG
+                                  ),
+                                }}
+                                className="px-2.5 py-2 text-left font-bold border border-slate-300 text-[10px] uppercase tracking-wide !text-slate-800 whitespace-normal"
+                              >
+                                {h}
+                              </th>
+                            ))}
+                            <th
+                              style={{
+                                backgroundColor: softenTableColor(
+                                  fileWinnerTable.headerBgColor,
+                                  DEFAULT_LIGHT_LTM_HEADER_BG
+                                ),
+                              }}
+                              className="px-2 py-2 text-center font-bold border border-slate-300 text-[10px] uppercase !text-slate-800 w-10"
                             >
-                              Remove Selected
-                            </button>
-                          )}
-                        </div>
-                        <input
-                          type="file"
-                          accept=".pdf,image/*"
-                          onChange={(e) => setFileWinnerUpload(e.target.files?.[0] || null)}
-                          className="block w-full text-xs text-slate-600 file:mr-3 file:py-1.5 file:px-3 file:rounded-lg file:border-0 file:text-xs file:font-bold file:bg-emerald-50 file:text-emerald-700 hover:file:bg-emerald-100 cursor-pointer"
-                        />
-                        <p className="text-[11px] text-slate-500 font-bangla">
-                          {fileWinnerUpload
-                            ? `নির্বাচিত ফাইল: ${fileWinnerUpload.name}`
-                            : "নতুন রেজাল্ট PDF/ছবি আপলোড না করলে আগের আপলোডকৃত PDF ফাইলটি অপরিবর্তিত থাকবে।"}
-                        </p>
-                      </div>
+                              ✕
+                            </th>
+                          </tr>
+                        </thead>
+                        <tbody>
+                          {fileWinnerTable.rows.map((row, rIdx) => {
+                            const winnerColIdx = fileWinnerTable.headers.length - 1;
+                            const isWinnerRow = Boolean(row[winnerColIdx] && row[winnerColIdx].trim() !== "");
+                            return (
+                              <tr
+                                key={rIdx}
+                                className={
+                                  isWinnerRow
+                                    ? "bg-[#fffbeb] border-l-4 border-l-amber-500"
+                                    : rIdx % 2 === 0
+                                      ? "bg-white"
+                                      : "bg-slate-50/70"
+                                }
+                              >
+                                <td className="px-2 py-2 border border-slate-200 text-center font-bold text-slate-800">
+                                  {rIdx + 1}
+                                </td>
+                                {fileWinnerTable.headers.map((hdr, cIdx) => {
+                                  const isWinnerCell = cIdx === winnerColIdx;
+                                  const isDescCell = cIdx === 1;
+                                  const isMethodCell = cIdx === 3;
+                                  const isNarrowCell = cIdx === 0 || cIdx === 4 || cIdx === 5 || cIdx === 6 || cIdx === 7;
+                                  const val = row[cIdx] ?? "";
+                                  const updateCell = (nextVal: string) => {
+                                    setFileWinnerTable((prev) => {
+                                      if (!prev) return prev;
+                                      const nextRows = prev.rows.map((r, ri) => {
+                                        if (ri !== rIdx) return r;
+                                        const copy = [...r];
+                                        copy[cIdx] = nextVal;
+                                        return copy;
+                                      });
+                                      return { ...prev, rows: nextRows };
+                                    });
+                                  };
+
+                                  return (
+                                    <td key={cIdx} className="p-1.5 border border-slate-200 align-top">
+                                      {isWinnerCell ? (
+                                        <div className="flex items-center gap-1 min-w-[175px]">
+                                          <span className="text-sm select-none">🏆</span>
+                                          <input
+                                            type="text"
+                                            value={val}
+                                            placeholder="Type Winner..."
+                                            onChange={(e) => updateCell(e.target.value)}
+                                            className="w-full border border-amber-300 focus:border-amber-500 outline-none rounded-md px-2 py-1.5 text-xs font-bold text-amber-900 bg-[#fffbeb]"
+                                          />
+                                        </div>
+                                      ) : isDescCell ? (
+                                        <textarea
+                                          rows={2}
+                                          value={val}
+                                          placeholder="Brief Description of Works..."
+                                          onChange={(e) => updateCell(e.target.value)}
+                                          className="w-full min-w-[230px] border border-slate-300 focus:border-emerald-500 outline-none rounded-md px-2 py-1 text-xs font-medium text-slate-800 bg-white resize-y"
+                                        />
+                                      ) : (
+                                        <input
+                                          type="text"
+                                          value={val}
+                                          placeholder={hdr}
+                                          onChange={(e) => updateCell(e.target.value)}
+                                          className={`w-full border border-slate-300 focus:border-emerald-500 outline-none rounded-md px-2 py-1.5 text-xs font-medium text-slate-800 bg-white ${
+                                            isMethodCell
+                                              ? "min-w-[68px] text-center font-bold"
+                                              : isNarrowCell
+                                                ? "min-w-[95px]"
+                                                : "min-w-[125px]"
+                                          }`}
+                                        />
+                                      )}
+                                    </td>
+                                  );
+                                })}
+                                <td className="p-1.5 border border-slate-200 text-center align-middle">
+                                  <button
+                                    type="button"
+                                    onClick={() =>
+                                      setFileWinnerTable((prev) => {
+                                        if (!prev) return prev;
+                                        return {
+                                          ...prev,
+                                          rows:
+                                            prev.rows.length > 1
+                                              ? prev.rows.filter((_, ri) => ri !== rIdx)
+                                              : [createEmptyPdfWinnerRow(quickViewNotice)],
+                                        };
+                                      })
+                                    }
+                                    className="p-1.5 text-rose-500 hover:text-rose-700 hover:bg-rose-50 rounded-md transition cursor-pointer border-0 bg-transparent"
+                                    title="Remove Row"
+                                  >
+                                    <Trash2 className="w-3.5 h-3.5" />
+                                  </button>
+                                </td>
+                              </tr>
+                            );
+                          })}
+                        </tbody>
+                      </table>
                     </div>
                   </div>
                 </div>
               ) : isSelectingWinners && tempTableData ? (
-                <div className="space-y-6">
-                  <p className="text-xs text-amber-600 font-bold bg-amber-50 border border-amber-100 p-3.5 rounded-xl leading-relaxed">
-                    🏆 বিজয়ী নির্বাচন করুন: নিচে টেবিলের <strong>WINNER LIST NAME</strong> কলামের ইনপুট বক্সে বিজয়ী ঠিকাদারের নাম টাইপ করুন। একাধিক বিজয়ী সিলেক্ট করতে পারেন। সেভ করলে ক্যাটাগরি স্বয়ংক্রিয়ভাবে Lottery Result এ আপডেট হবে।
-                  </p>
+                <div className="space-y-5">
+                  <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-3 bg-amber-50 border border-amber-200 p-3.5 rounded-xl">
+                    <p className="text-xs text-amber-800 font-bold leading-relaxed font-bangla m-0">
+                      🏆 বিজয়ী নির্বাচন করুন: নিচে টেবিলের <strong>WINNER LIST NAME</strong> কলামের ইনপুট বক্সে বিজয়ী ঠিকাদারের নাম টাইপ করুন। আংশিক নাম লিখে <strong>Save Draft</strong> করলে নোটিশটি Pending ট্যাবে থাকবে এবং পরে বাকিগুলো যুক্ত করে <strong>Save Winners &amp; Publish</strong> করতে পারবেন।
+                    </p>
+                    <div className="flex items-center gap-2 shrink-0 bg-white border border-amber-200 rounded-xl px-3 py-1.5">
+                      <label className="text-[11px] font-extrabold text-slate-700 uppercase tracking-wider whitespace-nowrap">
+                        Lottery Date:
+                      </label>
+                      <div className="relative">
+                        <input
+                          ref={winnerLotteryDateRef}
+                          type="text"
+                          value={tableWinnerLotteryDate}
+                          onChange={(e) => setTableWinnerLotteryDate(e.target.value)}
+                          placeholder="DD-MM-YYYY"
+                          className="bg-slate-50 border border-slate-200 focus:border-[var(--primary-color)] focus:bg-white outline-none rounded-lg pl-8 pr-2.5 py-1 text-xs font-bold text-slate-800 cursor-pointer w-[135px] transition"
+                        />
+                        <Calendar className="w-3.5 h-3.5 text-slate-400 absolute left-2.5 top-1/2 -translate-y-1/2 pointer-events-none" />
+                      </div>
+                    </div>
+                  </div>
 
                   {tempTableData.tables.map((table: any, tIdx: number) => {
-                    const headerBg = table.headerBgColor || "#ccffff";
+                    const headerBg = softenTableColor(table.headerBgColor, DEFAULT_LIGHT_LTM_HEADER_BG);
                     const headers = table.headers || [];
                     const rows = table.rows || [];
                     const winnerColIdx = headers.findIndex((h: string) =>
@@ -1583,13 +2048,33 @@ export default function NoticesTable({ notices, startIndex, now, activeFilter }:
             </div>
 
             {/* Footer */}
-            <div className="px-3 py-4 border-t border-slate-100 flex justify-between items-center gap-3 shrink-0 bg-slate-50/60">
-              {isSelectingFileWinners ? (
+            <div className="px-4 py-4 border-t border-slate-100 flex flex-wrap justify-between items-center gap-3 shrink-0 bg-slate-50/60">
+              {isSelectingFileWinners && fileWinnerTable ? (
                 <>
-                  <span className="text-xs font-semibold text-amber-600 flex items-center gap-1.5">
-                    🏆 PDF Winner Selection Mode Active
-                  </span>
-                  <div className="flex gap-2">
+                  <div className="flex items-center gap-2.5 flex-wrap">
+                    <span className="text-xs font-semibold text-amber-600 flex items-center gap-1.5">
+                      🏆 PDF Winner Table Mode
+                    </span>
+                    <span className="text-[11px] font-bold text-amber-800 bg-amber-100/80 border border-amber-200 px-2.5 py-0.5 rounded-full font-bangla">
+                      বিজয়ী পূরণ:{" "}
+                      {toBengaliDigits(
+                        fileWinnerTable.rows.filter(
+                          (r) => (r[fileWinnerTable.headers.length - 1] || "").trim() !== ""
+                        ).length
+                      )}{" "}
+                      / {toBengaliDigits(fileWinnerTable.rows.length)}
+                    </span>
+                  </div>
+                  <div className="flex flex-wrap gap-2">
+                    <button
+                      type="button"
+                      disabled={submitWinnersLoading}
+                      onClick={() => handleSaveFileWinners("draft")}
+                      className="bg-amber-500 hover:bg-amber-600 !text-white font-bold px-5 py-2 rounded-xl text-xs uppercase tracking-wider transition active:scale-95 cursor-pointer border-0 flex items-center gap-1.5 disabled:opacity-60"
+                    >
+                      <Save className="w-3.5 h-3.5" />
+                      {submitWinnersLoading && savingAction === "draft" ? "Saving Draft..." : "Save Draft"}
+                    </button>
                     <button
                       type="button"
                       onClick={resetModalState}
@@ -1600,19 +2085,51 @@ export default function NoticesTable({ notices, startIndex, now, activeFilter }:
                     <button
                       type="button"
                       disabled={submitWinnersLoading}
-                      onClick={handleSaveFileWinners}
-                      className="bg-emerald-600 hover:bg-emerald-700 !text-white font-bold px-5 py-2 rounded-xl text-xs uppercase tracking-wider transition active:scale-95 cursor-pointer border-0 flex items-center gap-1.5"
+                      onClick={() => handleSaveFileWinners("publish")}
+                      className="bg-emerald-600 hover:bg-emerald-700 !text-white font-bold px-5 py-2 rounded-xl text-xs uppercase tracking-wider transition active:scale-95 cursor-pointer border-0 flex items-center gap-1.5 disabled:opacity-60"
                     >
-                      {submitWinnersLoading ? "Saving..." : "Save Winners & Publish"}
+                      {submitWinnersLoading && savingAction === "publish" ? "Publishing..." : "Save Winners & Publish"}
                     </button>
                   </div>
                 </>
-              ) : isSelectingWinners ? (
+              ) : isSelectingWinners && tempTableData ? (
                 <>
-                  <span className="text-xs font-semibold text-amber-600 animate-pulse flex items-center gap-1.5">
-                    ⚙ Winner Select Draw Mode Active...
-                  </span>
-                  <div className="flex gap-2">
+                  <div className="flex items-center gap-2.5 flex-wrap">
+                    <span className="text-xs font-semibold text-amber-600 animate-pulse flex items-center gap-1.5">
+                      ⚙ Winner Select Draw Mode Active...
+                    </span>
+                    {(() => {
+                      let totalRows = 0;
+                      let filledRows = 0;
+                      (tempTableData.tables || []).forEach((t: any) => {
+                        const wIdx = (t.headers || []).findIndex((h: string) =>
+                          h.toUpperCase().replace(/\./g, "").includes("WINNER")
+                        );
+                        const rowsArr = t.rows || [];
+                        totalRows += rowsArr.length;
+                        if (wIdx !== -1) {
+                          filledRows += rowsArr.filter(
+                            (r: string[]) => r[wIdx] && r[wIdx].trim() !== ""
+                          ).length;
+                        }
+                      });
+                      return (
+                        <span className="text-[11px] font-bold text-amber-800 bg-amber-100/80 border border-amber-200 px-2.5 py-0.5 rounded-full font-bangla">
+                          বিজয়ী পূরণ: {toBengaliDigits(filledRows)} / {toBengaliDigits(totalRows)}
+                        </span>
+                      );
+                    })()}
+                  </div>
+                  <div className="flex flex-wrap gap-2">
+                    <button
+                      type="button"
+                      disabled={submitWinnersLoading}
+                      onClick={() => handleSaveWinners("draft")}
+                      className="bg-amber-500 hover:bg-amber-600 !text-white font-bold px-5 py-2 rounded-xl text-xs uppercase tracking-wider transition active:scale-95 cursor-pointer border-0 flex items-center gap-1.5 disabled:opacity-60"
+                    >
+                      <Save className="w-3.5 h-3.5" />
+                      {submitWinnersLoading && savingAction === "draft" ? "Saving Draft..." : "Save Draft"}
+                    </button>
                     <button
                       type="button"
                       onClick={resetModalState}
@@ -1623,10 +2140,10 @@ export default function NoticesTable({ notices, startIndex, now, activeFilter }:
                     <button
                       type="button"
                       disabled={submitWinnersLoading}
-                      onClick={handleSaveWinners}
-                      className="bg-emerald-600 hover:bg-emerald-700 !text-white font-bold px-5 py-2 rounded-xl text-xs uppercase tracking-wider transition active:scale-95 cursor-pointer border-0 flex items-center gap-1.5"
+                      onClick={() => handleSaveWinners("publish")}
+                      className="bg-emerald-600 hover:bg-emerald-700 !text-white font-bold px-5 py-2 rounded-xl text-xs uppercase tracking-wider transition active:scale-95 cursor-pointer border-0 flex items-center gap-1.5 disabled:opacity-60"
                     >
-                      {submitWinnersLoading ? "Saving..." : "Save Winners & Publish"}
+                      {submitWinnersLoading && savingAction === "publish" ? "Publishing..." : "Save Winners & Publish"}
                     </button>
                   </div>
                 </>

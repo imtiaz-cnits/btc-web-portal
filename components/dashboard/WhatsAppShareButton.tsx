@@ -1,7 +1,7 @@
 "use client";
 
 import React from "react";
-import { parseNoticeTableData } from "@/lib/tableEngine/normalizer";
+import { parseNoticeTableData, tableSpecToRowsArray } from "@/lib/tableEngine/normalizer";
 
 interface NoticeItem {
   id: string;
@@ -12,6 +12,7 @@ interface NoticeItem {
   content?: string | null;
   publishDate?: Date | string | null;
   lastDate?: Date | string | null;
+  lotteryDate?: Date | string | null;
   tableData?: string | null;
   filePath?: string | null;
 }
@@ -68,8 +69,8 @@ const formatBengaliDate = (dateVal: any): string => {
 
   const datePart = asciiStr.split(/\s+/)[0];
 
-  // 2. Explicit DD-MM-YYYY or DD/MM/YYYY — NEVER pass to new Date()!
-  const dmyMatch = datePart.match(/^(\d{1,2})[-\/](\d{1,2})[-\/](\d{4})$/);
+  // 2. Explicit DD-MM-YYYY, DD/MM/YYYY, or DD.MM.YYYY — NEVER pass to new Date()!
+  const dmyMatch = datePart.match(/^(\d{1,2})[-\/.](\d{1,2})[-\/.](\d{4})$/);
   if (dmyMatch) {
     const day = dmyMatch[1].padStart(2, "0");
     const month = dmyMatch[2].padStart(2, "0");
@@ -77,8 +78,8 @@ const formatBengaliDate = (dateVal: any): string => {
     return `${toBengaliDigits(day)}-${toBengaliDigits(month)}-${toBengaliDigits(year)}ইং`;
   }
 
-  // 3. Explicit YYYY-MM-DD or YYYY/MM/DD
-  const ymdMatch = datePart.match(/^(\d{4})[-\/](\d{1,2})[-\/](\d{1,2})$/);
+  // 3. Explicit YYYY-MM-DD, YYYY/MM/DD, or YYYY.MM.DD
+  const ymdMatch = datePart.match(/^(\d{4})[-\/.](\d{1,2})[-\/.](\d{1,2})$/);
   if (ymdMatch) {
     const year = ymdMatch[1];
     const month = ymdMatch[2].padStart(2, "0");
@@ -107,22 +108,45 @@ const formatBengaliDate = (dateVal: any): string => {
   return `${toBengaliDigits(rawStr.replace(/\//g, "-"))}ইং`;
 };
 
+const formatBengaliSlashDate = (dateVal: any): string => {
+  if (!dateVal) return "";
+  const formattedWithDash = formatBengaliDate(dateVal).replace(/ইং$/u, "").trim();
+  return formattedWithDash.replace(/-/g, "/");
+};
+
 const parseTableMeta = (notice: NoticeItem) => {
   let officeName = "";
   let groupCount = 0;
   let lastDate: any = notice.lastDate;
+  const isWinnerNotice =
+    (notice.category || "").toUpperCase() === "LOTTERY_RESULT" ||
+    (notice.category || "").toLowerCase().includes("result");
 
-  if (notice.tableData) {
+  if (notice.tableData && (notice.type !== "FILE" || isWinnerNotice)) {
     try {
       const v3Data = parseNoticeTableData(notice.tableData);
       if (v3Data.tables && v3Data.tables.length > 0) {
         officeName = v3Data.tables[0].title || (v3Data.tables[0] as any).officeName || "";
-        groupCount = v3Data.tables.reduce((acc: number, t: any) => acc + (t.rows?.length || 0), 0) || 0;
+        groupCount =
+          v3Data.tables.reduce((acc: number, t: any) => {
+            const { headers, rows } = tableSpecToRowsArray(t);
+            if (isWinnerNotice) {
+              const winnerColIdx = (headers || []).findIndex((h: string) =>
+                h.toUpperCase().replace(/\./g, "").includes("WINNER")
+              );
+              const winningRows =
+                winnerColIdx !== -1
+                  ? (rows || []).filter((r: any) => r[winnerColIdx] && String(r[winnerColIdx]).trim() !== "")
+                  : [];
+              return acc + (winningRows.length > 0 ? winningRows.length : (rows?.length || 0));
+            }
+            return acc + (rows?.length || 0);
+          }, 0) || 0;
         if (v3Data.tables[0].lastDateBlock) lastDate = v3Data.tables[0].lastDateBlock;
       }
     } catch (_) {}
   }
-  return { officeName, groupCount, lastDate };
+  return { officeName, groupCount, lastDate, isWinnerNotice };
 };
 
 const formatRichDescriptionText = (raw?: string | null): string => {
@@ -142,10 +166,37 @@ const formatRichDescriptionText = (raw?: string | null): string => {
 
 const buildWhatsAppMessage = (notice: NoticeItem) => {
   const origin = typeof window !== "undefined" ? window.location.origin : "";
-  const { officeName, groupCount, lastDate } = parseTableMeta(notice);
+  const { officeName, groupCount, lastDate, isWinnerNotice } = parseTableMeta(notice);
   const normalizeStr = (s: string) =>
     s ? s.replace(/\s+/g, "").trim().toLowerCase() : "";
   const richDescription = formatRichDescriptionText(notice.content);
+
+  // Winner / Lottery Result dynamic message format:
+  // টেন্ডার নোটিশ । গ্রুপ ০১
+  // স্থানীয় সরকার প্রকৌশল অধিদপ্তর, পাবনা। (LGED)
+  // তারিখ - ০৫/১০/২০২৬ নোটিশের লটারী ফলাফল
+  // {origin}/egp-notice/{id}
+  if (isWinnerNotice) {
+    const displayTitle = (notice.title || officeName || "").trim();
+    const line1 =
+      groupCount > 0
+        ? `টেন্ডার নোটিশ । গ্রুপ ${toBengaliDigits(String(groupCount).padStart(2, "0"))}`
+        : "টেন্ডার নোটিশ";
+    const dateRef = lastDate || notice.lotteryDate || notice.publishDate;
+    const dateSlash = dateRef ? formatBengaliSlashDate(dateRef) : "";
+    const line3 = dateSlash
+      ? `তারিখ - ${dateSlash} নোটিশের লটারী ফলাফল`
+      : "নোটিশের লটারী ফলাফল";
+
+    const winnerLines = [line1];
+    if (displayTitle) {
+      winnerLines.push(displayTitle);
+    }
+    winnerLines.push(line3);
+    winnerLines.push(`${origin}/egp-notice/${notice.id}`);
+
+    return winnerLines.join("\n");
+  }
 
   const lines: string[] = [];
 

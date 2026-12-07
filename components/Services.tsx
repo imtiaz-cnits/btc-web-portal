@@ -20,6 +20,10 @@ import {
   ArrowUpRight,
 } from "lucide-react";
 import { useLanguage } from "@/lib/LanguageContext";
+import {
+  BuildingConstructionWatermark,
+  EgpCardWatermark,
+} from "@/components/ServiceCardWatermarks";
 
 const buildingDesignServices = [
   {
@@ -261,14 +265,15 @@ const Services: React.FC = () => {
                 </div>
               </div>
 
-              <div className="p-5 sm:p-6 flex-1 flex flex-col justify-between gap-3">
-                <div className="grid grid-cols-1 gap-3">
+              <div className="relative p-5 sm:p-6 flex-1 flex flex-col justify-between gap-3 overflow-hidden">
+                <BuildingConstructionWatermark />
+                <div className="relative z-10 grid grid-cols-1 gap-3">
                   {buildingDesignServices.map((service) => {
                     const Icon = service.icon;
                     return (
                       <div
                         key={service.no}
-                        className="group flex items-start gap-3.5 p-3.5 rounded-2xl bg-shade-1/55 hover:bg-emerald-50/90 border border-emerald-100 hover:border-primary/40 transition-all duration-300"
+                        className="group flex items-start gap-3.5 p-3.5 rounded-2xl bg-shade-1/50 hover:bg-emerald-50/90 border border-emerald-100 hover:border-primary/40 transition-all duration-300"
                       >
                         <div className="w-11 h-11 rounded-xl bg-primary/12 group-hover:bg-primary text-primary group-hover:text-white flex items-center justify-center shrink-0 transition-colors duration-300 shadow-xs">
                           <Icon className="w-5 h-5" />
@@ -299,7 +304,7 @@ const Services: React.FC = () => {
                   })}
                 </div>
 
-                <div className="pt-3 mt-1 border-t border-emerald-100 flex items-center justify-between gap-3">
+                <div className="relative z-10 pt-3 mt-1 border-t border-emerald-100 flex items-center justify-between gap-3">
                   <span
                     className={`text-[13px] font-semibold text-text-2 ${
                       isBn ? "font-bangla" : ""
@@ -351,14 +356,15 @@ const Services: React.FC = () => {
                 </div>
               </div>
 
-              <div className="p-5 sm:p-6 flex-1 flex flex-col justify-between gap-3">
-                <div className="grid grid-cols-1 gap-3">
+              <div className="relative p-5 sm:p-6 flex-1 flex flex-col justify-between gap-3 overflow-hidden">
+                <EgpCardWatermark />
+                <div className="relative z-10 grid grid-cols-1 gap-3">
                   {egpTenderServices.map((service) => {
                     const Icon = service.icon;
                     return (
                       <div
                         key={service.no}
-                        className="group flex items-start gap-3.5 p-3.5 rounded-2xl bg-shade-1/55 hover:bg-emerald-50/90 border border-emerald-100 hover:border-primary/40 transition-all duration-300"
+                        className="group flex items-start gap-3.5 p-3.5 rounded-2xl bg-shade-1/50 hover:bg-emerald-50/90 border border-emerald-100 hover:border-primary/40 transition-all duration-300"
                       >
                         <div className="w-11 h-11 rounded-xl bg-primary/12 group-hover:bg-primary text-primary group-hover:text-white flex items-center justify-center shrink-0 transition-colors duration-300 shadow-xs">
                           <Icon className="w-5 h-5" />
@@ -389,7 +395,7 @@ const Services: React.FC = () => {
                   })}
                 </div>
 
-                <div className="pt-3 mt-1 border-t border-emerald-100 flex items-center justify-between gap-3">
+                <div className="relative z-10 pt-3 mt-1 border-t border-emerald-100 flex items-center justify-between gap-3">
                   <span
                     className={`text-[13px] font-semibold text-text-2 ${
                       isBn ? "font-bangla" : ""

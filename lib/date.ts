@@ -94,6 +94,75 @@ export function getDynamicFiscalYear(dateInput?: Date | string | null): string {
   return `${year - 1}-${year}`;
 }
 
+/**
+ * Normalizes any stored notice year ("2026", "2025-2026", null) into Bangladesh Fiscal Year format ("YYYY-YYYY").
+ */
+export function normalizeFiscalYear(
+  yearInput?: string | null,
+  referenceDate?: Date | string | null
+): string {
+  const raw = (yearInput || "").trim();
+  const fyMatch = raw.match(/^(\d{4})\s*[-–/]\s*(\d{2,4})$/);
+  if (fyMatch) {
+    const startYear = parseInt(fyMatch[1], 10);
+    const rawEnd = fyMatch[2];
+    const endYear = rawEnd.length === 2 ? Math.floor(startYear / 100) * 100 + parseInt(rawEnd, 10) : parseInt(rawEnd, 10);
+    return `${startYear}-${endYear}`;
+  }
+
+  // Legacy single 4-digit year (e.g. "2026"): derive exact fiscal year from referenceDate if available in same year
+  const singleYearMatch = raw.match(/^(\d{4})$/);
+  if (singleYearMatch) {
+    const y = parseInt(singleYearMatch[1], 10);
+    if (referenceDate) {
+      const refParsed = parseDateSafe(referenceDate);
+      if (refParsed && !isNaN(refParsed.getTime())) {
+        const refFy = getDynamicFiscalYear(refParsed);
+        if (refFy.includes(String(y))) {
+          return refFy;
+        }
+      }
+    }
+    return `${y}-${y + 1}`;
+  }
+
+  return getDynamicFiscalYear(referenceDate);
+}
+
+/**
+ * Dynamically generates Bangladesh Fiscal Year options (e.g. "2024-2025", "2025-2026", "2026-2027", "2027-2028").
+ * Automatically rolls forward every July 1 without manual updates.
+ */
+export function getFiscalYearOptions(
+  currentDate?: Date | string | null,
+  extraYears: Array<string | null | undefined> = []
+): Array<{ value: string; label: string }> {
+  const currentFy = getDynamicFiscalYear(currentDate);
+  const currentStart = parseInt(currentFy.split("-")[0], 10) || new Date().getFullYear();
+
+  const startMin = Math.min(2024, currentStart - 2);
+  const startMax = currentStart + 5;
+
+  const yearSet = new Set<string>();
+  for (let y = startMin; y <= startMax; y++) {
+    yearSet.add(`${y}-${y + 1}`);
+  }
+
+  extraYears.forEach((raw) => {
+    if (!raw) return;
+    const normalized = normalizeFiscalYear(raw);
+    if (normalized) yearSet.add(normalized);
+  });
+
+  return Array.from(yearSet)
+    .sort((a, b) => {
+      const startA = parseInt(a.split("-")[0], 10) || 0;
+      const startB = parseInt(b.split("-")[0], 10) || 0;
+      return startA - startB;
+    })
+    .map((fy) => ({ value: fy, label: fy }));
+}
+
 export function isDateBeforeDhaka(dateA: Date | string, dateB: Date | string): boolean {
   const dA = parseDateSafe(dateA);
   const dB = parseDateSafe(dateB);

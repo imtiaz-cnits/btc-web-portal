@@ -103,6 +103,13 @@ input, textarea, select, button, table, .font-bangla {
   color: #ffffff !important;
 }
 
+/* Crisp White-Outlined Hero Title Typography (like banner signage) */
+.hero-outline-text {
+  paint-order: stroke fill;
+  -webkit-text-stroke: 4.5px #ffffff;
+  text-shadow: 0 2px 8px rgba(15, 23, 42, 0.14);
+}
+
 /* Dropdown Styles */
 .dropdown-content {
   position: absolute;

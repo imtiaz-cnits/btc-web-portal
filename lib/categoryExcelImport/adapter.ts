@@ -6,6 +6,12 @@
 
 import { CategoryNoticeImportData, NoticeFormStateUpdate } from "./types";
 import { rowsArrayToTableSpec } from "../tableEngine/normalizer";
+import { normalizeFiscalYear } from "../date";
+import {
+  DEFAULT_LIGHT_LTM_HEADER_BG,
+  DEFAULT_LIGHT_OTM_HEADER_BG,
+  LIGHT_WINNER_CELL_BG,
+} from "../tableColors";
 
 /**
  * Strips "#" (SL) column if present as column 0 so NoticeForm receives
@@ -50,13 +56,14 @@ export function adaptCategoryImportToNoticeForm(
   const detectedLocation =
     locationIdx !== -1 && adaptedRows.length > 0 ? adaptedRows[0][locationIdx] : "";
 
-  // Establish default table header background color
-  const headerBgColor = category === "OTM" ? "#059669" : "#0891b2";
+  // Establish default print-friendly light pastel table header background color
+  const headerBgColor =
+    category === "OTM" ? DEFAULT_LIGHT_OTM_HEADER_BG : DEFAULT_LIGHT_LTM_HEADER_BG;
 
   // Establish column colors
   const columnColors = adaptedHeaders.map((hdr) => {
     const isWinner = hdr.toUpperCase().replace(/\./g, "").includes("WINNER");
-    return isWinner ? "#fde047" : "#ffffff";
+    return isWinner ? LIGHT_WINNER_CELL_BG : "#ffffff";
   });
 
   const baseTableId =
@@ -92,7 +99,7 @@ export function adaptCategoryImportToNoticeForm(
     title: noticeDetails.title,
     subTitle: noticeDetails.subTitle,
     category,
-    year: noticeDetails.year,
+    year: normalizeFiscalYear(noticeDetails.year, noticeDetails.publishDate),
     publishDate: noticeDetails.publishDate,
     lastDate: noticeDetails.lastDate,
     lotteryDate: noticeDetails.lotteryDate,

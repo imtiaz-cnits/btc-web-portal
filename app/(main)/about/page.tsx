@@ -6,11 +6,19 @@ import Link from "next/link";
 import { gsap } from "gsap";
 import { ScrollTrigger } from "gsap/ScrollTrigger";
 import { useLanguage } from "@/lib/LanguageContext";
+import {
+  Award,
+  Building2,
+  ShieldCheck,
+  ArrowUpRight,
+  CheckCircle2,
+  ChevronRight,
+} from "lucide-react";
 
 // Assets
 import AboutHeroImage from "@/assets/img/about/about-theame-img.png";
-import TeamImage1 from "@/assets/img/about/team1.png";
-import TeamImage2 from "@/assets/img/about/team2.png";
+import ShahAlomImage from "@/assets/img/about/shah alom 1.png";
+import ImranHasanImage from "@/assets/img/about/imran hasan 1.png";
 import RubelKhanImage from "@/assets/img/about/RUBEL KHAN 1.png";
 import RashedImage from "@/assets/img/about/MD. RASHEDUJJAMAN 1.png";
 import SazzadImage from "@/assets/img/about/MD SAZZAD HOSSAIN 1.png";
@@ -18,7 +26,6 @@ import GalleryImage1 from "@/assets/img/about/gallery1.png";
 import GalleryImage2 from "@/assets/img/about/gallery2.png";
 import GalleryImage3 from "@/assets/img/about/gallery3.png";
 import GalleryImage4 from "@/assets/img/about/gallery4.png";
-import ContactBg from "@/assets/img/about/contact-bg.png";
 
 const staffTeamMembers = [
   {
@@ -138,110 +145,213 @@ const AboutPage: React.FC = () => {
 
   return (
     <div className="about_page_wrapper overflow-hidden pb-20">
-      {/* About Start */}
-      <div className="about_us bg-[var(--secondary-color)] text-center pt-5 overflow-hidden">
+      {/* Modern Architectural About Hero Start */}
+      <div className="about_us bg-[var(--secondary-color)] pt-6 pb-2 overflow-hidden">
         <div className="custom-container">
-          <div className="flex flex-col lg:flex-row gap-4">
-            <div className="w-full flex g-2 items-stretch">
-              <div className="wrapper w-full">
-                <div
-                  className="breadcrumb flex flex-col justify-center w-full rounded-[24px_0px_24px_24px] p-[50px_24px] m-0 bg-no-repeat bg-right relative overflow-hidden"
-                  style={{ backgroundColor: "var(--primary-color)" }}
-                >
+          <div className="relative rounded-[32px] bg-gradient-to-br from-[#eefcf3] via-white to-[#ecfdf5] border border-emerald-200/85 shadow-[0_18px_50px_rgba(90,164,105,0.12)] overflow-hidden p-6 sm:p-10 lg:p-12">
+            {/* Subtle Architectural Grid & Ambient Glows */}
+            <div
+              aria-hidden="true"
+              className="pointer-events-none absolute inset-0 opacity-[0.35]"
+              style={{
+                backgroundImage:
+                  "radial-gradient(rgba(90,164,105,0.28) 1px, transparent 1px)",
+                backgroundSize: "24px 24px",
+              }}
+            />
+            <div
+              aria-hidden="true"
+              className="pointer-events-none absolute -top-24 -left-24 w-72 h-72 rounded-full bg-emerald-300/25 blur-3xl"
+            />
+            <div
+              aria-hidden="true"
+              className="pointer-events-none absolute -bottom-24 -right-24 w-80 h-80 rounded-full bg-primary/20 blur-3xl"
+            />
+            {/* Top Brand Accent Bar */}
+            <div
+              aria-hidden="true"
+              className="absolute inset-x-0 top-0 h-1.5 bg-gradient-to-r from-primary via-emerald-500 to-teal-500"
+            />
+
+            <div className="relative z-10 grid grid-cols-1 lg:grid-cols-12 gap-8 lg:gap-10 items-center">
+              {/* Left Modern Hero Content */}
+              <div className="wrapper lg:col-span-7 text-left space-y-5">
+                {/* Breadcrumb Pill */}
+                <div className="inline-flex items-center gap-2 bg-white/95 backdrop-blur-sm border border-emerald-200/90 px-4 py-1.5 rounded-full shadow-2xs">
+                  <span className="w-2 h-2 rounded-full bg-primary animate-pulse" />
+                  <Link
+                    href="/"
+                    className={`text-xs sm:text-[13px] font-bold text-slate-600 hover:text-primary transition-colors ${
+                      isBn ? "font-bangla" : "font-primary uppercase tracking-wider"
+                    }`}
+                  >
+                    {t("হোম", "HOME")}
+                  </Link>
+                  <ChevronRight className="w-3.5 h-3.5 text-primary" />
+                  <span
+                    className={`text-xs sm:text-[13px] font-extrabold text-primary ${
+                      isBn ? "font-bangla" : "font-primary uppercase tracking-wider"
+                    }`}
+                  >
+                    {t("আমাদের সম্পর্কে", "ABOUT US")}
+                  </span>
+                </div>
+
+                {/* Main Modern Headline */}
+                <div className="space-y-2.5">
+                  <h1
+                    className={`text-[30px] sm:text-[40px] lg:text-[46px] font-extrabold text-slate-900 leading-[1.18] tracking-tight m-0 ${
+                      isBn ? "font-bangla" : "font-primary"
+                    }`}
+                  >
+                    {t(
+                      "নির্ভুল পরিকল্পনা ও আধুনিক নির্মাণে আপনার বিশ্বস্ত সহযোগী",
+                      "Building Modern Infrastructure With Trust & Precision"
+                    )}
+                  </h1>
                   <div
-                    className="absolute inset-0 opacity-20 pointer-events-none bg-right bg-no-repeat"
-                    style={{
-                      backgroundImage: `url(${ContactBg.src})`,
-                      backgroundSize: "contain",
-                    }}
-                  ></div>
-                  <div className="wrapper w-full h-full relative z-10">
-                    <h2
-                      className={`title text-[34px] sm:text-[38px] font-bold text-[var(--secondary-color)] mb-[10px] ${
-                        isBn ? "font-bangla" : "font-primary uppercase"
+                    className={`text-[15.5px] sm:text-[17px] font-medium text-slate-600 leading-relaxed max-w-2xl ${
+                      isBn ? "font-bangla" : "font-secondary"
+                    }`}
+                  >
+                    {t(
+                      "দক্ষতা ও উদ্ভাবনের লক্ষ্যে আধুনিক নির্মাণ প্রযুক্তি, সরঞ্জাম, প্রকৌশল ডিজাইন এবং পেশাদার ই-জিপি টেন্ডার কনসালটেন্সি সেবায় আমরা দীর্ঘ ১১ বছর ধরে নিরলসভাবে কাজ করে যাচ্ছি।",
+                      "Utilizing advanced construction tools, engineering design excellence, and trusted e-GP tender consultancy for over 11 years with efficiency and innovation."
+                    )}
+                  </div>
+                </div>
+
+                {/* Dual Identity Highlight Badges */}
+                <div className="flex flex-wrap items-center gap-2.5 pt-1">
+                  <span
+                    className={`inline-flex items-center gap-2 px-3.5 py-2 rounded-xl bg-white border border-emerald-200/90 shadow-2xs text-xs sm:text-[13.5px] font-bold text-slate-800 ${
+                      isBn ? "font-bangla" : "font-primary"
+                    }`}
+                  >
+                    <Building2 className="w-4 h-4 text-primary shrink-0" />
+                    <span>
+                      {t(
+                        "বিল্ডিং টেকনোলজি এন্ড কন্সালটেন্ট",
+                        "Building Technology & Consultant"
+                      )}
+                    </span>
+                  </span>
+                  <span
+                    className={`inline-flex items-center gap-2 px-3.5 py-2 rounded-xl bg-white border border-emerald-200/90 shadow-2xs text-xs sm:text-[13.5px] font-bold text-slate-800 ${
+                      isBn ? "font-bangla" : "font-primary"
+                    }`}
+                  >
+                    <ShieldCheck className="w-4 h-4 text-emerald-600 shrink-0" />
+                    <span>
+                      {t(
+                        "এস. আলম ইজিপি-টেন্ডার কন্সালটেন্ট",
+                        "S. Alom e-GP Tender Consultant"
+                      )}
+                    </span>
+                  </span>
+                </div>
+
+                {/* Quick Trust Highlights */}
+                <div className="flex flex-wrap gap-x-5 gap-y-2 pt-1">
+                  {[
+                    t("১১+ বছরের অভিজ্ঞতা", "11+ Years Experience"),
+                    t("বুয়েট ইঞ্জিনিয়ার দ্বারা সয়েল টেস্ট", "BUET Engineer Soil Testing"),
+                    t("৯৯.৯৯% সফলতার হার", "99.99% Success Rate"),
+                  ].map((item) => (
+                    <div
+                      key={item}
+                      className={`inline-flex items-center gap-1.5 text-xs sm:text-[13.5px] font-bold text-emerald-800 ${
+                        isBn ? "font-bangla" : "font-secondary"
                       }`}
                     >
-                      {t("আমাদের সম্পর্কে", "ABOUT US")}
-                    </h2>
-                    <div className="wrap inline-block bg-[var(--text-1)] px-3 py-1.5 rounded-full">
-                      <ul className="breadcrumb_item flex items-center justify-center gap-2.5">
-                        <li>
-                          <Link
-                            href="/"
-                            className={`item flex justify-center items-center text-[14px] font-normal !text-secondary transition-all duration-300 cursor-pointer ${
-                              isBn ? "font-bangla" : "font-primary uppercase"
-                            }`}
-                          >
-                            {t("হোম", "HOME")}
-                          </Link>
-                        </li>
-                        <li>
-                          <svg
-                            width="12"
-                            height="12"
-                            viewBox="0 0 24 24"
-                            fill="none"
-                            stroke="var(--primary-color)"
-                            strokeWidth="3"
-                          >
-                            <polyline points="9 18 15 12 9 6"></polyline>
-                          </svg>
-                        </li>
-                        <li>
-                          <span
-                            className={`active_item item flex justify-center items-center text-[14px] font-normal text-[var(--secondary-color)] cursor-pointer ${
-                              isBn ? "font-bangla" : "font-primary uppercase"
-                            }`}
-                          >
-                            {t("আমাদের সম্পর্কে", "ABOUT US")}
-                          </span>
-                        </li>
-                      </ul>
+                      <CheckCircle2 className="w-4 h-4 text-primary shrink-0" />
+                      <span>{item}</span>
+                    </div>
+                  ))}
+                </div>
+
+                {/* Modern CTA Buttons */}
+                <div className="flex flex-wrap items-center gap-3 pt-2">
+                  <Link
+                    href="/contact"
+                    className={`inline-flex items-center gap-2 px-6 py-3 rounded-xl bg-primary hover:bg-[#468c55] !text-white text-sm font-bold shadow-md shadow-emerald-600/20 transition-all duration-300 hover:-translate-y-0.5 ${
+                      isBn ? "font-bangla" : "uppercase tracking-wide font-primary"
+                    }`}
+                  >
+                    <span>{t("যোগাযোগ করুন", "Contact Us")}</span>
+                    <ArrowUpRight className="w-4 h-4" />
+                  </Link>
+                  <Link
+                    href="/egp-notice"
+                    className={`inline-flex items-center gap-2 px-6 py-3 rounded-xl bg-white hover:bg-emerald-50 border border-emerald-300 text-slate-800 hover:text-primary text-sm font-bold shadow-2xs transition-all duration-300 hover:-translate-y-0.5 ${
+                      isBn ? "font-bangla" : "uppercase tracking-wide font-primary"
+                    }`}
+                  >
+                    <span>{t("ই-জিপি নোটিশ দেখুন", "Browse e-GP Notices")}</span>
+                    <ArrowUpRight className="w-4 h-4 text-primary" />
+                  </Link>
+                </div>
+              </div>
+
+              {/* Right Modern Layered Image Showcase */}
+              <div className="lg:col-span-5">
+                <div className="contact_theame relative">
+                  <div className="relative w-full aspect-[4/3] sm:aspect-[16/11] lg:aspect-[5/4] rounded-[26px] overflow-hidden shadow-2xl border-4 border-white bg-white">
+                    <Image
+                      src={AboutHeroImage}
+                      alt="Building Technology & Consultant"
+                      fill
+                      priority
+                      className="object-cover"
+                    />
+                    <div className="absolute inset-0 bg-gradient-to-t from-slate-950/55 via-transparent to-transparent" />
+
+                    {/* Floating Experience Badge Inside Image Frame */}
+                    <div className="absolute bottom-4 left-4 right-4 sm:right-auto bg-white/95 backdrop-blur-md border border-emerald-200 rounded-2xl px-4 py-3 shadow-lg flex items-center gap-3">
+                      <div className="w-11 h-11 rounded-xl bg-gradient-to-br from-primary to-emerald-700 text-white flex items-center justify-center shrink-0 shadow-sm">
+                        <Award className="w-5 h-5" />
+                      </div>
+                      <div className="text-left">
+                        <div className="text-base sm:text-lg font-extrabold text-slate-900 font-primary leading-none">
+                          2015 – 2026
+                        </div>
+                        <div
+                          className={`text-xs font-bold text-primary mt-1 ${
+                            isBn ? "font-bangla" : ""
+                          }`}
+                        >
+                          {t(
+                            "১১ বছরের আস্থা ও সাফল্যের পথচলা",
+                            "11 Years of Excellence & Trust"
+                          )}
+                        </div>
+                      </div>
                     </div>
                   </div>
                 </div>
-                <h3
-                  className={`des text-[18px] font-medium text-[var(--text-2)] m-0 pt-5 text-left ${
-                    isBn ? "font-bangla" : "font-primary"
-                  }`}
-                >
-                  {t(
-                    "দক্ষতা ও উদ্ভাবনের লক্ষ্যে আধুনিক নির্মাণ প্রযুক্তি, সরঞ্জাম ও প্রকৌশল কৌশল ব্যবহার।",
-                    "Utilizing advanced construction tools, equipment, and techniques for efficiency and innovation."
-                  )}
-                </h3>
-              </div>
-            </div>
-            <div className="w-full lg:w-1/2 flex items-stretch mt-5 lg:mt-0">
-              <div className="contact_theame w-full rounded-[24px_25px_24px_0px] overflow-hidden relative min-h-[300px]">
-                <Image
-                  src={AboutHeroImage}
-                  alt="About Hero"
-                  fill
-                  className="w-full h-full object-cover bg-center bg-cover"
-                />
               </div>
             </div>
           </div>
         </div>
       </div>
-      {/* About End */}
+      {/* Modern Architectural About Hero End */}
 
       {/* Project Overview Start */}
-      <div className="project_overview mt-[60px]">
+      <div className="project_overview mt-[48px]">
         <div className="custom-container">
           <div className="count_container space-y-10">
-            {/* Full-Width Counter Grid at Top */}
+            {/* Full-Width Counter Grid at Top (Ordered: Total e-GP Clients, Total Design Clients, Total Projects, Success Rate) */}
             <div className="w-full">
               <div
                 ref={counterStatsRef}
                 className="stats grid grid-cols-2 lg:grid-cols-4 gap-4 sm:gap-5 w-full"
               >
+                {/* 1. Total e-GP Clients = 1,200 */}
                 <div className="stats_item counter_box1 flex flex-col items-center justify-center bg-[var(--secondary-color)] py-6 px-3 rounded-xl text-center shadow-md border border-emerald-100">
                   <h2 className="count flex items-center gap-1 text-[26px] sm:text-[34px] xl:text-[40px] font-primary font-bold whitespace-nowrap">
                     <span
                       className="nmbr font-primary text-[var(--text-1)]"
-                      data-target="550000"
+                      data-target="1200"
                       data-format="indian"
                     >
                       0
@@ -252,15 +362,37 @@ const AboutPage: React.FC = () => {
                       isBn ? "font-bangla" : "font-[var(--secondary-font)] uppercase"
                     }`}
                   >
-                    {t("মোট সাবমিশন", "Total Submission")}
+                    {t("মোট ই-জিপি ক্লায়েন্ট", "Total e-GP Clients")}
                   </p>
                 </div>
+
+                {/* 2. Total Design Clients = 5,50,000 */}
                 <div className="stats_item counter_box2 flex flex-col items-center justify-center bg-[var(--secondary-color)] py-6 px-3 rounded-xl text-center shadow-md border border-emerald-100">
                   <h2 className="count flex items-center gap-1 text-[26px] sm:text-[34px] xl:text-[40px] font-primary font-bold whitespace-nowrap">
                     <span
                       className="nmbr font-primary text-[var(--text-1)]"
-                      data-target="1200"
+                      data-target="550000"
                       data-format="indian"
+                    >
+                      0
+                    </span>
+                  </h2>
+                  <p
+                    className={`counter_title text-xs sm:text-sm font-semibold !text-[var(--text-2)] tracking-wider mt-1 ${
+                      isBn ? "font-bangla" : "font-[var(--secondary-font)] uppercase"
+                    }`}
+                  >
+                    {t("মোট ডিজাইন ক্লায়েন্ট", "Total Design Clients")}
+                  </p>
+                </div>
+
+                {/* 3. Total Projects = 250+ */}
+                <div className="stats_item counter_box3 flex flex-col items-center justify-center bg-[var(--secondary-color)] py-6 px-3 rounded-xl text-center shadow-md border border-emerald-100">
+                  <h2 className="count flex items-center gap-1 text-[26px] sm:text-[34px] xl:text-[40px] font-primary font-bold whitespace-nowrap">
+                    <span
+                      className="nmbr font-primary text-[var(--text-1)]"
+                      data-target="250"
+                      data-format="plain"
                     >
                       0
                     </span>
@@ -271,10 +403,12 @@ const AboutPage: React.FC = () => {
                       isBn ? "font-bangla" : "font-[var(--secondary-font)] uppercase"
                     }`}
                   >
-                    {t("ডিজাইন ক্লায়েন্ট", "Design Clients")}
+                    {t("মোট প্রজেক্ট", "Total Projects")}
                   </p>
                 </div>
-                <div className="stats_item counter_box3 flex flex-col items-center justify-center bg-[var(--secondary-color)] py-6 px-3 rounded-xl text-center shadow-md border border-emerald-100">
+
+                {/* 4. Success Rate = 99.99% */}
+                <div className="stats_item counter_box4 flex flex-col items-center justify-center bg-[var(--secondary-color)] py-6 px-3 rounded-xl text-center shadow-md border border-emerald-100">
                   <h2 className="count flex items-center gap-1 text-[26px] sm:text-[34px] xl:text-[40px] font-primary font-bold whitespace-nowrap">
                     <span
                       className="nmbr font-primary text-[var(--text-1)]"
@@ -293,25 +427,6 @@ const AboutPage: React.FC = () => {
                     }`}
                   >
                     {t("সফলতার হার", "Success Rate")}
-                  </p>
-                </div>
-                <div className="stats_item counter_box4 flex flex-col items-center justify-center bg-[var(--secondary-color)] py-6 px-3 rounded-xl text-center shadow-md border border-emerald-100">
-                  <h2 className="count flex items-center gap-1 text-[26px] sm:text-[34px] xl:text-[40px] font-primary font-bold whitespace-nowrap">
-                    <span
-                      className="nmbr font-primary text-[var(--text-1)]"
-                      data-target="250"
-                      data-format="plain"
-                    >
-                      0
-                    </span>
-                    <span className="suffix text-[var(--primary-color)]">+</span>
-                  </h2>
-                  <p
-                    className={`counter_title text-xs sm:text-sm font-semibold !text-[var(--text-2)] tracking-wider mt-1 ${
-                      isBn ? "font-bangla" : "font-[var(--secondary-font)] uppercase"
-                    }`}
-                  >
-                    {t("প্রজেক্ট", "Projects")}
                   </p>
                 </div>
               </div>
@@ -429,10 +544,10 @@ const AboutPage: React.FC = () => {
             <div className="team_card_wrapper group">
               <div className="card_img relative aspect-square rounded-2xl overflow-hidden shadow-lg bg-white">
                 <Image
-                  src={TeamImage1}
-                  alt="Engr. Md. Shah Alom"
+                  src={ShahAlomImage}
+                  alt="Engr. Md. Shah Alom (Abir)"
                   fill
-                  className="object-cover transition-transform duration-500 ease-in-out group-hover:scale-[1.05] group-hover:rotate-1"
+                  className="object-cover object-top transition-transform duration-500 ease-in-out group-hover:scale-[1.05] group-hover:rotate-1"
                 />
                 <div className="social absolute bottom-[-60px] left-1/2 transform -translate-x-1/2 flex items-center gap-2 transition-all duration-500 ease-in-out group-hover:bottom-5 z-20">
                   <a
@@ -478,10 +593,10 @@ const AboutPage: React.FC = () => {
             <div className="team_card_wrapper group">
               <div className="card_img relative aspect-square rounded-2xl overflow-hidden shadow-lg bg-white">
                 <Image
-                  src={TeamImage2}
-                  alt="MD. Imran Hossain"
+                  src={ImranHasanImage}
+                  alt="MD. Imran Hasan"
                   fill
-                  className="object-cover transition-transform duration-500 ease-in-out group-hover:scale-[1.05] group-hover:rotate-1"
+                  className="object-cover object-top transition-transform duration-500 ease-in-out group-hover:scale-[1.05] group-hover:rotate-1"
                 />
                 <div className="social absolute bottom-[-60px] left-1/2 transform -translate-x-1/2 flex items-center gap-2 transition-all duration-500 ease-in-out group-hover:bottom-5 z-20">
                   <a
@@ -516,7 +631,7 @@ const AboutPage: React.FC = () => {
               </div>
               <div className="details mt-4">
                 <h3 className="name text-[24px] sm:text-[26px] font-medium font-primary text-[var(--text-1)] text-center uppercase">
-                  MD. Imran Hossain
+                  MD. Imran Hasan
                 </h3>
                 <h4 className="profession text-[17px] sm:text-[18px] font-semibold text-[var(--primary-color)] text-center mt-1 uppercase">
                   Executive Director

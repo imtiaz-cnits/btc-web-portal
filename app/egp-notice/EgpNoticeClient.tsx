@@ -11,6 +11,11 @@ import { ScrollTrigger } from "gsap/ScrollTrigger";
 import { useCounter } from "@/lib/hooks/use-gsap";
 import { useLanguage } from "@/lib/LanguageContext";
 import {
+  BlueprintCornerFrame,
+  BuildingConstructionWatermark,
+  EgpCardWatermark,
+} from "@/components/ServiceCardWatermarks";
+import {
   ShieldCheck,
   UserCheck,
   FileSpreadsheet,
@@ -215,37 +220,41 @@ export default function EgpNoticeClient({
       <div className="relative z-10">
         <div className="relative overflow-hidden">
           <NoticeSectionAccentIcons />
-          {/* Clean Highlighted Hero Title (No box/border, original font sizes, Red & Purple colors) + Tabs System */}
+          {/* Blueprint Corner-Framed Hero Title (Centered, Uppercase, Red & Purple White-Outlined) + Tabs System */}
           <div className="tab_section pt-4 pb-3 relative z-10">
             <div className="custom-container text-center">
-              <div className="text-center mb-2.5">
-                <h2
-                  className={`text-[20px] sm:text-[24px] font-bold text-[#dc2626] mb-[2px] leading-[1.3] tracking-tight ${
-                    isBn ? "font-bangla" : "font-primary"
-                  }`}
-                >
-                  {t(
-                    "এস. আলম ইজিপি-টেন্ডার কন্সালটেন্ট",
-                    "S. Alom e-GP Tender Consultant"
-                  )}
-                </h2>
-                <h1
-                  className={`text-[19px] sm:text-[22px] font-bold text-[#7e22ce] mb-[2px] leading-[1.3] tracking-tight ${
-                    isBn ? "font-bangla" : "font-primary"
-                  }`}
-                >
-                  {t("ইজিপি টেন্ডার নোটিশ", "e-GP Tender Notices")}
-                </h1>
-                <div
-                  className={`text-[14px] sm:text-[15px] font-semibold text-primary mb-0 leading-[1.35] ${
-                    isBn ? "font-bangla" : "font-secondary"
-                  }`}
-                >
-                  {t(
-                    "সকল চলমান এলটিএম, ওটিএম ও লটারি নোটিশ সমূহ",
-                    "All Ongoing LTM, OTM & Lottery Notices"
-                  )}
-                </div>
+              <div className="text-center mb-3.5">
+                <BlueprintCornerFrame>
+                  <div className="flex flex-col items-center text-center gap-1.5">
+                    <h2
+                      className={`hero-outline-text text-[24px] sm:text-[32px] lg:text-[38px] font-extrabold uppercase text-[#dc2626] mb-0 leading-[1.2] tracking-tight ${
+                        isBn ? "font-bangla" : "font-primary"
+                      }`}
+                    >
+                      {t(
+                        "এস. আলম ইজিপি-টেন্ডার কনসালটেন্ট",
+                        "S. ALOM E-GP TENDER CONSULTANT"
+                      )}
+                    </h2>
+                    <h1
+                      className={`hero-outline-text text-[23px] sm:text-[30px] lg:text-[35px] font-extrabold uppercase text-[#7e22ce] mb-0 leading-[1.2] tracking-tight ${
+                        isBn ? "font-bangla" : "font-primary"
+                      }`}
+                    >
+                      {t("ইজিপি টেন্ডার নোটিশ", "E-GP TENDER NOTICES")}
+                    </h1>
+                    <div
+                      className={`inline-flex items-center justify-center bg-white px-5 sm:px-7 py-1.5 rounded-full border border-emerald-200/80 shadow-sm text-[13.5px] sm:text-[15.5px] font-bold uppercase text-emerald-800 mt-1.5 leading-snug ${
+                        isBn ? "font-bangla" : "font-secondary tracking-wide"
+                      }`}
+                    >
+                      {t(
+                        "সকল চলমান এলটিএম, ওটিএম ও লটারি নোটিশ সমূহ",
+                        "ALL ONGOING LTM, OTM & LOTTERY NOTICES"
+                      )}
+                    </div>
+                  </div>
+                </BlueprintCornerFrame>
               </div>
 
               <div className="inline-flex flex-wrap justify-center gap-1.5 bg-white/90 backdrop-blur-sm p-1.5 rounded-xl border border-emerald-200/70 shadow-sm">
@@ -378,14 +387,15 @@ export default function EgpNoticeClient({
                     </h3>
                   </div>
 
-                  <div className="p-5 sm:p-6 flex-1 flex flex-col justify-between gap-4">
-                    <div className="flex-1 flex flex-col justify-between gap-3">
+                  <div className="relative p-5 sm:p-6 flex-1 flex flex-col justify-between gap-4 overflow-hidden">
+                    <BuildingConstructionWatermark />
+                    <div className="relative z-10 flex-1 flex flex-col justify-between gap-3">
                       {egpConsultancyServices.map((service) => {
                         const Icon = service.icon;
                         return (
                           <div
                             key={service.no}
-                            className="group flex-1 flex items-center gap-3.5 p-3.5 sm:p-4 rounded-2xl bg-shade-1/55 hover:bg-emerald-50/90 border border-emerald-100 hover:border-primary/40 transition-all duration-300"
+                            className="group flex-1 flex items-center gap-3.5 p-3.5 sm:p-4 rounded-2xl bg-shade-1/50 hover:bg-emerald-50/90 border border-emerald-100 hover:border-primary/40 transition-all duration-300"
                           >
                             <div className="w-11 h-11 rounded-xl bg-primary/12 group-hover:bg-primary text-primary group-hover:text-white flex items-center justify-center shrink-0 transition-colors duration-300 shadow-xs">
                               <Icon className="w-5 h-5" />
@@ -416,7 +426,7 @@ export default function EgpNoticeClient({
                       })}
                     </div>
 
-                    <div className="pt-3 mt-1 border-t border-emerald-100 flex items-center justify-between gap-3 shrink-0">
+                    <div className="relative z-10 pt-3 mt-1 border-t border-emerald-100 flex items-center justify-between gap-3 shrink-0">
                       <span
                         className={`text-[13px] font-semibold text-text-2 ${
                           isBn ? "font-bangla" : ""
@@ -461,12 +471,13 @@ export default function EgpNoticeClient({
                     </h3>
                   </div>
 
-                  <div className="p-5 sm:p-6 flex-1 flex flex-col justify-between gap-4">
-                    <div className="flex-1 flex flex-col justify-between gap-2">
+                  <div className="relative p-5 sm:p-6 flex-1 flex flex-col justify-between gap-4 overflow-hidden">
+                    <EgpCardWatermark />
+                    <div className="relative z-10 flex-1 flex flex-col justify-between gap-2">
                       {newLicenseDepartments.map((dept) => (
                         <div
                           key={dept.no}
-                          className="group flex-1 flex items-center justify-between gap-3 px-3.5 py-2 rounded-xl bg-shade-1/55 hover:bg-emerald-50/95 border border-emerald-100 hover:border-primary/45 transition-all duration-200"
+                          className="group flex-1 flex items-center justify-between gap-3 px-3.5 py-2 rounded-xl bg-shade-1/50 hover:bg-emerald-50/95 border border-emerald-100 hover:border-primary/45 transition-all duration-200"
                         >
                           <div className="flex items-center gap-2.5 min-w-0">
                             <span className="inline-flex items-center justify-center w-6 h-6 rounded-lg bg-primary/15 group-hover:bg-primary text-primary group-hover:text-white text-[11.5px] font-extrabold font-bangla shrink-0 transition-colors">
@@ -483,7 +494,7 @@ export default function EgpNoticeClient({
                       ))}
                     </div>
 
-                    <div className="pt-3 mt-1 border-t border-emerald-100 flex items-center justify-between gap-3 shrink-0">
+                    <div className="relative z-10 pt-3 mt-1 border-t border-emerald-100 flex items-center justify-between gap-3 shrink-0">
                       <span
                         className={`text-[13px] font-semibold text-text-2 ${
                           isBn ? "font-bangla" : ""

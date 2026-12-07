@@ -88,7 +88,11 @@ export default async function PublicEgpNoticePage() {
       year: notice.year || "",
       fileUrl: resolveNoticeFileUrl(notice.filePath),
       category: categoryMap[finalCategory] || "LTM",
-      tableData: notice.tableData || null,
+      // Hide unpublished draft winner tables on FILE notices until published as LOTTERY_RESULT
+      tableData:
+        notice.type === "FILE" && finalCategory !== "LOTTERY_RESULT"
+          ? null
+          : notice.tableData || null,
     };
   });
 

@@ -10,6 +10,15 @@ import {
 } from "@/app/actions/notices";
 import { sanitizeBijoyDeep, autoConvertBijoy } from "@/lib/bijoyToUnicode";
 import { resolveNoticeFileUrl } from "@/lib/fileUrl";
+import { getFiscalYearOptions, normalizeFiscalYear } from "@/lib/date";
+import {
+  DEFAULT_LIGHT_LTM_HEADER_BG,
+  DEFAULT_LIGHT_OTM_HEADER_BG,
+  LIGHT_HEADER_BG_PRESETS,
+  LIGHT_CELL_BG_PRESETS,
+  LIGHT_WINNER_CELL_BG,
+  softenTableColor,
+} from "@/lib/tableColors";
 import ExcelImportModal from "@/components/dashboard/ExcelImportModal";
 import CategoryExcelImportModal from "@/components/dashboard/CategoryExcelImport/CategoryExcelImportModal";
 import { adaptCategoryImportToNoticeForm } from "@/lib/categoryExcelImport/adapter";
@@ -515,21 +524,17 @@ const isCurrencyColumn = (hdr: string) => {
 };
 
 const getHeaderTextColor = (bgColor: string) => {
-  if (!bgColor) return "text-white";
-  const lower = bgColor.toLowerCase().trim();
-  const lightColors = [
-    "#ffffff",
-    "#fff",
-    "#22d3ee",
-    "#34d399",
-    "#4ade80",
-    "#fef08a",
-    "#a7f3d0",
-    "#bae6fd",
-    "#fecdd3",
-    "#ccffff",
-  ];
-  return lightColors.includes(lower) ? "text-slate-800" : "text-white";
+  if (!bgColor) return "text-slate-800";
+  const softened = softenTableColor(bgColor);
+  const m = softened.match(/^#([0-9a-f]{6})$/i);
+  if (m) {
+    const r = parseInt(m[1].slice(0, 2), 16);
+    const g = parseInt(m[1].slice(2, 4), 16);
+    const b = parseInt(m[1].slice(4, 6), 16);
+    const lum = 0.299 * r + 0.587 * g + 0.114 * b;
+    return lum >= 165 ? "text-slate-800" : "text-white";
+  }
+  return "text-slate-800";
 };
 
 const formatInputCurrency = (value: string) => {
@@ -1238,8 +1243,8 @@ export default function NoticeForm({ notice }: NoticeFormProps) {
   }, []);
   const [category, setCategory] = useState(notice?.category || "OTM");
   const [status, setStatus] = useState(notice?.status || "active");
-  const [year, setYear] = useState(
-    notice?.year || new Date().getFullYear().toString(),
+  const [year, setYear] = useState(() =>
+    normalizeFiscalYear(notice?.year, notice?.publishDate || notice?.createdAt),
   );
 
   // Schedule Modal State
@@ -1533,7 +1538,7 @@ export default function NoticeForm({ notice }: NoticeFormProps) {
     setTitle(formUpdate.title);
     setSubTitle(formUpdate.subTitle);
     setCategory(formUpdate.category);
-    setYear(formUpdate.year);
+    setYear(normalizeFiscalYear(formUpdate.year, formUpdate.publishDate));
     if (formUpdate.publishDate) setPublishDate(formUpdate.publishDate);
     setLastDate(formUpdate.lastDate || "");
     if (formUpdate.lotteryDate) setLotteryDate(formUpdate.lotteryDate);
@@ -1882,8 +1887,15 @@ export default function NoticeForm({ notice }: NoticeFormProps) {
                 bottomWarning: table.bottomWarning || v3Data.sharedFooter?.bottomWarning || "",
                 headers,
                 rows: formattedRows,
-                columnColors,
-                headerBgColor: table.headerBgColor,
+                columnColors: columnColors.map((c: string) =>
+                  softenTableColor(c, "#ffffff", 232)
+                ),
+                headerBgColor: softenTableColor(
+                  table.headerBgColor,
+                  (notice?.category || category) === "OTM"
+                    ? DEFAULT_LIGHT_OTM_HEADER_BG
+                    : DEFAULT_LIGHT_LTM_HEADER_BG
+                ),
               };
             });
             setTablesList(formattedTables);
@@ -1919,9 +1931,10 @@ export default function NoticeForm({ notice }: NoticeFormProps) {
         });
 
         const initialColors = targetHeaders.map((hdr) =>
-          hdr === "WINNER LIST NAME" ? "#fde047" : "#ffffff",
+          hdr === "WINNER LIST NAME" ? LIGHT_WINNER_CELL_BG : "#ffffff",
         );
-        const defaultHeaderBg = category === "OTM" ? "#059669" : "#0891b2";
+        const defaultHeaderBg =
+          category === "OTM" ? DEFAULT_LIGHT_OTM_HEADER_BG : DEFAULT_LIGHT_LTM_HEADER_BG;
 
         setTablesList([
           {
@@ -2047,8 +2060,8 @@ export default function NoticeForm({ notice }: NoticeFormProps) {
         // Setup/Migrate column background colors
         const currentColors = table.columnColors || [];
         const migratedColors = targetHeaders.map((newHdr, newColIdx) => {
-          // Defaults: deep yellow for WINNER LIST NAME
-          if (newHdr === "WINNER LIST NAME") return "#fde047";
+          // Light pastel yellow for WINNER LIST NAME
+          if (newHdr === "WINNER LIST NAME") return LIGHT_WINNER_CELL_BG;
 
           // Match existing color if possible
           const oldColIdx = currentHeaders.findIndex((oldHdr: string) => {
@@ -2059,14 +2072,14 @@ export default function NoticeForm({ notice }: NoticeFormProps) {
             );
           });
           if (oldColIdx !== -1 && currentColors[oldColIdx]) {
-            return currentColors[oldColIdx];
+            return softenTableColor(currentColors[oldColIdx], "#ffffff", 232);
           }
           return "#ffffff"; // default cell bg
         });
 
         let defaultHeaderBg = table.headerBgColor;
 
-        // Set dynamic default header colors based on LTM vs OTM style
+        // Set dynamic default light header colors based on LTM vs OTM style
         if (
           !defaultHeaderBg ||
           defaultHeaderBg === "#ccffff" ||
@@ -2074,9 +2087,14 @@ export default function NoticeForm({ notice }: NoticeFormProps) {
           defaultHeaderBg === "#22d3ee" ||
           defaultHeaderBg === "#34d399" ||
           defaultHeaderBg === "#0891b2" ||
-          defaultHeaderBg === "#059669"
+          defaultHeaderBg === "#059669" ||
+          defaultHeaderBg === DEFAULT_LIGHT_LTM_HEADER_BG ||
+          defaultHeaderBg === DEFAULT_LIGHT_OTM_HEADER_BG
         ) {
-          defaultHeaderBg = category === "OTM" ? "#059669" : "#0891b2";
+          defaultHeaderBg =
+            category === "OTM" ? DEFAULT_LIGHT_OTM_HEADER_BG : DEFAULT_LIGHT_LTM_HEADER_BG;
+        } else {
+          defaultHeaderBg = softenTableColor(defaultHeaderBg);
         }
 
         const updatedSub = getFormattedSubTitle(table.subTitle || "", category);
@@ -2126,9 +2144,10 @@ export default function NoticeForm({ notice }: NoticeFormProps) {
       });
 
       const initialColors = targetHeaders.map((hdr) =>
-        hdr === "WINNER LIST NAME" ? "#fde047" : "#ffffff",
+        hdr === "WINNER LIST NAME" ? LIGHT_WINNER_CELL_BG : "#ffffff",
       );
-      const defaultHeaderBg = category === "OTM" ? "#059669" : "#0891b2";
+      const defaultHeaderBg =
+        category === "OTM" ? DEFAULT_LIGHT_OTM_HEADER_BG : DEFAULT_LIGHT_LTM_HEADER_BG;
 
       const cleanExistingSub = (subTitle || "")
         .replace(/\s*\(OTM\s+Method\)/gi, "")
@@ -2758,11 +2777,8 @@ export default function NoticeForm({ notice }: NoticeFormProps) {
     handleSubmit(fakeEvent, "active", combinedDateTime);
   };
 
-  // Generate Year Array (Extend up to 2050)
-  const years = Array.from({ length: 27 }, (_, i) => ({
-    value: (2024 + i).toString(),
-    label: (2024 + i).toString(),
-  }));
+  // Dynamic Bangladesh Fiscal Year options (June/July cycle: 2024-2025, 2025-2026, 2026-2027, ...)
+  const years = getFiscalYearOptions(new Date(), [year]);
 
   const categoryOptions = [
     { value: "OTM", label: "OTM" },
@@ -3498,18 +3514,12 @@ export default function NoticeForm({ notice }: NoticeFormProps) {
                       </span>
 
                       <div className="flex flex-wrap items-center gap-3">
-                        {/* Header BG Color Selector */}
+                        {/* Print-Friendly Light Header BG Color Selector */}
                         <div className="flex items-center gap-1 mr-2">
                           <span className="text-[10px] font-bold text-slate-400 uppercase tracking-wider mr-1">
                             BG:
                           </span>
-                          {[
-                            { hex: "#0890b2c0", name: "Cyan" },
-                            { hex: "#16a34ab7", name: "Green" },
-                            { hex: "#0d9489b2", name: "Teal" },
-                            { hex: "#ea5a0c8f", name: "Orange" },
-                            { hex: "#47556998", name: "Slate" },
-                          ].map((clr) => (
+                          {LIGHT_HEADER_BG_PRESETS.map((clr) => (
                             <button
                               key={clr.hex}
                               type="button"
@@ -3520,12 +3530,14 @@ export default function NoticeForm({ notice }: NoticeFormProps) {
                                   clr.hex,
                                 )
                               }
-                              className={`w-5 h-5 rounded-md border transition transform hover:scale-110 active:scale-95 cursor-pointer ${(table.headerBgColor ||
-                                (category === "OTM"
-                                  ? "#059669"
-                                  : "#0891b2")) === clr.hex
+                              className={`w-5 h-5 rounded-md border transition transform hover:scale-110 active:scale-95 cursor-pointer ${softenTableColor(
+                                table.headerBgColor,
+                                category === "OTM"
+                                  ? DEFAULT_LIGHT_OTM_HEADER_BG
+                                  : DEFAULT_LIGHT_LTM_HEADER_BG
+                              ) === clr.hex
                                 ? "border-slate-800 ring-1 ring-slate-400"
-                                : "border-slate-200"
+                                : "border-slate-300"
                                 }`}
                               style={{ backgroundColor: clr.hex }}
                               title={`Set header bg to ${clr.name}`}
@@ -3577,9 +3589,12 @@ export default function NoticeForm({ notice }: NoticeFormProps) {
                         <thead
                           className="border-b border-slate-200 sticky top-0 font-bold"
                           style={{
-                            backgroundColor:
-                              table.headerBgColor ||
-                              (category === "OTM" ? "#059669" : "#0891b2"),
+                            backgroundColor: softenTableColor(
+                              table.headerBgColor,
+                              category === "OTM"
+                                ? DEFAULT_LIGHT_OTM_HEADER_BG
+                                : DEFAULT_LIGHT_LTM_HEADER_BG
+                            ),
                           }}
                         >
                           <tr className="divide-x divide-slate-200">
@@ -3595,9 +3610,12 @@ export default function NoticeForm({ notice }: NoticeFormProps) {
                                   lowerHdr === "sl";
                                 if (isSlNo) return null;
 
-                                const headerBg =
-                                  table.headerBgColor ||
-                                  (category === "OTM" ? "#059669" : "#0891b2");
+                                const headerBg = softenTableColor(
+                                  table.headerBgColor,
+                                  category === "OTM"
+                                    ? DEFAULT_LIGHT_OTM_HEADER_BG
+                                    : DEFAULT_LIGHT_LTM_HEADER_BG
+                                );
                                 const minWidthValue = getColumnMinWidth(hdr);
                                 const showLabel =
                                   parseInt(minWidthValue) >= 120;
@@ -3652,13 +3670,7 @@ export default function NoticeForm({ notice }: NoticeFormProps) {
                                           Cell Color:
                                         </span>
                                         <div className="flex gap-0.5 ml-auto">
-                                          {[
-                                            { hex: "#ffffff", name: "White" },
-                                            { hex: "#fde047", name: "Yellow" },
-                                            { hex: "#86efac", name: "Green" },
-                                            { hex: "#93c5fd", name: "Blue" },
-                                            { hex: "#fca5a5", name: "Pink" },
-                                          ].map((clr) => (
+                                          {LIGHT_CELL_BG_PRESETS.map((clr) => (
                                             <button
                                               key={clr.hex}
                                               type="button"
@@ -3669,9 +3681,12 @@ export default function NoticeForm({ notice }: NoticeFormProps) {
                                                   clr.hex,
                                                 )
                                               }
-                                              className={`w-2 h-2 rounded-full border border-slate-400 transition transform hover:scale-120 active:scale-95 cursor-pointer ${(table.columnColors?.[cIdx] ||
-                                                "#ffffff") === clr.hex
-                                                ? "ring-1 ring-slate-600"
+                                              className={`w-2.5 h-2.5 rounded-full border border-slate-400 transition transform hover:scale-120 active:scale-95 cursor-pointer ${softenTableColor(
+                                                table.columnColors?.[cIdx],
+                                                "#ffffff",
+                                                232
+                                              ) === clr.hex
+                                                ? "ring-1 ring-slate-700"
                                                 : ""
                                                 }`}
                                               style={{
@@ -3689,18 +3704,23 @@ export default function NoticeForm({ notice }: NoticeFormProps) {
                             )}
                             <th
                               className={`p-1 w-8 text-center text-[10px] ${getHeaderTextColor(
-                                table.headerBgColor ||
-                                (category === "OTM"
-                                  ? "#059669"
-                                  : "#0891b2"),
+                                softenTableColor(
+                                  table.headerBgColor,
+                                  category === "OTM"
+                                    ? DEFAULT_LIGHT_OTM_HEADER_BG
+                                    : DEFAULT_LIGHT_LTM_HEADER_BG
+                                ),
                               ) === "text-white"
                                 ? "text-white"
                                 : "text-slate-700"
                                 }`}
                               style={{
-                                backgroundColor:
-                                  table.headerBgColor ||
-                                  (category === "OTM" ? "#059669" : "#0891b2"),
+                                backgroundColor: softenTableColor(
+                                  table.headerBgColor,
+                                  category === "OTM"
+                                    ? DEFAULT_LIGHT_OTM_HEADER_BG
+                                    : DEFAULT_LIGHT_LTM_HEADER_BG
+                                ),
                               }}
                             >
                               Del

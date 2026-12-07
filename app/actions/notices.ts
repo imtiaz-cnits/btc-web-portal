@@ -9,6 +9,7 @@ import fs from "fs/promises";
 import path from "path";
 import { formatDateDhaka, getEndOfDayDhaka, isDateBeforeDhaka, parseDateSafe } from "@/lib/date";
 import { normalizeNoticeTableData, serializeNoticeTableData } from "@/lib/tableEngine/normalizer";
+import { DEFAULT_LIGHT_LTM_HEADER_BG, LIGHT_WINNER_CELL_BG } from "@/lib/tableColors";
 
 export async function createNotice(formData: FormData) {
   const session = await getServerSession(authOptions);
@@ -247,20 +248,54 @@ export async function getRecentNotices() {
   }
 }
 
-export async function saveNoticeWinners(id: string, tableData: string, pdfBase64?: string) {
+export async function saveNoticeWinners(
+  id: string,
+  tableData: string,
+  pdfBase64?: string,
+  options?: { mode?: "publish" | "draft"; lotteryDate?: string }
+) {
   const session = await getServerSession(authOptions);
   if (!session?.user) {
     return { success: false, message: "Unauthorized. Please login again." };
   }
 
+  const mode = options?.mode === "draft" ? "draft" : "publish";
+  const lotteryDateStr = (options?.lotteryDate || "").trim();
+
   try {
+    const existing = await prisma.notice.findUnique({ where: { id } });
+    if (!existing) {
+      return { success: false, message: "Notice not found." };
+    }
+
+    if (mode === "draft") {
+      await prisma.notice.update({
+        where: { id },
+        data: {
+          tableData,
+        },
+      });
+
+      revalidatePath("/admin/egp-notices");
+      revalidatePath(`/egp-notice/${id}`);
+      return {
+        success: true,
+        message: "বিজয়ীর তালিকা ড্রাফট হিসেবে সেভ হয়েছে! নোটিশটি Pending ট্যাবে থাকবে এবং পরে বাকিগুলো যুক্ত করে পাবলিশ করতে পারবেন।",
+      };
+    }
+
+    const nextLotteryDate = lotteryDateStr
+      ? parseDateSafe(lotteryDateStr)
+      : existing.lotteryDate || new Date();
+
     await prisma.notice.update({
       where: { id },
       data: {
         category: "LOTTERY_RESULT",
-        tableData: tableData,
+        tableData,
         filePath: null,
-      }
+        lotteryDate: nextLotteryDate,
+      },
     });
 
     revalidatePath("/admin/egp-notices");
@@ -281,12 +316,16 @@ export async function saveFileNoticeWinners(formData: FormData) {
   }
 
   const id = ((formData.get("id") as string) || "").trim();
+  const mode = ((formData.get("mode") as string) || "publish").trim() === "draft" ? "draft" : "publish";
   const lotteryDateStr = ((formData.get("lotteryDate") as string) || "").trim();
-  const winnersJson = ((formData.get("winnersJson") as string) || "[]").trim();
-  const winnerFile = formData.get("winnerFile") as File | null;
+  const tableData = ((formData.get("tableData") as string) || "").trim();
 
   if (!id) {
     return { success: false, message: "Invalid notice ID." };
+  }
+
+  if (!tableData) {
+    return { success: false, message: "কমপক্ষে একটি সারি ও বিজয়ীর তথ্য যুক্ত করুন।" };
   }
 
   try {
@@ -295,77 +334,35 @@ export async function saveFileNoticeWinners(formData: FormData) {
       return { success: false, message: "Notice not found." };
     }
 
-    let winnerRows: Array<{ tenderId?: string; description?: string; winnerName?: string }> = [];
-    try {
-      const parsed = JSON.parse(winnersJson);
-      if (Array.isArray(parsed)) {
-        winnerRows = parsed.filter(
-          (r) =>
-            (r?.winnerName && String(r.winnerName).trim() !== "") ||
-            (r?.tenderId && String(r.tenderId).trim() !== "")
-        );
-      }
-    } catch {
-      winnerRows = [];
-    }
+    if (mode === "draft") {
+      await prisma.notice.update({
+        where: { id },
+        data: {
+          tableData,
+        },
+      });
 
-    let nextFilePath = existing.filePath || null;
-    let uploadedNewFile = false;
-    if (winnerFile && winnerFile.size > 0) {
-      const uploaded = await uploadFile(winnerFile);
-      if (uploaded) {
-        nextFilePath = uploaded;
-        uploadedNewFile = true;
-      }
-    }
-
-    if (winnerRows.length === 0 && !uploadedNewFile && existing.category !== "LOTTERY_RESULT") {
+      revalidatePath("/admin/egp-notices");
+      revalidatePath(`/egp-notice/${id}`);
       return {
-        success: false,
-        message: "কমপক্ষে একজন বিজয়ীর নাম লিখুন অথবা রেজাল্ট PDF/ছবি আপলোড করুন।",
+        success: true,
+        message: "PDF নোটিশের বিজয়ী তালিকা ড্রাফট হিসেবে সেভ হয়েছে! নোটিশটি Pending ট্যাবে থাকবে।",
       };
-    }
-
-    let nextTableData: string | null = null;
-    if (winnerRows.length > 0) {
-      const publishDateDisplay = existing.publishDate
-        ? formatDateDhaka(existing.publishDate)
-        : "";
-      const v2Payload = {
-        version: "v2",
-        tables: [
-          {
-            id: `file-winner-${Date.now()}`,
-            type: "LOTTERY_RESULT",
-            officeName: existing.title,
-            subTitle: "Lottery Winner Result",
-            noticeDateBlock: publishDateDisplay,
-            headerBgColor: "#0891b2",
-            headers: ["Tender Id", "Brief Description Of Works", "WINNER LIST NAME"],
-            columnColors: ["#ffffff", "#ffffff", "#fde047"],
-            rows: winnerRows.map((r) => [
-              String(r.tenderId || "").trim(),
-              String(r.description || "").trim(),
-              String(r.winnerName || "").trim(),
-            ]),
-          },
-        ],
-      };
-      const v3Payload = normalizeNoticeTableData(v2Payload);
-      nextTableData = serializeNoticeTableData(v3Payload);
     }
 
     const nextLotteryDate = lotteryDateStr
       ? parseDateSafe(lotteryDateStr)
       : existing.lotteryDate || new Date();
 
+    // On Publish: convert PDF winner into pure Winner Table (remove old PDF filePath so only the print Winner Table displays)
     await prisma.notice.update({
       where: { id },
       data: {
         category: "LOTTERY_RESULT",
+        type: "TABLE",
         status: "active",
-        filePath: nextFilePath,
-        tableData: nextTableData,
+        tableData,
+        filePath: null,
         lotteryDate: nextLotteryDate,
       },
     });

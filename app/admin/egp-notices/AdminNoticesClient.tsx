@@ -3,7 +3,13 @@
 import React, { useState, useEffect, useMemo, useRef } from "react";
 import Link from "next/link";
 import { useSearchParams } from "next/navigation";
-import { isNoticeExpired, sortNoticesByDates } from "@/lib/date";
+import {
+  formatDateDhaka,
+  getFiscalYearOptions,
+  isNoticeExpired,
+  normalizeFiscalYear,
+  sortNoticesByDates,
+} from "@/lib/date";
 import NoticesTable from "@/components/dashboard/NoticesTable";
 import {
   Plus,
@@ -11,6 +17,9 @@ import {
   ChevronLeft,
   ChevronRight,
   ChevronDown,
+  CalendarRange,
+  Search,
+  X,
 } from "lucide-react";
 
 export interface SerializedAdminNotice {
@@ -33,6 +42,7 @@ interface AdminNoticesClientProps {
   initialNotices: SerializedAdminNotice[];
   initialFilter: string;
   initialSearch: string;
+  initialYear: string;
   initialPage: number;
   initialLimit: number;
   now: string;
@@ -42,7 +52,6 @@ const ALLOWED_FILTERS = new Set([
   "live-ltm",
   "live-otm",
   "rich-description",
-  "published",
   "pending",
   "winners",
   "draft",
@@ -51,10 +60,59 @@ const ALLOWED_FILTERS = new Set([
 
 const LIMITS = [10, 30, 50, 100];
 
+/**
+ * Extracts a flat lowercase searchable string covering EVERYTHING in a notice:
+ * title, fiscal year, raw year, category, type, status, dates, rich content, and tableData (Tender IDs, works, locations, winners).
+ */
+function buildNoticeSearchHaystack(
+  n: SerializedAdminNotice,
+  fiscalYear: string,
+  nowDate: Date
+): string {
+  const parts: string[] = [
+    n.title || "",
+    n.year || "",
+    fiscalYear,
+    n.category || "",
+    (n.category || "").replace(/_/g, " "),
+    n.type || "",
+    n.status || "",
+  ];
+
+  // Computed human status keywords
+  if (n.status !== "active") {
+    parts.push("draft", "inactive");
+  } else if (n.publishDate && new Date(n.publishDate) > nowDate) {
+    parts.push("scheduled");
+  } else if (n.category === "LOTTERY_RESULT") {
+    parts.push("winner", "winner publish", "lottery result");
+  } else if (n.lastDate && isNoticeExpired(n.lastDate, nowDate)) {
+    parts.push(n.category === "OTM" || n.type === "TEXT" ? "expired" : "pending");
+  } else {
+    parts.push("active", "live");
+  }
+
+  if (n.publishDate) parts.push(formatDateDhaka(n.publishDate));
+  if (n.lastDate) parts.push(formatDateDhaka(n.lastDate));
+  if (n.lotteryDate) parts.push(formatDateDhaka(n.lotteryDate));
+
+  if (n.content) {
+    parts.push(n.content.replace(/<[^>]+>/g, " "));
+  }
+
+  if (n.tableData) {
+    // Strip JSON punctuation so searching Tender IDs, descriptions, locations, winners works seamlessly
+    parts.push(n.tableData.replace(/[{}\[\]"]/g, " "));
+  }
+
+  return parts.join(" ").toLowerCase();
+}
+
 export default function AdminNoticesClient({
   initialNotices,
   initialFilter,
   initialSearch,
+  initialYear,
   initialPage,
   initialLimit,
   now,
@@ -63,6 +121,8 @@ export default function AdminNoticesClient({
   const [filter, setFilter] = useState<string>(
     ALLOWED_FILTERS.has(initialFilter) ? initialFilter : "live-ltm"
   );
+  const [selectedYear, setSelectedYear] = useState<string>(initialYear || "all");
+  const [localSearch, setLocalSearch] = useState<string>(initialSearch || "");
   const [currentPage, setCurrentPage] = useState<number>(
     Number.isFinite(initialPage) && initialPage > 0 ? initialPage : 1
   );
@@ -70,19 +130,30 @@ export default function AdminNoticesClient({
     LIMITS.includes(initialLimit) ? initialLimit : 10
   );
   const [limitMenuOpen, setLimitMenuOpen] = useState(false);
+  const [yearMenuOpen, setYearMenuOpen] = useState(false);
   const limitDropdownRef = useRef<HTMLDivElement>(null);
+  const yearDropdownRef = useRef<HTMLDivElement>(null);
 
-  // Sync live search query from AdminSearchBar in AdminLayout
+  // Sync topbar search parameter into local search when URL search changes
   const urlSearch = searchParams?.get("search");
-  const query = (urlSearch !== null && urlSearch !== undefined ? urlSearch : initialSearch)
-    .toLowerCase()
-    .trim();
+  useEffect(() => {
+    if (urlSearch !== null && urlSearch !== undefined && urlSearch !== localSearch) {
+      setLocalSearch(urlSearch);
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [urlSearch]);
 
-  // Sync if URL filter/limit/page changes externally (e.g. browser Back/Forward)
+  const query = localSearch.toLowerCase().trim();
+
+  // Sync if URL filter/year/limit/page changes externally (e.g. browser Back/Forward)
   useEffect(() => {
     const paramFilter = searchParams?.get("filter");
     if (paramFilter && ALLOWED_FILTERS.has(paramFilter) && paramFilter !== filter) {
       setFilter(paramFilter);
+    }
+    const paramYear = searchParams?.get("year");
+    if (paramYear && paramYear !== selectedYear) {
+      setSelectedYear(paramYear);
     }
     const paramLimit = parseInt(searchParams?.get("limit") || "", 10);
     if (LIMITS.includes(paramLimit) && paramLimit !== currentLimit) {
@@ -95,19 +166,20 @@ export default function AdminNoticesClient({
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [searchParams]);
 
-  // Reset to page 1 when search query changes
+  // Reset to page 1 when search query or year changes
   useEffect(() => {
     setCurrentPage(1);
-  }, [query]);
+  }, [query, selectedYear]);
 
-  // Close limit dropdown on outside click
+  // Close dropdowns on outside click
   useEffect(() => {
     const handleClickOutside = (event: MouseEvent) => {
-      if (
-        limitDropdownRef.current &&
-        !limitDropdownRef.current.contains(event.target as Node)
-      ) {
+      const target = event.target as Node;
+      if (limitDropdownRef.current && !limitDropdownRef.current.contains(target)) {
         setLimitMenuOpen(false);
+      }
+      if (yearDropdownRef.current && !yearDropdownRef.current.contains(target)) {
+        setYearMenuOpen(false);
       }
     };
     document.addEventListener("mousedown", handleClickOutside);
@@ -115,11 +187,21 @@ export default function AdminNoticesClient({
   }, []);
 
   // Update browser URL cleanly without triggering Next.js RSC roundtrip / blank transition
-  const syncUrl = (nextFilter: string, nextPage: number, nextLimit: number) => {
+  const syncUrl = (
+    nextFilter: string,
+    nextPage: number,
+    nextLimit: number,
+    nextYear: string
+  ) => {
     if (typeof window === "undefined") return;
     const params = new URLSearchParams(window.location.search);
     params.set("filter", nextFilter);
     params.set("limit", String(nextLimit));
+    if (nextYear && nextYear !== "all") {
+      params.set("year", nextYear);
+    } else {
+      params.delete("year");
+    }
     if (nextPage > 1) {
       params.set("page", String(nextPage));
     } else {
@@ -133,61 +215,105 @@ export default function AdminNoticesClient({
   const handleTabChange = (nextFilter: string) => {
     setFilter(nextFilter);
     setCurrentPage(1);
-    syncUrl(nextFilter, 1, currentLimit);
+    syncUrl(nextFilter, 1, currentLimit, selectedYear);
+  };
+
+  const handleYearChange = (nextYear: string) => {
+    setSelectedYear(nextYear);
+    setCurrentPage(1);
+    setYearMenuOpen(false);
+    syncUrl(filter, 1, currentLimit, nextYear);
   };
 
   const handleLimitChange = (nextLimit: number) => {
     setCurrentLimit(nextLimit);
     setCurrentPage(1);
     setLimitMenuOpen(false);
-    syncUrl(filter, 1, nextLimit);
+    syncUrl(filter, 1, nextLimit, selectedYear);
   };
 
   const handlePageChange = (nextPage: number) => {
     setCurrentPage(nextPage);
-    syncUrl(filter, nextPage, currentLimit);
+    syncUrl(filter, nextPage, currentLimit, selectedYear);
   };
 
   const nowDate = useMemo(() => new Date(now), [now]);
 
-  // Search-filtered base list
-  const searchFiltered = useMemo(() => {
-    if (!query) return initialNotices;
-    return initialNotices.filter(
-      (n) =>
-        n.title.toLowerCase().includes(query) ||
-        (n.year && n.year.toLowerCase().includes(query)) ||
-        n.category.toLowerCase().includes(query)
-    );
-  }, [initialNotices, query]);
+  // Attach normalized fiscal year and searchable haystack to each notice once
+  const enrichedNotices = useMemo(() => {
+    return initialNotices.map((n) => {
+      const fiscalYear = normalizeFiscalYear(n.year, n.publishDate || n.createdAt);
+      return {
+        notice: n,
+        fiscalYear,
+        haystack: buildNoticeSearchHaystack(n, fiscalYear, nowDate),
+      };
+    });
+  }, [initialNotices, nowDate]);
 
-  // Tab counts (matching server logic identically)
+  // Build dynamic Tender Fiscal Year dropdown options with accurate notice counts
+  const fiscalYearDropdownOptions = useMemo(() => {
+    const countsByFy = new Map<string, number>();
+    const noticedYears: string[] = [];
+
+    enrichedNotices.forEach(({ fiscalYear }) => {
+      noticedYears.push(fiscalYear);
+      countsByFy.set(fiscalYear, (countsByFy.get(fiscalYear) || 0) + 1);
+    });
+
+    const allOptions = getFiscalYearOptions(nowDate, noticedYears)
+      .map((opt) => ({
+        value: opt.value,
+        label: opt.label,
+        count: countsByFy.get(opt.value) || 0,
+      }))
+      // Show newest fiscal years first in dropdown for easy selection
+      .sort((a, b) => {
+        const startA = parseInt(a.value.split("-")[0], 10) || 0;
+        const startB = parseInt(b.value.split("-")[0], 10) || 0;
+        return startB - startA;
+      });
+
+    return allOptions;
+  }, [enrichedNotices, nowDate]);
+
+  // Apply Tender Year filter + Universal Dynamic Search filter
+  const baseFiltered = useMemo(() => {
+    return enrichedNotices
+      .filter(({ fiscalYear, haystack }) => {
+        if (selectedYear !== "all" && fiscalYear !== selectedYear) {
+          return false;
+        }
+        if (query) {
+          // Support multi-word search (every token must match somewhere in the notice)
+          const tokens = query.split(/\s+/).filter(Boolean);
+          return tokens.every((tok) => haystack.includes(tok));
+        }
+        return true;
+      })
+      .map(({ notice }) => notice);
+  }, [enrichedNotices, selectedYear, query]);
+
+  // Tab counts (excluding removed "Published" tab)
   const counts = useMemo(() => {
     const isPublishedNow = (n: SerializedAdminNotice) =>
       n.status === "active" &&
       (!n.publishDate || new Date(n.publishDate) <= nowDate);
 
     return {
-      liveLtm: searchFiltered.filter(
+      liveLtm: baseFiltered.filter(
         (n) =>
           isPublishedNow(n) &&
           n.category === "LTM" &&
           (!n.lastDate || !isNoticeExpired(n.lastDate, nowDate))
       ).length,
-      liveOtm: searchFiltered.filter(
+      liveOtm: baseFiltered.filter(
         (n) => isPublishedNow(n) && n.category === "OTM"
       ).length,
-      richDescription: searchFiltered.filter(
+      richDescription: baseFiltered.filter(
         (n) => isPublishedNow(n) && n.type === "TEXT"
       ).length,
-      published: searchFiltered.filter(
-        (n) =>
-          isPublishedNow(n) &&
-          (n.category === "LOTTERY_RESULT" ||
-            !n.lastDate ||
-            !isNoticeExpired(n.lastDate, nowDate))
-      ).length,
-      pending: searchFiltered.filter(
+      pending: baseFiltered.filter(
         (n) =>
           n.status === "active" &&
           n.lastDate &&
@@ -196,18 +322,18 @@ export default function AdminNoticesClient({
           n.category !== "OTM" &&
           n.type !== "TEXT"
       ).length,
-      winners: searchFiltered.filter(
+      winners: baseFiltered.filter(
         (n) => n.status === "active" && n.category === "LOTTERY_RESULT"
       ).length,
-      draft: searchFiltered.filter((n) => n.status !== "active").length,
-      scheduled: searchFiltered.filter(
+      draft: baseFiltered.filter((n) => n.status !== "active").length,
+      scheduled: baseFiltered.filter(
         (n) =>
           n.status === "active" &&
           n.publishDate &&
           new Date(n.publishDate) > nowDate
       ).length,
     };
-  }, [searchFiltered, nowDate]);
+  }, [baseFiltered, nowDate]);
 
   // Active tab list + date sorting
   const sortedNotices = useMemo(() => {
@@ -215,41 +341,33 @@ export default function AdminNoticesClient({
       n.status === "active" &&
       (!n.publishDate || new Date(n.publishDate) <= nowDate);
 
-    let list = searchFiltered;
+    let list = baseFiltered;
     if (filter === "live-ltm") {
-      list = searchFiltered.filter(
+      list = baseFiltered.filter(
         (n) =>
           isPublishedNow(n) &&
           n.category === "LTM" &&
           (!n.lastDate || !isNoticeExpired(n.lastDate, nowDate))
       );
     } else if (filter === "live-otm") {
-      list = searchFiltered.filter(
+      list = baseFiltered.filter(
         (n) => isPublishedNow(n) && n.category === "OTM"
       );
     } else if (filter === "rich-description") {
-      list = searchFiltered.filter(
+      list = baseFiltered.filter(
         (n) => isPublishedNow(n) && n.type === "TEXT"
       );
-    } else if (filter === "published") {
-      list = searchFiltered.filter(
-        (n) =>
-          isPublishedNow(n) &&
-          (n.category === "LOTTERY_RESULT" ||
-            !n.lastDate ||
-            !isNoticeExpired(n.lastDate, nowDate))
-      );
     } else if (filter === "draft") {
-      list = searchFiltered.filter((n) => n.status !== "active");
+      list = baseFiltered.filter((n) => n.status !== "active");
     } else if (filter === "scheduled") {
-      list = searchFiltered.filter(
+      list = baseFiltered.filter(
         (n) =>
           n.status === "active" &&
           n.publishDate &&
           new Date(n.publishDate) > nowDate
       );
     } else if (filter === "pending") {
-      list = searchFiltered.filter(
+      list = baseFiltered.filter(
         (n) =>
           n.status === "active" &&
           n.lastDate &&
@@ -259,7 +377,7 @@ export default function AdminNoticesClient({
           n.type !== "TEXT"
       );
     } else if (filter === "winners") {
-      list = searchFiltered.filter(
+      list = baseFiltered.filter(
         (n) => n.status === "active" && n.category === "LOTTERY_RESULT"
       );
     }
@@ -273,7 +391,7 @@ export default function AdminNoticesClient({
         ? "LOTTERY_PENDING"
         : n.category;
     });
-  }, [searchFiltered, filter, nowDate]);
+  }, [baseFiltered, filter, nowDate]);
 
   const totalPages = Math.ceil(sortedNotices.length / currentLimit);
   const activePage = Math.min(Math.max(1, currentPage), totalPages || 1);
@@ -282,16 +400,21 @@ export default function AdminNoticesClient({
     activePage * currentLimit
   );
 
+  // Published tab removed as requested
   const tabItems = [
     { key: "live-ltm", label: "Live LTM", count: counts.liveLtm, activeBadge: "bg-green-50 text-green-700" },
     { key: "live-otm", label: "Live OTM", count: counts.liveOtm, activeBadge: "bg-teal-50 text-teal-700" },
     { key: "rich-description", label: "Rich Description", count: counts.richDescription, activeBadge: "bg-amber-50 text-amber-700" },
-    { key: "published", label: "Published", count: counts.published, activeBadge: "bg-green-50 text-green-700" },
     { key: "pending", label: "Pending", count: counts.pending, activeBadge: "bg-purple-50 text-purple-700" },
     { key: "winners", label: "Winners", count: counts.winners, activeBadge: "bg-emerald-50 text-emerald-700" },
     { key: "draft", label: "Drafts", count: counts.draft, activeBadge: "bg-amber-50 text-amber-700" },
     { key: "scheduled", label: "Scheduled", count: counts.scheduled, activeBadge: "bg-blue-50 text-blue-700" },
   ];
+
+  const selectedYearCount =
+    selectedYear === "all"
+      ? initialNotices.length
+      : fiscalYearDropdownOptions.find((y) => y.value === selectedYear)?.count ?? 0;
 
   return (
     <div className="space-y-6">
@@ -315,9 +438,9 @@ export default function AdminNoticesClient({
         </Link>
       </div>
 
-      {/* Instant Client-Side Filter Tabs & Limit Selector */}
-      <div className="flex flex-col sm:flex-row justify-between sm:items-center gap-4 border-b border-slate-200 pb-px shrink-0 select-none">
-        <div className="flex flex-wrap gap-2 w-full sm:w-auto">
+      {/* Filter Tabs + Dynamic Searchbar + Tender Fiscal Year Dropdown + Show Entry Dropdown */}
+      <div className="flex flex-col xl:flex-row justify-between xl:items-center gap-3 border-b border-slate-200 pb-px shrink-0 select-none">
+        <div className="flex flex-wrap gap-1.5 w-full xl:w-auto">
           {tabItems.map((tab) => {
             const isActive = filter === tab.key;
             return (
@@ -344,13 +467,100 @@ export default function AdminNoticesClient({
           })}
         </div>
 
-        {/* Instant Limit Dropdown */}
-        <div className="pb-2.5">
+        {/* Right Controls: Dynamic Universal Searchbar + Tender Fiscal Year Custom Dropdown + Show Limit */}
+        <div className="flex flex-wrap items-center gap-2 pb-2.5">
+          {/* Dynamic Universal Searchbar */}
+          <div className="relative flex-1 sm:flex-initial min-w-[200px] sm:w-[230px]">
+            <Search className="w-3.5 h-3.5 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" />
+            <input
+              type="text"
+              value={localSearch}
+              onChange={(e) => setLocalSearch(e.target.value)}
+              placeholder="Search title, ID, date, year..."
+              className="w-full bg-white border border-slate-200 focus:border-[var(--primary-color)] rounded-xl pl-8 pr-7 py-2 text-xs font-semibold text-slate-700 outline-none shadow-2xs transition"
+            />
+            {localSearch && (
+              <button
+                type="button"
+                onClick={() => setLocalSearch("")}
+                className="absolute right-2.5 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-600 bg-transparent border-0 p-0 cursor-pointer"
+                title="Clear search"
+              >
+                <X className="w-3.5 h-3.5" />
+              </button>
+            )}
+          </div>
+
+          {/* Tender Fiscal Year Custom Dropdown (directly left of Show entry) */}
+          <div className="relative inline-block text-left select-none" ref={yearDropdownRef}>
+            <button
+              type="button"
+              onClick={() => setYearMenuOpen((prev) => !prev)}
+              className="inline-flex items-center justify-between gap-2 bg-white hover:bg-emerald-50/70 border border-emerald-200 rounded-xl px-3 py-2 text-xs font-bold text-slate-700 transition cursor-pointer min-w-[148px] shadow-2xs active:scale-95"
+            >
+              <span className="inline-flex items-center gap-1.5 whitespace-nowrap">
+                <CalendarRange className="w-3.5 h-3.5 text-[var(--primary-color)] shrink-0" />
+                <span>
+                  {selectedYear === "all"
+                    ? `All Years (${selectedYearCount})`
+                    : `${selectedYear} (${selectedYearCount})`}
+                </span>
+              </span>
+              <ChevronDown
+                className={`w-3.5 h-3.5 text-slate-500 transition-transform duration-300 shrink-0 ${
+                  yearMenuOpen ? "rotate-180" : ""
+                }`}
+              />
+            </button>
+
+            {yearMenuOpen && (
+              <div className="absolute right-0 mt-1.5 w-48 bg-white border border-slate-200 rounded-xl shadow-xl z-40 py-1 max-h-72 overflow-y-auto">
+                <button
+                  type="button"
+                  onClick={() => handleYearChange("all")}
+                  className={`w-full text-left px-3 py-2 text-xs font-bold transition cursor-pointer border-0 flex items-center justify-between ${
+                    selectedYear === "all"
+                      ? "bg-emerald-50 text-[var(--primary-color)]"
+                      : "bg-white text-slate-700 hover:bg-slate-50"
+                  }`}
+                >
+                  <span>All Fiscal Years</span>
+                  <span className="text-[11px] font-extrabold text-slate-500">
+                    ({initialNotices.length})
+                  </span>
+                </button>
+                <div className="my-1 border-t border-slate-100" />
+                {fiscalYearDropdownOptions.map((opt) => (
+                  <button
+                    key={opt.value}
+                    type="button"
+                    onClick={() => handleYearChange(opt.value)}
+                    className={`w-full text-left px-3 py-2 text-xs font-bold transition cursor-pointer border-0 flex items-center justify-between ${
+                      selectedYear === opt.value
+                        ? "bg-emerald-50 text-[var(--primary-color)]"
+                        : "bg-white text-slate-700 hover:bg-slate-50"
+                    }`}
+                  >
+                    <span>{opt.label}</span>
+                    <span
+                      className={`text-[11px] font-extrabold ${
+                        opt.count > 0 ? "text-emerald-700" : "text-slate-400"
+                      }`}
+                    >
+                      ({opt.count})
+                    </span>
+                  </button>
+                ))}
+              </div>
+            )}
+          </div>
+
+          {/* Instant Limit Dropdown */}
           <div className="relative inline-block text-left select-none" ref={limitDropdownRef}>
             <button
               type="button"
               onClick={() => setLimitMenuOpen((prev) => !prev)}
-              className="inline-flex items-center justify-between gap-2 bg-slate-600 hover:bg-slate-700 border-0 rounded-xl px-3 py-2.5 text-xs font-bold text-white transition cursor-pointer min-w-[100px] shadow-xs active:scale-95"
+              className="inline-flex items-center justify-between gap-2 bg-slate-600 hover:bg-slate-700 border-0 rounded-xl px-3 py-2 text-xs font-bold text-white transition cursor-pointer min-w-[96px] shadow-xs active:scale-95"
             >
               <span>Show {currentLimit}</span>
               <ChevronDown
@@ -361,7 +571,7 @@ export default function AdminNoticesClient({
             </button>
 
             {limitMenuOpen && (
-              <div className="absolute right-0 mt-1.5 w-32 bg-white border border-slate-200 rounded-xl shadow-lg z-30 py-1 overflow-hidden">
+              <div className="absolute right-0 mt-1.5 w-32 bg-white border border-slate-200 rounded-xl shadow-lg z-40 py-1 overflow-hidden">
                 {LIMITS.map((limit) => (
                   <button
                     key={limit}

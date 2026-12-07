@@ -9,7 +9,7 @@ export const revalidate = 0; // Live data
 export default async function AdminNoticesPage({
   searchParams,
 }: {
-  searchParams: { search?: string; filter?: string; page?: string; limit?: string };
+  searchParams: { search?: string; filter?: string; year?: string; page?: string; limit?: string };
 }) {
   await enforceAdminMenuAccess("egp-notices");
   const allNotices = await getNotices();
@@ -33,6 +33,7 @@ export default async function AdminNoticesPage({
 
   const initialFilter = searchParams?.filter || "live-ltm";
   const initialSearch = searchParams?.search || "";
+  const initialYear = searchParams?.year || "all";
   const initialPage = parseInt(searchParams?.page || "1", 10) || 1;
   const initialLimit = parseInt(searchParams?.limit || "10", 10) || 10;
 
@@ -48,6 +49,7 @@ export default async function AdminNoticesPage({
         initialNotices={serializedNotices}
         initialFilter={initialFilter}
         initialSearch={initialSearch}
+        initialYear={initialYear}
         initialPage={initialPage}
         initialLimit={initialLimit}
         now={nowIso}

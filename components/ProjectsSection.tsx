@@ -167,15 +167,27 @@ const ProjectsSection: React.FC<ProjectsSectionProps> = ({
                           src={staticImg}
                           alt={project.title}
                           fill
+                          sizes="(max-width: 768px) 100vw, (max-width: 1024px) 50vw, 33vw"
+                          quality={80}
+                          placeholder="blur"
                           className="object-cover transition duration-400 group-hover:scale-[1.08]"
                         />
-                      ) : (
-                        <img
-                          src={resolveProjectImageSrc(project.image)}
-                          alt={project.title}
-                          className="w-full h-full object-cover transition duration-400 group-hover:scale-[1.08]"
-                        />
-                      )}
+                      ) : (() => {
+                        const rawSrc = resolveProjectImageSrc(project.image);
+                        const optimizedSrc = rawSrc.startsWith("/api/files/")
+                          ? `${rawSrc}${rawSrc.includes("?") ? "&" : "?"}w=900&q=80`
+                          : rawSrc;
+                        return (
+                          <Image
+                            src={optimizedSrc}
+                            alt={project.title}
+                            fill
+                            unoptimized
+                            sizes="(max-width: 768px) 100vw, (max-width: 1024px) 50vw, 33vw"
+                            className="object-cover transition duration-400 group-hover:scale-[1.08]"
+                          />
+                        );
+                      })()}
                       <span className="tag absolute bottom-[14px] left-[14px] bg-[var(--shade-1)] text-[var(--text-1)] font-primary font-medium text-[16px] rounded-[30px] py-[5px] px-[20px] uppercase">
                         {project.tag}
                       </span>

@@ -39,6 +39,9 @@ const AboutSection: React.FC = () => {
                 <Image
                   src={AboutImage}
                   alt="Building"
+                  sizes="(max-width: 1024px) 92vw, 42vw"
+                  quality={80}
+                  placeholder="blur"
                   className="responsive_image w-full h-full rounded-[24px] object-cover"
                 />
 

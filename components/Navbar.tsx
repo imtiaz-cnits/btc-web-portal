@@ -332,6 +332,7 @@ const Navbar: React.FC<NavbarProps> = ({ initialNotices = [] }) => {
                   alt="BTC Logo"
                   width={180}
                   height={60}
+                  priority
                   className="object-contain"
                 />
               </Link>

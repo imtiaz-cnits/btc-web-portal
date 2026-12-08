@@ -252,6 +252,8 @@ export default function PageBackgroundWatermark({
           <img
             src="/assets/icon/watermark.png"
             alt=""
+            loading="lazy"
+            decoding="async"
             className={
               isQuickView
                 ? "w-[270px] sm:w-[370px] md:w-[460px] h-auto max-h-[75vh] object-contain opacity-[0.10]"

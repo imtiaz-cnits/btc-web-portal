@@ -85,6 +85,10 @@ const LeaderCard: React.FC<{ item: LeaderItem }> = ({ item }) => {
         alt={item.name}
         width={195}
         height={78}
+        sizes="235px"
+        quality={80}
+        loading="lazy"
+        decoding="async"
         className="max-w-full max-h-full w-auto h-auto object-contain"
       />
     </div>

@@ -254,6 +254,10 @@ export default function ClientHomePage() {
                 <Image
                   src={HeroImage}
                   alt="Hero"
+                  priority
+                  sizes="(max-width: 1024px) 100vw, 50vw"
+                  quality={82}
+                  placeholder="blur"
                   className="w-full object-cover"
                 />
               </div>
@@ -451,7 +455,14 @@ export default function ClientHomePage() {
           <div className="flex flex-wrap lg:flex-nowrap items-center gap-20">
             <div className="w-full lg:w-1/2 relative contact_theame" ref={aboutStatsRef}>
               <div className="rounded-[40px] overflow-hidden shadow-2xl">
-                <Image src={AboutImage} alt="About" className="w-full" />
+                <Image
+                  src={AboutImage}
+                  alt="About"
+                  sizes="(max-width: 1024px) 100vw, 50vw"
+                  quality={80}
+                  placeholder="blur"
+                  className="w-full"
+                />
               </div>
               <div className="absolute top-10 -left-10 bg-white p-6 rounded-2xl shadow-xl text-center hidden md:block counter_box1">
                 <div className="text-3xl font-bold text-text-1">
@@ -554,6 +565,9 @@ export default function ClientHomePage() {
                   <Image
                     src={project.img}
                     alt={project.title}
+                    sizes="(max-width: 768px) 100vw, (max-width: 1024px) 50vw, 33vw"
+                    quality={80}
+                    placeholder="blur"
                     className="w-full h-full object-cover group-hover:scale-110 transition duration-700"
                   />
                   <span className="absolute bottom-5 left-5 bg-white text-text-1 px-5 py-1 rounded-full font-bold text-xs uppercase">
@@ -625,6 +639,8 @@ export default function ClientHomePage() {
                 key={i}
                 src={logo}
                 alt="Client"
+                sizes="247px"
+                quality={80}
                 className="w-[247px] h-[110px] rounded-2xl object-contain bg-white p-4 shadow-sm"
               />
             ))}
@@ -651,6 +667,8 @@ export default function ClientHomePage() {
                 key={i}
                 src={logo}
                 alt="Client"
+                sizes="247px"
+                quality={80}
                 className="w-[247px] h-[110px] rounded-2xl object-contain bg-white p-4 shadow-sm"
               />
             ))}

@@ -101,6 +101,10 @@ const ContactPage: React.FC = () => {
                   src={ContactHeroImage}
                   alt="Contact Hero"
                   fill
+                  priority
+                  sizes="(max-width: 1024px) 100vw, 50vw"
+                  quality={82}
+                  placeholder="blur"
                   className="object-cover bg-center bg-cover"
                 />
               </div>

@@ -302,6 +302,9 @@ const AboutPage: React.FC = () => {
                       alt="Building Technology & Consultant"
                       fill
                       priority
+                      sizes="(max-width: 1024px) 100vw, 45vw"
+                      quality={82}
+                      placeholder="blur"
                       className="object-cover"
                     />
                     <div className="absolute inset-0 bg-gradient-to-t from-slate-950/55 via-transparent to-transparent" />
@@ -547,6 +550,9 @@ const AboutPage: React.FC = () => {
                   src={ShahAlomImage}
                   alt="Engr. Md. Shah Alom (Abir)"
                   fill
+                  sizes="(max-width: 768px) 100vw, 384px"
+                  quality={82}
+                  placeholder="blur"
                   className="object-cover object-top transition-transform duration-500 ease-in-out group-hover:scale-[1.05] group-hover:rotate-1"
                 />
                 <div className="social absolute bottom-[-60px] left-1/2 transform -translate-x-1/2 flex items-center gap-2 transition-all duration-500 ease-in-out group-hover:bottom-5 z-20">
@@ -596,6 +602,9 @@ const AboutPage: React.FC = () => {
                   src={ImranHasanImage}
                   alt="MD. Imran Hasan"
                   fill
+                  sizes="(max-width: 768px) 100vw, 384px"
+                  quality={82}
+                  placeholder="blur"
                   className="object-cover object-top transition-transform duration-500 ease-in-out group-hover:scale-[1.05] group-hover:rotate-1"
                 />
                 <div className="social absolute bottom-[-60px] left-1/2 transform -translate-x-1/2 flex items-center gap-2 transition-all duration-500 ease-in-out group-hover:bottom-5 z-20">
@@ -649,6 +658,9 @@ const AboutPage: React.FC = () => {
                     src={member.image}
                     alt={member.name}
                     fill
+                    sizes="(max-width: 640px) 100vw, (max-width: 1024px) 50vw, 350px"
+                    quality={82}
+                    placeholder="blur"
                     className="object-cover object-top transition-transform duration-500 ease-in-out group-hover:scale-[1.05] group-hover:rotate-1"
                   />
                   {/* Social Icons with blank links */}
@@ -733,6 +745,9 @@ const AboutPage: React.FC = () => {
                       src={GalleryImage1}
                       alt="Gallery 1"
                       fill
+                      sizes="(max-width: 1024px) 100vw, 33vw"
+                      quality={80}
+                      placeholder="blur"
                       className="object-cover transition-all duration-500 hover:scale-[1.05] hover:rotate-1"
                     />
                   </div>
@@ -743,6 +758,9 @@ const AboutPage: React.FC = () => {
                       src={GalleryImage2}
                       alt="Gallery 2"
                       fill
+                      sizes="(max-width: 1024px) 100vw, 33vw"
+                      quality={80}
+                      placeholder="blur"
                       className="object-cover transition-all duration-500 hover:scale-[1.05] hover:rotate-1"
                     />
                   </div>
@@ -756,6 +774,9 @@ const AboutPage: React.FC = () => {
                     src={GalleryImage3}
                     alt="Gallery 3"
                     fill
+                    sizes="(max-width: 1024px) 100vw, 33vw"
+                    quality={80}
+                    placeholder="blur"
                     className="object-cover transition-all duration-500 hover:scale-[1.05] hover:rotate-1"
                   />
                 </div>
@@ -764,6 +785,9 @@ const AboutPage: React.FC = () => {
                     src={GalleryImage4}
                     alt="Gallery 4"
                     fill
+                    sizes="(max-width: 1024px) 100vw, 33vw"
+                    quality={80}
+                    placeholder="blur"
                     className="object-cover transition-all duration-500 hover:scale-[1.05] hover:rotate-1"
                   />
                 </div>

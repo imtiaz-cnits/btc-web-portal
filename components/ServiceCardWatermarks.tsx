@@ -133,6 +133,8 @@ export const EgpCardWatermark: React.FC = () => (
     <img
       src="/assets/icon/watermark.png"
       alt=""
+      loading="lazy"
+      decoding="async"
       className="w-[78%] max-w-[340px] h-auto object-contain"
       onError={(e) => {
         const target = e.currentTarget;

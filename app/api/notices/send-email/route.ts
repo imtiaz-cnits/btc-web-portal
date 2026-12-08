@@ -7,6 +7,7 @@ import {
   sanitizeEmailList,
 } from "@/lib/defaultEmailRecipients";
 import { readStoredEmailConfig } from "@/lib/emailDirectoryStore";
+import { logSessionActivity } from "@/lib/activityLogger";
 
 export const dynamic = "force-dynamic";
 
@@ -291,6 +292,12 @@ export async function POST(request: NextRequest) {
         { status: 500 },
       );
     }
+
+    await logSessionActivity(session, {
+      action: "EMAIL_SENT",
+      module: "EGP Notice",
+      description: `Sent notice email "${subject}" to ${sentCount} recipient(s) from ${activeSenderEmail}`,
+    });
 
     return NextResponse.json({
       success: true,

@@ -163,6 +163,14 @@ export function getFirstAllowedMenuHref(allowedMenus: AdminMenuKey[]): string {
   return "/admin/profile";
 }
 
+export function isStaffRole(
+  role: string | null | undefined,
+  isSuperAdmin?: boolean
+): boolean {
+  if (isSuperAdmin) return false;
+  return (role || "").toUpperCase() === "STAFF";
+}
+
 export function getRoleDisplayLabel(role: string | null | undefined): string {
   switch ((role || "").toUpperCase()) {
     case "SUPER_ADMIN":

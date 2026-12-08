@@ -10,6 +10,47 @@ import path from "path";
 import { formatDateDhaka, getEndOfDayDhaka, isDateBeforeDhaka, parseDateSafe } from "@/lib/date";
 import { normalizeNoticeTableData, serializeNoticeTableData } from "@/lib/tableEngine/normalizer";
 import { DEFAULT_LIGHT_LTM_HEADER_BG, LIGHT_WINNER_CELL_BG } from "@/lib/tableColors";
+import { getUserAccessControl } from "@/lib/rbacServer";
+import { isStaffRole, normalizeAppRole } from "@/lib/rbacConfig";
+import { logActivity } from "@/lib/activityLogger";
+
+async function resolveNoticeActor(session: any) {
+  const sessionUser = session?.user as any;
+  const userId = sessionUser?.id as string | undefined;
+  let userName: string = sessionUser?.name || sessionUser?.email || "User";
+  let userEmail: string = sessionUser?.email || "unknown@system";
+  let accessRole: string = sessionUser?.isSuperAdmin
+    ? "SUPER_ADMIN"
+    : normalizeAppRole(sessionUser?.accessRole, sessionUser?.role);
+  let isSuperAdmin = Boolean(sessionUser?.isSuperAdmin);
+
+  if (userId) {
+    try {
+      const dbUser = await prisma.user.findUnique({
+        where: { id: userId },
+        select: { id: true, name: true, email: true, role: true },
+      });
+      if (dbUser) {
+        userName = dbUser.name || userName;
+        userEmail = dbUser.email || userEmail;
+        const access = await getUserAccessControl(dbUser.id, dbUser.role);
+        accessRole = access.isSuperAdmin ? "SUPER_ADMIN" : access.accessRole;
+        isSuperAdmin = access.isSuperAdmin;
+      }
+    } catch {
+      // Fallback to session values
+    }
+  }
+
+  return {
+    userId: userId || null,
+    userName,
+    userEmail,
+    accessRole,
+    isSuperAdmin,
+    isStaff: isStaffRole(accessRole, isSuperAdmin),
+  };
+}
 
 export async function createNotice(formData: FormData) {
   const session = await getServerSession(authOptions);
@@ -79,6 +120,22 @@ export async function createNotice(formData: FormData) {
     return { success: false, message: "Title and Category are required." };
   }
 
+  const actor = await resolveNoticeActor(session);
+  if (actor.isStaff) {
+    if (status === "active") {
+      return {
+        success: false,
+        message: "Staff অ্যাকাউন্ট থেকে নোটিশ পাবলিশ বা শিডিউল করা যাবে না। অনুগ্রহ করে Draft হিসেবে সেভ করুন।",
+      };
+    }
+    if (category === "LOTTERY_RESULT") {
+      return {
+        success: false,
+        message: "Staff অ্যাকাউন্ট থেকে Lottery Winner নির্বাচন বা তৈরি করা যাবে না।",
+      };
+    }
+  }
+
   if (lastDate && lotteryDate) {
     if (isDateBeforeDhaka(lotteryDate, lastDate)) {
       return { success: false, message: "Lottery Date cannot be before the Last Date of submission." };
@@ -92,6 +149,7 @@ export async function createNotice(formData: FormData) {
   }
 
   try {
+    const parsedPublishDate = publishDate ? parseDateSafe(publishDate) : null;
     await prisma.notice.create({
       data: {
         title,
@@ -101,12 +159,39 @@ export async function createNotice(formData: FormData) {
         year,
         category,
         status,
-        publishDate: publishDate ? parseDateSafe(publishDate) : null,
+        publishDate: parsedPublishDate,
         lastDate: lastDate ? getEndOfDayDhaka(lastDate) : null,
         lotteryDate: lotteryDate ? parseDateSafe(lotteryDate) : null,
         authorId,
         filePath: filePath || null,
       },
+    });
+
+    const isScheduledCreate = Boolean(
+      status === "active" &&
+      parsedPublishDate &&
+      parsedPublishDate.getTime() > Date.now() + 60 * 1000
+    );
+    const createAction =
+      status !== "active"
+        ? "DRAFT"
+        : isScheduledCreate
+          ? "SCHEDULE"
+          : "PUBLISH";
+
+    await logActivity({
+      userId: actor.userId,
+      userName: actor.userName,
+      userEmail: actor.userEmail,
+      userRole: actor.accessRole,
+      action: createAction,
+      module: "EGP Notice",
+      description:
+        createAction === "DRAFT"
+          ? `Saved new draft notice "${title}" (${category})`
+          : createAction === "SCHEDULE"
+            ? `Scheduled notice "${title}" (${category}) for ${formatDateDhaka(parsedPublishDate)}`
+            : `Published new notice "${title}" (${category})`,
     });
 
     revalidatePath("/admin/egp-notices");
@@ -140,6 +225,27 @@ export async function updateNotice(id: string, formData: FormData) {
     return { success: false, message: "Title and Category are required." };
   }
 
+  const actor = await resolveNoticeActor(session);
+  const existingNotice = await prisma.notice.findUnique({
+    where: { id },
+    select: { title: true, status: true, category: true, publishDate: true },
+  });
+
+  if (actor.isStaff) {
+    if (existingNotice && existingNotice.status !== "active" && status === "active") {
+      return {
+        success: false,
+        message: "Staff অ্যাকাউন্ট থেকে ড্রাফট নোটিশ পাবলিশ বা শিডিউল করা যাবে না।",
+      };
+    }
+    if (existingNotice && existingNotice.category !== "LOTTERY_RESULT" && category === "LOTTERY_RESULT") {
+      return {
+        success: false,
+        message: "Staff অ্যাকাউন্ট থেকে Lottery Winner নির্বাচন বা পাবলিশ করা যাবে না।",
+      };
+    }
+  }
+
   if (lastDate && lotteryDate) {
     if (isDateBeforeDhaka(lotteryDate, lastDate)) {
       return { success: false, message: "Lottery Date cannot be before the Last Date of submission." };
@@ -160,6 +266,7 @@ export async function updateNotice(id: string, formData: FormData) {
   }
 
   try {
+    const parsedPublishDate = publishDate ? parseDateSafe(publishDate) : null;
     await prisma.notice.update({
       where: { id },
       data: {
@@ -170,11 +277,44 @@ export async function updateNotice(id: string, formData: FormData) {
         year,
         category,
         status,
-        publishDate: publishDate ? parseDateSafe(publishDate) : null,
+        publishDate: parsedPublishDate,
         lastDate: lastDate ? getEndOfDayDhaka(lastDate) : null,
         lotteryDate: lotteryDate ? parseDateSafe(lotteryDate) : null,
         filePath: filePath || null,
       },
+    });
+
+    const isFuturePublish = Boolean(
+      status === "active" &&
+      parsedPublishDate &&
+      parsedPublishDate.getTime() > Date.now() + 60 * 1000
+    );
+    const updateAction =
+      existingNotice && existingNotice.status !== "active" && status === "active"
+        ? isFuturePublish
+          ? "SCHEDULE"
+          : "PUBLISH"
+        : existingNotice && existingNotice.status === "active" && status !== "active"
+          ? "DRAFT"
+          : isFuturePublish
+            ? "SCHEDULE"
+            : "EDIT";
+
+    await logActivity({
+      userId: actor.userId,
+      userName: actor.userName,
+      userEmail: actor.userEmail,
+      userRole: actor.accessRole,
+      action: updateAction,
+      module: "EGP Notice",
+      description:
+        updateAction === "PUBLISH"
+          ? `Published notice "${title}" (${category})`
+          : updateAction === "SCHEDULE"
+            ? `Scheduled notice "${title}" (${category}) for ${formatDateDhaka(parsedPublishDate)}`
+            : updateAction === "DRAFT"
+              ? `Moved notice "${title}" (${category}) to Draft`
+              : `Edited notice "${title}" (${category})`,
     });
 
     revalidatePath("/admin/egp-notices");
@@ -195,7 +335,23 @@ export async function deleteNotice(id: string) {
   }
 
   try {
+    const actor = await resolveNoticeActor(session);
+    const existing = await prisma.notice.findUnique({
+      where: { id },
+      select: { title: true, category: true },
+    });
     await prisma.notice.delete({ where: { id } });
+
+    await logActivity({
+      userId: actor.userId,
+      userName: actor.userName,
+      userEmail: actor.userEmail,
+      userRole: actor.accessRole,
+      action: "DELETE",
+      module: "EGP Notice",
+      description: `Deleted notice "${existing?.title || id}"${existing?.category ? ` (${existing.category})` : ""}`,
+    });
+
     revalidatePath("/admin/egp-notices");
     revalidatePath("/egp-notice");
     revalidatePath("/");
@@ -259,6 +415,14 @@ export async function saveNoticeWinners(
     return { success: false, message: "Unauthorized. Please login again." };
   }
 
+  const actor = await resolveNoticeActor(session);
+  if (actor.isStaff) {
+    return {
+      success: false,
+      message: "Staff অ্যাকাউন্ট থেকে উইনার নির্বাচন বা পাবলিশ করার অনুমতি নেই।",
+    };
+  }
+
   const mode = options?.mode === "draft" ? "draft" : "publish";
   const lotteryDateStr = (options?.lotteryDate || "").trim();
 
@@ -274,6 +438,16 @@ export async function saveNoticeWinners(
         data: {
           tableData,
         },
+      });
+
+      await logActivity({
+        userId: actor.userId,
+        userName: actor.userName,
+        userEmail: actor.userEmail,
+        userRole: actor.accessRole,
+        action: "WINNER_DRAFT",
+        module: "EGP Notice",
+        description: `Saved draft winner selection for "${existing.title}"`,
       });
 
       revalidatePath("/admin/egp-notices");
@@ -298,6 +472,16 @@ export async function saveNoticeWinners(
       },
     });
 
+    await logActivity({
+      userId: actor.userId,
+      userName: actor.userName,
+      userEmail: actor.userEmail,
+      userRole: actor.accessRole,
+      action: "WINNER_PUBLISH",
+      module: "EGP Notice",
+      description: `Published lottery winner result for "${existing.title}" (Lottery Date: ${formatDateDhaka(nextLotteryDate)})`,
+    });
+
     revalidatePath("/admin/egp-notices");
     revalidatePath(`/egp-notice/${id}`);
     revalidatePath("/egp-notice");
@@ -313,6 +497,14 @@ export async function saveFileNoticeWinners(formData: FormData) {
   const session = await getServerSession(authOptions);
   if (!session?.user) {
     return { success: false, message: "Unauthorized. Please login again." };
+  }
+
+  const actor = await resolveNoticeActor(session);
+  if (actor.isStaff) {
+    return {
+      success: false,
+      message: "Staff অ্যাকাউন্ট থেকে উইনার নির্বাচন বা পাবলিশ করার অনুমতি নেই।",
+    };
   }
 
   const id = ((formData.get("id") as string) || "").trim();
@@ -342,6 +534,16 @@ export async function saveFileNoticeWinners(formData: FormData) {
         },
       });
 
+      await logActivity({
+        userId: actor.userId,
+        userName: actor.userName,
+        userEmail: actor.userEmail,
+        userRole: actor.accessRole,
+        action: "WINNER_DRAFT",
+        module: "EGP Notice",
+        description: `Saved draft PDF winner table for "${existing.title}"`,
+      });
+
       revalidatePath("/admin/egp-notices");
       revalidatePath(`/egp-notice/${id}`);
       return {
@@ -365,6 +567,16 @@ export async function saveFileNoticeWinners(formData: FormData) {
         filePath: null,
         lotteryDate: nextLotteryDate,
       },
+    });
+
+    await logActivity({
+      userId: actor.userId,
+      userName: actor.userName,
+      userEmail: actor.userEmail,
+      userRole: actor.accessRole,
+      action: "WINNER_PUBLISH",
+      module: "EGP Notice",
+      description: `Published PDF lottery winner result table for "${existing.title}" (Lottery Date: ${formatDateDhaka(nextLotteryDate)})`,
     });
 
     revalidatePath("/admin/egp-notices");

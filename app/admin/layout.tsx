@@ -19,9 +19,11 @@ import {
   ShieldAlert,
   Sun,
   Moon,
+  History,
 } from "lucide-react";
 import { useSession, signOut } from "next-auth/react";
 import { getRecentNotices } from "@/app/actions/notices";
+import { recordLogoutActivity } from "@/app/actions/logs";
 import {
   ALL_ADMIN_MENU_KEYS,
   getFirstAllowedMenuHref,
@@ -135,12 +137,15 @@ export default function AdminLayout({
       : ALL_ADMIN_MENU_KEYS;
   const hasNoticeAccess = isSuperAdmin || allowedMenus.includes("egp-notices");
   const currentMenuKey = getMenuKeyForPathname(pathname);
+  const isSuperAdminOnlyRoute =
+    pathname === "/admin/logs" || pathname.startsWith("/admin/logs/");
   const isRouteRestricted =
     pathname !== "/admin/auth" &&
     status === "authenticated" &&
     !isSuperAdmin &&
-    Boolean(currentMenuKey) &&
-    !allowedMenus.includes(currentMenuKey as AdminMenuKey);
+    (isSuperAdminOnlyRoute ||
+      (Boolean(currentMenuKey) &&
+        !allowedMenus.includes(currentMenuKey as AdminMenuKey)));
 
   // If account was deleted by Super Admin while logged in, sign out cleanly
   useEffect(() => {
@@ -324,6 +329,41 @@ export default function AdminLayout({
               );
             })}
 
+            {/* Super Admin ONLY: User Logs menu directly below Profile */}
+            {status === "authenticated" && isSuperAdmin && (
+              <Link
+                href="/admin/logs"
+                className={`flex items-center gap-4 rounded-xl font-medium text-sm transition-all duration-300 group relative overflow-hidden whitespace-nowrap w-full border border-transparent px-[13px] py-3.5 justify-start ${
+                  pathname === "/admin/logs" || pathname.startsWith("/admin/logs/")
+                    ? "bg-[var(--primary-color)] text-white shadow-lg shadow-green-600/20"
+                    : "text-slate-400 hover:bg-slate-800 hover:text-white"
+                }`}
+              >
+                <History
+                  className={`w-5 h-5 shrink-0 transition-colors duration-300 ${
+                    pathname === "/admin/logs" || pathname.startsWith("/admin/logs/")
+                      ? "text-white"
+                      : "text-slate-400 group-hover:text-white"
+                  }`}
+                />
+                <span
+                  className={`transition-all duration-300 ease-in-out overflow-hidden whitespace-nowrap ${
+                    sidebarOpen
+                      ? "opacity-100 max-w-[180px]"
+                      : "opacity-0 max-w-0 pointer-events-none"
+                  }`}
+                >
+                  User Logs
+                </span>
+
+                {!sidebarOpen && (
+                  <div className="absolute left-16 bg-slate-900 border border-slate-800 text-white text-xs px-2.5 py-1.5 rounded-lg shadow-md opacity-0 group-hover:opacity-100 transition-opacity hidden md:block z-50 pointer-events-none whitespace-nowrap">
+                    User Logs
+                  </div>
+                )}
+              </Link>
+            )}
+
             <div className="border-t border-slate-800 pt-4 mt-4 w-full px-[3px]">
               <Link
                 href="/"
@@ -352,7 +392,10 @@ export default function AdminLayout({
           {/* User Footer */}
           <div className="border-t border-slate-800 bg-slate-950/40 shrink-0 transition-all duration-300 w-full overflow-hidden p-3">
             <button
-              onClick={() => signOut({ callbackUrl: "/admin/auth" })}
+              onClick={async () => {
+                await recordLogoutActivity().catch(() => {});
+                await signOut({ callbackUrl: "/admin/auth" });
+              }}
               className="flex items-center gap-4 rounded-xl text-slate-400 hover:bg-red-500/10 hover:text-red-400 transition-all duration-300 group overflow-hidden whitespace-nowrap w-full border-0 cursor-pointer px-[13px] py-3 justify-start"
             >
               <LogOut className="w-5 h-5 shrink-0 text-slate-400 group-hover:text-red-400 transition-colors duration-300" />

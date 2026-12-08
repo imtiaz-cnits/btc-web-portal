@@ -3,6 +3,7 @@ import CredentialsProvider from "next-auth/providers/credentials";
 import prisma from "@/lib/prisma";
 import bcrypt from "bcryptjs";
 import { getUserAccessControl } from "@/lib/rbacServer";
+import { logActivity } from "@/lib/activityLogger";
 import {
   ALL_ADMIN_MENU_KEYS,
   getDefaultMenusForRole,
@@ -55,6 +56,16 @@ export const authOptions: NextAuthOptions = {
         } catch (err) {
           console.error("RBAC access lookup error on authorize:", err);
         }
+
+        await logActivity({
+          userId: user.id,
+          userName: user.name,
+          userEmail: user.email,
+          userRole: isSuperAdmin ? "SUPER_ADMIN" : accessRole,
+          action: "LOGIN",
+          module: "Auth & Sessions",
+          description: `User "${user.name}" (${user.email}) logged in successfully with role "${isSuperAdmin ? "SUPER_ADMIN" : accessRole}"`,
+        });
 
         return {
           id: user.id,

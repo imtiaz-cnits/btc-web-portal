@@ -27,6 +27,7 @@ import {
   rollbackInitializingSuperAdminLock,
   upsertUserAccessControl,
 } from "@/lib/rbacServer";
+import { logActivity } from "@/lib/activityLogger";
 
 const ALLOWED_CREATABLE_ROLES = new Set<string>(["ADMIN", "MANAGER", "STAFF"]);
 
@@ -192,6 +193,16 @@ export async function updateProfile(userId: string, formData: FormData) {
       data: updateData,
     });
 
+    await logActivity({
+      userId: authCtx.dbUser.id,
+      userName: name,
+      userEmail: nextEmail,
+      userRole: authCtx.access.isSuperAdmin ? "SUPER_ADMIN" : authCtx.access.accessRole,
+      action: "PROFILE_UPDATE",
+      module: "Profile",
+      description: `Updated profile details${imagePath ? " (including profile picture)" : ""} for "${name}"`,
+    });
+
     revalidatePath("/admin/profile");
     revalidatePath("/admin/roles");
 
@@ -252,6 +263,16 @@ export async function updatePassword(userId: string, formData: FormData) {
     await prisma.user.update({
       where: { id: userId },
       data: { password: hashedPassword },
+    });
+
+    await logActivity({
+      userId: authCtx.dbUser.id,
+      userName: authCtx.dbUser.name,
+      userEmail: authCtx.dbUser.email,
+      userRole: authCtx.access.isSuperAdmin ? "SUPER_ADMIN" : authCtx.access.accessRole,
+      action: "PASSWORD_CHANGE",
+      module: "Profile",
+      description: `Changed account password from Profile Settings`,
     });
 
     return { success: true, message: "Password updated successfully" };
@@ -422,6 +443,16 @@ export async function createInitialSuperAdmin(payload: {
       );
       await finalizeOneTimeSuperAdminLock(createdUser.id);
 
+      await logActivity({
+        userId: authCtx.dbUser.id,
+        userName: authCtx.dbUser.name,
+        userEmail: authCtx.dbUser.email,
+        userRole: authCtx.access.isSuperAdmin ? "SUPER_ADMIN" : authCtx.access.accessRole,
+        action: "CREATE",
+        module: "User Roles",
+        description: `Created permanent Super Admin account "${name}" (${email})`,
+      });
+
       revalidatePath("/admin/roles");
 
       const managedUser: ManagedUserRecord = {
@@ -521,6 +552,16 @@ export async function createManagedUser(payload: {
     });
 
     await upsertUserAccessControl(createdUser.id, safeRole, safeMenus, false);
+
+    await logActivity({
+      userId: authCtx.dbUser.id,
+      userName: authCtx.dbUser.name,
+      userEmail: authCtx.dbUser.email,
+      userRole: "SUPER_ADMIN",
+      action: "CREATE",
+      module: "User Roles",
+      description: `Created ${safeRole} user "${name}" (${email}) with menus: ${safeMenus.join(", ")}`,
+    });
 
     revalidatePath("/admin/roles");
 
@@ -644,6 +685,16 @@ export async function updateManagedUser(
 
     await upsertUserAccessControl(userId, safeRole, safeMenus, false);
 
+    await logActivity({
+      userId: authCtx.dbUser.id,
+      userName: authCtx.dbUser.name,
+      userEmail: authCtx.dbUser.email,
+      userRole: "SUPER_ADMIN",
+      action: "EDIT",
+      module: "User Roles",
+      description: `Updated user "${name}" (${email}) — Role: ${safeRole}, Menus: ${safeMenus.join(", ")}${newPassword ? " (password updated)" : ""}`,
+    });
+
     revalidatePath("/admin/roles");
 
     const managedUser: ManagedUserRecord = {
@@ -661,6 +712,95 @@ export async function updateManagedUser(
   } catch (error) {
     console.error("Update managed user error:", error);
     return { success: false, message: "Failed to update user account." };
+  }
+}
+
+/**
+ * Super Admin ONLY: Edit own Super Admin name, email, and optional password directly from Manage Roles.
+ * Role stays permanently locked as SUPER_ADMIN with full menu access.
+ */
+export async function updateSuperAdminSelf(payload: {
+  name: string;
+  email: string;
+  newPassword?: string;
+}) {
+  const authCtx = await getAuthenticatedUserContext();
+  if (!authCtx || !authCtx.access.isSuperAdmin) {
+    return {
+      success: false,
+      message: "Unauthorized! Only Super Admin can update their own Super Admin account.",
+    };
+  }
+
+  const name = String(payload.name || "").trim();
+  const email = String(payload.email || "").trim().toLowerCase();
+  const newPassword = String(payload.newPassword || "");
+
+  if (!name || !email) {
+    return { success: false, message: "Name and email are required." };
+  }
+
+  if (newPassword && newPassword.length < 6) {
+    return { success: false, message: "New password must be at least 6 characters." };
+  }
+
+  try {
+    const emailConflict = await prisma.user.findFirst({
+      where: { email, NOT: { id: authCtx.dbUser.id } },
+    });
+    if (emailConflict) {
+      return { success: false, message: "Email is already used by another account." };
+    }
+
+    const updateData: { name: string; email: string; password?: string } = {
+      name,
+      email,
+    };
+    if (newPassword) {
+      updateData.password = await bcrypt.hash(newPassword, 10);
+    }
+
+    const updatedUser = await prisma.user.update({
+      where: { id: authCtx.dbUser.id },
+      data: updateData,
+      select: {
+        id: true,
+        name: true,
+        email: true,
+        role: true,
+        createdAt: true,
+        image: true,
+      },
+    });
+
+    await logActivity({
+      userId: authCtx.dbUser.id,
+      userName: name,
+      userEmail: email,
+      userRole: "SUPER_ADMIN",
+      action: newPassword ? "PASSWORD_CHANGE" : "EDIT",
+      module: "User Roles",
+      description: `Super Admin updated own account "${name}" (${email})${newPassword ? " including password" : ""}`,
+    });
+
+    revalidatePath("/admin/roles");
+    revalidatePath("/admin/profile");
+
+    const managedUser: ManagedUserRecord = {
+      ...updatedUser,
+      accessRole: "SUPER_ADMIN",
+      allowedMenus: [...ALL_ADMIN_MENU_KEYS],
+      isSuperAdmin: true,
+    };
+
+    return {
+      success: true,
+      message: "Super Admin account updated successfully!",
+      user: managedUser,
+    };
+  } catch (error) {
+    console.error("Update Super Admin self error:", error);
+    return { success: false, message: "Failed to update Super Admin account." };
   }
 }
 
@@ -709,6 +849,16 @@ export async function updateUserRole(
       false
     );
 
+    await logActivity({
+      userId: authCtx.dbUser.id,
+      userName: authCtx.dbUser.name,
+      userEmail: authCtx.dbUser.email,
+      userRole: "SUPER_ADMIN",
+      action: "EDIT",
+      module: "User Roles",
+      description: `Changed role for "${targetUser.name}" (${targetUser.email}) to ${normalizedRole}`,
+    });
+
     revalidatePath("/admin/roles");
     return { success: true, message: "Role updated successfully" };
   } catch (error) {
@@ -742,6 +892,17 @@ export async function resetUserPassword(userId: string) {
       where: { id: userId },
       data: { password: hashedPassword },
     });
+
+    await logActivity({
+      userId: authCtx.dbUser.id,
+      userName: authCtx.dbUser.name,
+      userEmail: authCtx.dbUser.email,
+      userRole: "SUPER_ADMIN",
+      action: "PASSWORD_CHANGE",
+      module: "User Roles",
+      description: `Reset password for "${targetUser.name}" (${targetUser.email}) to default`,
+    });
+
     return { success: true, message: "Password reset successfully to default '12345678'" };
   } catch (error) {
     console.error("Reset password error:", error);
@@ -787,6 +948,16 @@ export async function deleteUserAccount(userId: string) {
     await deleteUserAccessControl(userId);
     await prisma.user.delete({
       where: { id: userId },
+    });
+
+    await logActivity({
+      userId: authCtx.dbUser.id,
+      userName: authCtx.dbUser.name,
+      userEmail: authCtx.dbUser.email,
+      userRole: "SUPER_ADMIN",
+      action: "DELETE",
+      module: "User Roles",
+      description: `Deleted user account "${targetUser.name}" (${targetUser.email})`,
     });
 
     revalidatePath("/admin/roles");

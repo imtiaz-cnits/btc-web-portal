@@ -1,12 +1,14 @@
 "use client";
 
 import { logout } from "@/app/actions/auth";
+import { recordLogoutActivity } from "@/app/actions/logs";
 import { useRouter } from "next/navigation";
 
 export default function LogoutButton() {
   const router = useRouter();
 
   const handleLogout = async () => {
+    await recordLogoutActivity().catch(() => {});
     const result = await logout();
     if (result.success) {
       router.push("/admin/auth");

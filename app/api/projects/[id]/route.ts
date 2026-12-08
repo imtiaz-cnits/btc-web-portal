@@ -3,6 +3,7 @@ import { getServerSession } from "next-auth";
 import { revalidatePath } from "next/cache";
 import { authOptions } from "@/lib/authOptions";
 import { checkSessionMenuAccess } from "@/lib/rbacServer";
+import { logSessionActivity } from "@/lib/activityLogger";
 import { uploadFile } from "@/lib/upload";
 import { readStoredProjects, writeStoredProjects } from "@/lib/projectsStore";
 
@@ -90,6 +91,12 @@ export async function PUT(
       );
     }
 
+    await logSessionActivity(session, {
+      action: "EDIT",
+      module: "Projects",
+      description: `Updated project "${title}" (${tag.toUpperCase()}, Duration: ${duration})`,
+    });
+
     revalidatePath("/");
 
     return NextResponse.json({
@@ -136,6 +143,7 @@ export async function DELETE(
     }
 
     const existing = await readStoredProjects();
+    const targetProject = existing.find((p) => p.id === id);
     const filtered = existing.filter((p) => p.id !== id);
     if (filtered.length === existing.length) {
       return NextResponse.json(
@@ -151,6 +159,12 @@ export async function DELETE(
         { status: 500 },
       );
     }
+
+    await logSessionActivity(session, {
+      action: "DELETE",
+      module: "Projects",
+      description: `Deleted project "${targetProject?.title || id}"`,
+    });
 
     revalidatePath("/");
 

@@ -7,9 +7,11 @@ import {
   createInitialSuperAdmin,
   createManagedUser,
   updateManagedUser,
+  updateSuperAdminSelf,
   resetUserPassword,
   deleteUserAccount,
 } from "@/app/actions/auth";
+import { recordLogoutActivity } from "@/app/actions/logs";
 import {
   ADMIN_MENU_ITEMS,
   ALL_ADMIN_MENU_KEYS,
@@ -94,7 +96,7 @@ export default function RolesClient({
   isCurrentUserSuperAdmin: serverIsSuperAdmin,
   isLegacyAdmin,
 }: RolesClientProps) {
-  const { data: session } = useSession();
+  const { data: session, update: updateSession } = useSession();
   const [localAvatar, setLocalAvatar] = useState<string | null>(null);
   const [users, setUsers] = useState<UserItem[]>(usersListSorter(initialUsers));
   const [bootstrapState, setBootstrapState] = useState<BootstrapState>(
@@ -129,6 +131,7 @@ export default function RolesClient({
     null
   );
   const [editingUserId, setEditingUserId] = useState<string | null>(null);
+  const [editingSuperAdminSelf, setEditingSuperAdminSelf] = useState(false);
   const [userForm, setUserForm] = useState<{
     name: string;
     email: string;
@@ -173,6 +176,7 @@ export default function RolesClient({
   const openCreateModal = () => {
     if (!isCurrentUserSuperAdmin) return;
     setEditingUserId(null);
+    setEditingSuperAdminSelf(false);
     setUserForm({
       name: "",
       email: "",
@@ -185,9 +189,30 @@ export default function RolesClient({
     setUserModalMode("create");
   };
 
-  // Open Edit User Modal (Super Admin ONLY, never for Super Admin row)
+  // Open Edit User Modal (Super Admin ONLY — allows self-edit for Super Admin row, full edit for others)
   const openEditModal = (user: UserItem) => {
-    if (!isCurrentUserSuperAdmin || user.isSuperAdmin) return;
+    if (!isCurrentUserSuperAdmin) return;
+    const isTargetSuper = user.isSuperAdmin || user.accessRole === "SUPER_ADMIN";
+    const isSelf = (session?.user as any)?.id === user.id;
+
+    if (isTargetSuper && !isSelf) return;
+
+    if (isTargetSuper && isSelf) {
+      setEditingSuperAdminSelf(true);
+      setEditingUserId(user.id);
+      setUserForm({
+        name: user.name || "",
+        email: user.email,
+        password: "",
+        accessRole: "ADMIN",
+        allowedMenus: [...ALL_ADMIN_MENU_KEYS],
+      });
+      setShowUserPassword(false);
+      setUserFormError("");
+      setUserModalMode("edit");
+      return;
+    }
+
     const editableRole: CreatableAppRole =
       user.accessRole === "ADMIN" ||
       user.accessRole === "MANAGER" ||
@@ -195,6 +220,7 @@ export default function RolesClient({
         ? user.accessRole
         : "STAFF";
 
+    setEditingSuperAdminSelf(false);
     setEditingUserId(user.id);
     setUserForm({
       name: user.name || "",
@@ -307,7 +333,7 @@ export default function RolesClient({
       setUserFormError("New password must be at least 6 characters.");
       return;
     }
-    if (userForm.allowedMenus.length === 0) {
+    if (!editingSuperAdminSelf && userForm.allowedMenus.length === 0) {
       setUserFormError("Please grant access to at least one dashboard menu.");
       return;
     }
@@ -328,6 +354,34 @@ export default function RolesClient({
           showToast("success", res.message);
         } else {
           setUserFormError(res.message || "Failed to create user.");
+        }
+      } else if (userModalMode === "edit" && editingSuperAdminSelf && editingUserId) {
+        const res = await updateSuperAdminSelf({
+          name: userForm.name,
+          email: userForm.email,
+          newPassword: userForm.password || undefined,
+        });
+
+        if (res.success && res.user) {
+          setUsers((prev) =>
+            usersListSorter(
+              prev.map((u) =>
+                u.id === editingUserId ? (res.user as UserItem) : u
+              )
+            )
+          );
+          await updateSession({
+            user: {
+              ...(session?.user || {}),
+              name: res.user.name,
+              email: res.user.email,
+            },
+          });
+          setUserModalMode(null);
+          setEditingSuperAdminSelf(false);
+          showToast("success", res.message);
+        } else {
+          setUserFormError(res.message || "Failed to update Super Admin account.");
         }
       } else if (userModalMode === "edit" && editingUserId) {
         const res = await updateManagedUser(editingUserId, {
@@ -508,7 +562,10 @@ export default function RolesClient({
           </div>
           <button
             type="button"
-            onClick={() => signOut({ callbackUrl: "/admin/auth" })}
+            onClick={async () => {
+              await recordLogoutActivity().catch(() => {});
+              await signOut({ callbackUrl: "/admin/auth" });
+            }}
             className="bg-emerald-600 hover:bg-emerald-700 text-white font-bold px-4 py-2.5 rounded-xl text-xs flex items-center gap-2 transition active:scale-95 shrink-0 cursor-pointer border-0"
           >
             <LogOut className="w-4 h-4" />
@@ -674,8 +731,20 @@ export default function RolesClient({
                       {isCurrentUserSuperAdmin && (
                         <td className="p-4 sm:p-5">
                           {isSuper ? (
-                            <div className="flex items-center justify-center">
-                              <span className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-purple-50 text-purple-700 border border-purple-200 text-[11px] font-bold">
+                            <div className="flex items-center justify-center gap-2">
+                              {isCurrentUser && (
+                                <button
+                                  type="button"
+                                  onClick={() => openEditModal(user)}
+                                  disabled={isPending}
+                                  title="Edit Your Super Admin Account"
+                                  className="px-3 py-2 bg-blue-600 hover:bg-blue-700 border-0 text-white rounded-xl transition active:scale-95 disabled:opacity-40 h-9 flex items-center gap-1.5 text-xs font-bold shadow-xs cursor-pointer"
+                                >
+                                  <Pencil className="w-3.5 h-3.5 text-white" />
+                                  Edit
+                                </button>
+                              )}
+                              <span className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-purple-50 text-purple-700 border border-purple-200 text-[11px] font-bold h-9">
                                 <Lock className="w-3.5 h-3.5" />
                                 Protected
                               </span>
@@ -902,12 +971,16 @@ export default function RolesClient({
                   <h3 className="text-lg font-extrabold text-slate-800">
                     {userModalMode === "create"
                       ? "Add New User"
-                      : "Edit User & Menu Access"}
+                      : editingSuperAdminSelf
+                        ? "Edit Super Admin Account"
+                        : "Edit User & Menu Access"}
                   </h3>
                   <p className="text-xs text-slate-500">
                     {userModalMode === "create"
                       ? "Create an Admin, Manager, or Staff account with selected menu access."
-                      : "Update user details, role type, password, or menu permissions."}
+                      : editingSuperAdminSelf
+                        ? "Update your Super Admin name, email address, or login password."
+                        : "Update user details, role type, password, or menu permissions."}
                   </p>
                 </div>
               </div>
@@ -992,101 +1065,116 @@ export default function RolesClient({
                 </div>
               </div>
 
-              {/* User Type Selection: Admin / Manager / Staff */}
-              <div>
-                <label className="block text-xs font-bold text-slate-600 uppercase tracking-wider mb-2">
-                  User Type *
-                </label>
-                <div className="grid grid-cols-3 gap-2.5">
-                  {CREATABLE_ROLES.map((r) => {
-                    const selected = userForm.accessRole === r.value;
-                    return (
-                      <button
-                        key={r.value}
-                        type="button"
-                        onClick={() => handleRoleOptionSelect(r.value)}
-                        className={`p-3 rounded-xl border text-left transition cursor-pointer ${
-                          selected
-                            ? "bg-green-50 border-[var(--primary-color)] ring-1 ring-[var(--primary-color)]"
-                            : "bg-slate-50 border-slate-200 hover:bg-slate-100"
-                        }`}
-                      >
-                        <div className="flex items-center justify-between gap-1">
-                          <span
-                            className={`text-xs font-extrabold uppercase ${
+              {/* Role & Menu Access (Locked for Super Admin Self-Edit; Configurable for other users) */}
+              {editingSuperAdminSelf ? (
+                <div className="p-4 rounded-2xl bg-purple-50/80 border border-purple-200 space-y-2">
+                  <div className="flex items-center gap-2 text-purple-800 text-xs font-extrabold uppercase tracking-wider">
+                    <Crown className="w-4 h-4 text-purple-600" />
+                    Super Admin (Protected Role)
+                  </div>
+                  <p className="text-xs text-purple-700 leading-relaxed">
+                    Your Super Admin privileges and full access to all dashboard menus (including User Logs) remain permanently locked and protected.
+                  </p>
+                </div>
+              ) : (
+                <>
+                  {/* User Type Selection: Admin / Manager / Staff */}
+                  <div>
+                    <label className="block text-xs font-bold text-slate-600 uppercase tracking-wider mb-2">
+                      User Type *
+                    </label>
+                    <div className="grid grid-cols-3 gap-2.5">
+                      {CREATABLE_ROLES.map((r) => {
+                        const selected = userForm.accessRole === r.value;
+                        return (
+                          <button
+                            key={r.value}
+                            type="button"
+                            onClick={() => handleRoleOptionSelect(r.value)}
+                            className={`p-3 rounded-xl border text-left transition cursor-pointer ${
                               selected
-                                ? "text-[var(--primary-color)]"
-                                : "text-slate-700"
+                                ? "bg-green-50 border-[var(--primary-color)] ring-1 ring-[var(--primary-color)]"
+                                : "bg-slate-50 border-slate-200 hover:bg-slate-100"
                             }`}
                           >
-                            {r.label}
-                          </span>
-                          {selected && (
-                            <Check className="w-3.5 h-3.5 text-[var(--primary-color)] shrink-0" />
-                          )}
-                        </div>
-                        <p className="text-[10px] text-slate-500 mt-1 leading-snug">
-                          {r.description}
-                        </p>
-                      </button>
-                    );
-                  })}
-                </div>
-              </div>
+                            <div className="flex items-center justify-between gap-1">
+                              <span
+                                className={`text-xs font-extrabold uppercase ${
+                                  selected
+                                    ? "text-[var(--primary-color)]"
+                                    : "text-slate-700"
+                                }`}
+                              >
+                                {r.label}
+                              </span>
+                              {selected && (
+                                <Check className="w-3.5 h-3.5 text-[var(--primary-color)] shrink-0" />
+                              )}
+                            </div>
+                            <p className="text-[10px] text-slate-500 mt-1 leading-snug">
+                              {r.description}
+                            </p>
+                          </button>
+                        );
+                      })}
+                    </div>
+                  </div>
 
-              {/* Menu Access Permissions */}
-              <div>
-                <div className="flex items-center justify-between mb-2">
-                  <label className="text-xs font-bold text-slate-600 uppercase tracking-wider">
-                    Menu Access Permissions *
-                  </label>
-                  <button
-                    type="button"
-                    onClick={handleSelectAllMenus}
-                    className="text-[11px] font-bold text-[var(--primary-color)] hover:underline bg-transparent border-0 cursor-pointer"
-                  >
-                    {userForm.allowedMenus.length === ALL_ADMIN_MENU_KEYS.length
-                      ? "Clear Extra Menus"
-                      : "Select All Menus"}
-                  </button>
-                </div>
-
-                <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
-                  {ADMIN_MENU_ITEMS.map((menu) => {
-                    const checked = userForm.allowedMenus.includes(menu.key);
-                    return (
+                  {/* Menu Access Permissions */}
+                  <div>
+                    <div className="flex items-center justify-between mb-2">
+                      <label className="text-xs font-bold text-slate-600 uppercase tracking-wider">
+                        Menu Access Permissions *
+                      </label>
                       <button
-                        key={menu.key}
                         type="button"
-                        onClick={() => toggleMenuAccess(menu.key)}
-                        className={`flex items-start gap-2.5 p-3 rounded-xl border text-left transition cursor-pointer ${
-                          checked
-                            ? "bg-emerald-50/80 border-emerald-300"
-                            : "bg-white border-slate-200 hover:bg-slate-50"
-                        }`}
+                        onClick={handleSelectAllMenus}
+                        className="text-[11px] font-bold text-[var(--primary-color)] hover:underline bg-transparent border-0 cursor-pointer"
                       >
-                        {checked ? (
-                          <CheckSquare className="w-4 h-4 text-[var(--primary-color)] shrink-0 mt-0.5" />
-                        ) : (
-                          <Square className="w-4 h-4 text-slate-300 shrink-0 mt-0.5" />
-                        )}
-                        <div className="min-w-0">
-                          <div
-                            className={`text-xs font-bold ${
-                              checked ? "text-emerald-900" : "text-slate-700"
+                        {userForm.allowedMenus.length === ALL_ADMIN_MENU_KEYS.length
+                          ? "Clear Extra Menus"
+                          : "Select All Menus"}
+                      </button>
+                    </div>
+
+                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+                      {ADMIN_MENU_ITEMS.map((menu) => {
+                        const checked = userForm.allowedMenus.includes(menu.key);
+                        return (
+                          <button
+                            key={menu.key}
+                            type="button"
+                            onClick={() => toggleMenuAccess(menu.key)}
+                            className={`flex items-start gap-2.5 p-3 rounded-xl border text-left transition cursor-pointer ${
+                              checked
+                                ? "bg-emerald-50/80 border-emerald-300"
+                                : "bg-white border-slate-200 hover:bg-slate-50"
                             }`}
                           >
-                            {menu.label}
-                          </div>
-                          <div className="text-[10px] text-slate-500 leading-snug mt-0.5">
-                            {menu.description}
-                          </div>
-                        </div>
-                      </button>
-                    );
-                  })}
-                </div>
-              </div>
+                            {checked ? (
+                              <CheckSquare className="w-4 h-4 text-[var(--primary-color)] shrink-0 mt-0.5" />
+                            ) : (
+                              <Square className="w-4 h-4 text-slate-300 shrink-0 mt-0.5" />
+                            )}
+                            <div className="min-w-0">
+                              <div
+                                className={`text-xs font-bold ${
+                                  checked ? "text-emerald-900" : "text-slate-700"
+                                }`}
+                              >
+                                {menu.label}
+                              </div>
+                              <div className="text-[10px] text-slate-500 leading-snug mt-0.5">
+                                {menu.description}
+                              </div>
+                            </div>
+                          </button>
+                        );
+                      })}
+                    </div>
+                  </div>
+                </>
+              )}
 
               {userFormError && (
                 <div className="p-3 rounded-xl bg-rose-50 border border-rose-200 text-rose-700 text-xs font-semibold">

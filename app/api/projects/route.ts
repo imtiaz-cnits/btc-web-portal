@@ -4,6 +4,7 @@ import { revalidatePath } from "next/cache";
 import { v4 as uuidv4 } from "uuid";
 import { authOptions } from "@/lib/authOptions";
 import { checkSessionMenuAccess } from "@/lib/rbacServer";
+import { logSessionActivity } from "@/lib/activityLogger";
 import { uploadFile } from "@/lib/upload";
 import {
   ProjectItem,
@@ -108,6 +109,12 @@ export async function POST(request: NextRequest) {
         { status: 500 },
       );
     }
+
+    await logSessionActivity(session, {
+      action: "CREATE",
+      module: "Projects",
+      description: `Created project "${title}" (${tag.toUpperCase()}, Duration: ${duration})`,
+    });
 
     revalidatePath("/");
 

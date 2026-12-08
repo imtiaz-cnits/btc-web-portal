@@ -3,6 +3,8 @@
 import { useState, useEffect, useRef } from "react";
 import Link from "next/link";
 import { useSearchParams } from "next/navigation";
+import { useSession } from "next-auth/react";
+import { isStaffRole } from "@/lib/rbacConfig";
 import { deleteNotice, saveNoticeWinners, saveFileNoticeWinners } from "@/app/actions/notices";
 import {
   parseNoticeTableData,
@@ -680,6 +682,12 @@ function TableDataPreview({ tableData, category }: { tableData: string; category
 // Main Component
 // -----------------------------------------------
 export default function NoticesTable({ notices, startIndex, now, activeFilter }: NoticesTableProps) {
+  const { data: session } = useSession();
+  const sessionUser = session?.user as any;
+  const isStaffUser = isStaffRole(
+    sessionUser?.accessRole,
+    Boolean(sessionUser?.isSuperAdmin)
+  );
   const searchParams = useSearchParams();
   const filter = activeFilter || searchParams?.get("filter") || "live-ltm";
   const showLastDateColumn =
@@ -1436,12 +1444,13 @@ export default function NoticesTable({ notices, startIndex, now, activeFilter }:
                     {/* Email Share Button */}
                     <EmailShareButton notice={notice} />
 
-                    {/* Winner Selection Button for TABLE Pending Notices (LTM/Pending only, never OTM) */}
-                    {(filter === "pending" ||
-                      (notice.lastDate &&
-                        isNoticeExpired(notice.lastDate, nowDate) &&
-                        notice.category !== "LOTTERY_RESULT" &&
-                        notice.category !== "OTM")) &&
+                    {/* Winner Selection Button for TABLE Pending Notices (Hidden for STAFF & OTM) */}
+                    {!isStaffUser &&
+                      (filter === "pending" ||
+                        (notice.lastDate &&
+                          isNoticeExpired(notice.lastDate, nowDate) &&
+                          notice.category !== "LOTTERY_RESULT" &&
+                          notice.category !== "OTM")) &&
                       notice.category !== "OTM" &&
                       notice.type === "TABLE" && (
                         <button
@@ -1457,8 +1466,9 @@ export default function NoticesTable({ notices, startIndex, now, activeFilter }:
                         </button>
                       )}
 
-                    {/* Winner Selection Button for Uploaded PDF / FILE Notices (LTM, Pending, or Winner edit) */}
-                    {notice.type === "FILE" &&
+                    {/* Winner Selection Button for Uploaded PDF / FILE Notices (Hidden for STAFF & OTM) */}
+                    {!isStaffUser &&
+                      notice.type === "FILE" &&
                       notice.status === "active" &&
                       notice.category !== "OTM" && (
                         <button
@@ -2166,7 +2176,7 @@ export default function NoticesTable({ notices, startIndex, now, activeFilter }:
                       Close
                     </button>
 
-                    {quickViewNotice.type === "TABLE" && filter === "pending" && (
+                    {!isStaffUser && quickViewNotice.type === "TABLE" && filter === "pending" && (
                       <button
                         type="button"
                         onClick={() => initWinnersMode(quickViewNotice)}
@@ -2176,7 +2186,8 @@ export default function NoticesTable({ notices, startIndex, now, activeFilter }:
                       </button>
                     )}
 
-                    {quickViewNotice.type === "FILE" &&
+                    {!isStaffUser &&
+                      quickViewNotice.type === "FILE" &&
                       quickViewNotice.status === "active" &&
                       quickViewNotice.category !== "OTM" && (
                         <button

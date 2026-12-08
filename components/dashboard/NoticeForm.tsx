@@ -3,6 +3,8 @@
 import React, { useState, useEffect, useRef } from "react";
 import ReactDOM from "react-dom";
 import { useRouter } from "next/navigation";
+import { useSession } from "next-auth/react";
+import { isStaffRole } from "@/lib/rbacConfig";
 import {
   createNotice,
   updateNotice,
@@ -865,6 +867,12 @@ const findOptionByDepartmentCode = (
 // ----------------------------------------------------
 export default function NoticeForm({ notice }: NoticeFormProps) {
   const router = useRouter();
+  const { data: session } = useSession();
+  const sessionUser = session?.user as any;
+  const isStaffUser = isStaffRole(
+    sessionUser?.accessRole,
+    Boolean(sessionUser?.isSuperAdmin),
+  );
   const isEdit = !!notice;
   const [loading, setLoading] = useState(false);
   const [errorMessage, setErrorMessage] = useState("");
@@ -2609,9 +2617,15 @@ export default function NoticeForm({ notice }: NoticeFormProps) {
       }
 
       // Add additional attributes manually
+      // Staff users cannot publish/schedule drafts or set LOTTERY_RESULT category
+      const requestedStatus = forceStatus || status;
+      const effectiveStatus =
+        isStaffUser && (!isEdit || notice?.status !== "active")
+          ? "inactive"
+          : requestedStatus;
       formData.append("year", year);
       formData.append("category", category);
-      formData.append("status", forceStatus || status);
+      formData.append("status", effectiveStatus);
 
       // Save combinable attachments or fallbacks
       if (!enableFile) {
@@ -2785,7 +2799,12 @@ export default function NoticeForm({ notice }: NoticeFormProps) {
     { value: "LTM", label: "LTM" },
     { value: "LOTTERY_PENDING", label: "Lottery Pending" },
     { value: "LOTTERY_RESULT", label: "Lottery Result" },
-  ];
+  ].filter(
+    (opt) =>
+      !isStaffUser ||
+      opt.value !== "LOTTERY_RESULT" ||
+      notice?.category === "LOTTERY_RESULT",
+  );
 
   return (
     <form
@@ -4281,6 +4300,16 @@ export default function NoticeForm({ notice }: NoticeFormProps) {
         </div>
       )}
 
+      {/* Staff Role Notice Info */}
+      {isStaffUser && (
+        <div className="p-3.5 bg-amber-50 border border-amber-200 rounded-xl text-xs font-bold text-amber-800 flex items-center gap-2 font-bangla">
+          <Info className="w-4 h-4 text-amber-600 shrink-0" />
+          <span>
+            Staff অ্যাকাউন্ট থেকে নোটিশ Draft হিসেবে তৈরি ও এডিট করা যাবে। নোটিশ পাবলিশ, শিডিউল ও উইনার নির্বাচন Admin / Manager / Super Admin করবেন।
+          </span>
+        </div>
+      )}
+
       {/* Action buttons */}
       <div className="border-t border-slate-100 pt-6 flex flex-wrap justify-end gap-3 sm:gap-4 shrink-0">
         <button
@@ -4302,64 +4331,70 @@ export default function NoticeForm({ notice }: NoticeFormProps) {
           Save as Draft
         </button>
 
-        <button
-          type="button"
-          disabled={loading}
-          onClick={() => {
-            let defaultDateOnly = "";
-            let defaultTimeOnly = "";
-            const currentPublishDate = publishDate || "";
-            if (currentPublishDate) {
-              const parts = currentPublishDate.trim().split(/\s+/);
-              if (parts.length >= 2) {
-                defaultDateOnly = parts[0];
-                defaultTimeOnly = parts.slice(1).join(" ");
+        {!isStaffUser && (
+          <button
+            type="button"
+            disabled={loading}
+            onClick={() => {
+              let defaultDateOnly = "";
+              let defaultTimeOnly = "";
+              const currentPublishDate = publishDate || "";
+              if (currentPublishDate) {
+                const parts = currentPublishDate.trim().split(/\s+/);
+                if (parts.length >= 2) {
+                  defaultDateOnly = parts[0];
+                  defaultTimeOnly = parts.slice(1).join(" ");
+                } else {
+                  defaultDateOnly = parts[0];
+                  defaultTimeOnly = "12:00 PM";
+                }
               } else {
-                defaultDateOnly = parts[0];
-                defaultTimeOnly = "12:00 PM";
+                const now = new Date();
+                const d = String(now.getDate()).padStart(2, "0");
+                const m = String(now.getMonth() + 1).padStart(2, "0");
+                const y = now.getFullYear();
+                defaultDateOnly = `${d}-${m}-${y}`;
+
+                let hrs = now.getHours();
+                const mins = String(now.getMinutes()).padStart(2, "0");
+                const ampm = hrs >= 12 ? "PM" : "AM";
+                hrs = hrs % 12;
+                hrs = hrs ? hrs : 12;
+                defaultTimeOnly = `${String(hrs).padStart(2, "0")}:${mins} ${ampm}`;
               }
-            } else {
-              const now = new Date();
-              const d = String(now.getDate()).padStart(2, "0");
-              const m = String(now.getMonth() + 1).padStart(2, "0");
-              const y = now.getFullYear();
-              defaultDateOnly = `${d}-${m}-${y}`;
+              setModalScheduledDateOnly(defaultDateOnly);
+              setModalScheduledTimeOnly(defaultTimeOnly);
+              setModalScheduledDate(currentPublishDate);
+              setShowScheduleModal(true);
+            }}
+            className="bg-indigo-600 hover:bg-indigo-750 text-white font-extrabold px-5 py-3 rounded-xl shadow-md transition active:scale-95 disabled:opacity-50 flex items-center gap-2 text-xs uppercase tracking-wider cursor-pointer border-0"
+          >
+            <Calendar className="w-4 h-4" /> Schedule
+          </button>
+        )}
 
-              let hrs = now.getHours();
-              const mins = String(now.getMinutes()).padStart(2, "0");
-              const ampm = hrs >= 12 ? "PM" : "AM";
-              hrs = hrs % 12;
-              hrs = hrs ? hrs : 12;
-              defaultTimeOnly = `${String(hrs).padStart(2, "0")}:${mins} ${ampm}`;
-            }
-            setModalScheduledDateOnly(defaultDateOnly);
-            setModalScheduledTimeOnly(defaultTimeOnly);
-            setModalScheduledDate(currentPublishDate);
-            setShowScheduleModal(true);
-          }}
-          className="bg-indigo-600 hover:bg-indigo-750 text-white font-extrabold px-5 py-3 rounded-xl shadow-md transition active:scale-95 disabled:opacity-50 flex items-center gap-2 text-xs uppercase tracking-wider cursor-pointer border-0"
-        >
-          <Calendar className="w-4 h-4" /> Schedule
-        </button>
-
-        <button
-          type="button"
-          disabled={loading}
-          onClick={(e) => {
-            e.preventDefault();
-            handleSubmit(e as any, "active");
-          }}
-          className="bg-[var(--primary-color)] hover:bg-green-700 !text-white font-extrabold px-7 py-3 rounded-xl shadow-lg shadow-green-600/20 transition active:scale-95 disabled:opacity-50 flex items-center gap-2 text-xs uppercase tracking-wider border-0 cursor-pointer"
-        >
-          {loading ? (
-            <>
-              <Loader2 className="w-4 h-4 animate-spin" />
-              {isEdit ? "Updating..." : "Publishing..."}
-            </>
-          ) : (
-            "Publish Notice"
-          )}
-        </button>
+        {(!isStaffUser || (isEdit && notice?.status === "active")) && (
+          <button
+            type="button"
+            disabled={loading}
+            onClick={(e) => {
+              e.preventDefault();
+              handleSubmit(e as any, "active");
+            }}
+            className="bg-[var(--primary-color)] hover:bg-green-700 !text-white font-extrabold px-7 py-3 rounded-xl shadow-lg shadow-green-600/20 transition active:scale-95 disabled:opacity-50 flex items-center gap-2 text-xs uppercase tracking-wider border-0 cursor-pointer"
+          >
+            {loading ? (
+              <>
+                <Loader2 className="w-4 h-4 animate-spin" />
+                {isEdit ? "Updating..." : "Publishing..."}
+              </>
+            ) : isStaffUser ? (
+              "Save Changes"
+            ) : (
+              "Publish Notice"
+            )}
+          </button>
+        )}
       </div>
 
       {/* ---------------------------------------------------- */}

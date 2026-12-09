@@ -509,21 +509,92 @@ export async function saveFileNoticeWinners(formData: FormData) {
 
   const id = ((formData.get("id") as string) || "").trim();
   const mode = ((formData.get("mode") as string) || "publish").trim() === "draft" ? "draft" : "publish";
+  const winnerMethod = ((formData.get("winnerMethod") as string) || "table").trim() === "pdf" ? "pdf" : "table";
   const lotteryDateStr = ((formData.get("lotteryDate") as string) || "").trim();
   const tableData = ((formData.get("tableData") as string) || "").trim();
+  const winnerFile = formData.get("winnerFile") as File | null;
 
   if (!id) {
     return { success: false, message: "Invalid notice ID." };
-  }
-
-  if (!tableData) {
-    return { success: false, message: "কমপক্ষে একটি সারি ও বিজয়ীর তথ্য যুক্ত করুন।" };
   }
 
   try {
     const existing = await prisma.notice.findUnique({ where: { id } });
     if (!existing) {
       return { success: false, message: "Notice not found." };
+    }
+
+    // Mode A: Direct Winner PDF Upload (shows ONLY uploaded Winner PDF, no table)
+    if (winnerMethod === "pdf") {
+      let nextFilePath: string | null = null;
+
+      if (winnerFile && winnerFile.size > 0) {
+        const lowerName = (winnerFile.name || "").toLowerCase();
+        const isPdfFile = lowerName.endsWith(".pdf") || winnerFile.type === "application/pdf";
+        if (!isPdfFile) {
+          return {
+            success: false,
+            message: "অনুগ্রহ করে শুধুমাত্র PDF ফাইল (.pdf) আপলোড করুন।",
+          };
+        }
+
+        const uploadedPath = await uploadFile(winnerFile);
+        if (!uploadedPath) {
+          return {
+            success: false,
+            message: "PDF ফাইল আপলোড করা যায়নি। আবার চেষ্টা করুন।",
+          };
+        }
+        nextFilePath = uploadedPath;
+      } else if (existing.category === "LOTTERY_RESULT" && existing.filePath && !existing.tableData) {
+        nextFilePath = existing.filePath;
+      } else {
+        return {
+          success: false,
+          message: "পাবলিশ করার জন্য অনুগ্রহ করে একটি Winner PDF ফাইল আপলোড করুন।",
+        };
+      }
+
+      const nextLotteryDate = lotteryDateStr
+        ? parseDateSafe(lotteryDateStr)
+        : existing.lotteryDate || new Date();
+
+      await prisma.notice.update({
+        where: { id },
+        data: {
+          category: "LOTTERY_RESULT",
+          type: "FILE",
+          status: "active",
+          filePath: nextFilePath,
+          tableData: null,
+          lotteryDate: nextLotteryDate,
+        },
+      });
+
+      await logActivity({
+        userId: actor.userId,
+        userName: actor.userName,
+        userEmail: actor.userEmail,
+        userRole: actor.accessRole,
+        action: "WINNER_PUBLISH",
+        module: "EGP Notice",
+        description: `Published Winner PDF file for "${existing.title}" (Lottery Date: ${formatDateDhaka(nextLotteryDate)})`,
+      });
+
+      revalidatePath("/admin/egp-notices");
+      revalidatePath(`/egp-notice/${id}`);
+      revalidatePath("/egp-notice");
+      revalidatePath("/");
+
+      return {
+        success: true,
+        message: "Winner PDF ফাইল সফলভাবে আপলোড ও Lottery Result-এ পাবলিশ হয়েছে!",
+      };
+    }
+
+    // Mode B: Table Create Winner List Name (existing behavior unchanged)
+    if (!tableData) {
+      return { success: false, message: "কমপক্ষে একটি সারি ও বিজয়ীর তথ্য যুক্ত করুন।" };
     }
 
     if (mode === "draft") {

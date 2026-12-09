@@ -369,16 +369,17 @@ const AboutPage: React.FC = () => {
                   </p>
                 </div>
 
-                {/* 2. Total Design Clients = 5,50,000 */}
+                {/* 2. Total Design Clients = 800+ */}
                 <div className="stats_item counter_box2 flex flex-col items-center justify-center bg-[var(--secondary-color)] py-6 px-3 rounded-xl text-center shadow-md border border-emerald-100">
                   <h2 className="count flex items-center gap-1 text-[26px] sm:text-[34px] xl:text-[40px] font-primary font-bold whitespace-nowrap">
                     <span
                       className="nmbr font-primary text-[var(--text-1)]"
-                      data-target="550000"
-                      data-format="indian"
+                      data-target="800"
+                      data-format="plain"
                     >
                       0
                     </span>
+                    <span className="suffix text-[var(--primary-color)]">+</span>
                   </h2>
                   <p
                     className={`counter_title text-xs sm:text-sm font-semibold !text-[var(--text-2)] tracking-wider mt-1 ${

@@ -63,3 +63,69 @@ export function sortRowsByTenderIdAsc(
 
   return sorted;
 }
+
+export function sortPairedRowsByTenderIdAsc<T extends { row: string[] }>(
+  items: T[],
+  headers: string[],
+): T[] {
+  if (!Array.isArray(items) || items.length <= 1 || !Array.isArray(headers)) {
+    return items;
+  }
+
+  const tenderIdColIdx = headers.findIndex((h: string) => {
+    const norm = (h || "").toLowerCase().replace(/[^a-z0-9]/g, "");
+    return norm === "tenderid" || norm.includes("tenderid");
+  });
+
+  if (tenderIdColIdx === -1) {
+    return items;
+  }
+
+  const slColIdx = headers.findIndex((h: string) => {
+    const norm = (h || "").toLowerCase().replace(/\./g, "").trim();
+    return norm === "slno" || norm === "sl no" || norm === "sl";
+  });
+
+  const toAsciiDigits = (str: string) =>
+    str.replace(/[০-৯]/g, (d) => String("০১২৩৪৫৬৭৮৯".indexOf(d)));
+
+  const extractSortKey = (val: string) => {
+    const cleaned = toAsciiDigits(String(val ?? "")).trim();
+    if (!cleaned || cleaned.toUpperCase() === "N/A") {
+      return { empty: true, num: Infinity, text: "" };
+    }
+    const numericOnly = cleaned.replace(/,/g, "");
+    if (/^\d+(\.\d+)?$/.test(numericOnly)) {
+      return { empty: false, num: Number(numericOnly), text: numericOnly };
+    }
+    return { empty: false, num: NaN, text: cleaned };
+  };
+
+  const sorted = [...items].sort((itemA, itemB) => {
+    const a = extractSortKey(itemA.row?.[tenderIdColIdx] ?? "");
+    const b = extractSortKey(itemB.row?.[tenderIdColIdx] ?? "");
+
+    if (a.empty && b.empty) return 0;
+    if (a.empty) return 1;
+    if (b.empty) return -1;
+
+    if (!isNaN(a.num) && !isNaN(b.num)) {
+      return a.num - b.num;
+    }
+
+    return a.text.localeCompare(b.text, undefined, {
+      numeric: true,
+      sensitivity: "base",
+    });
+  });
+
+  if (slColIdx !== -1) {
+    return sorted.map((item, idx) => {
+      const copy = [...item.row];
+      copy[slColIdx] = String(idx + 1);
+      return { ...item, row: copy };
+    });
+  }
+
+  return sorted;
+}

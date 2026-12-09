@@ -31,6 +31,13 @@ import { logActivity } from "@/lib/activityLogger";
 
 const ALLOWED_CREATABLE_ROLES = new Set<string>(["ADMIN", "MANAGER", "STAFF"]);
 
+function canManagePortalUsers(access: {
+  isSuperAdmin: boolean;
+  accessRole: AppRole;
+}): boolean {
+  return access.isSuperAdmin || access.accessRole === "ADMIN";
+}
+
 export interface ManagedUserRecord {
   id: string;
   name: string;
@@ -479,7 +486,7 @@ export async function createInitialSuperAdmin(payload: {
 }
 
 /**
- * Super Admin ONLY: Create a new Admin / Manager / Staff user with custom menu access.
+ * Super Admin & Admin: Create a new Admin / Manager / Staff user with custom menu access.
  */
 export async function createManagedUser(payload: {
   name: string;
@@ -489,10 +496,10 @@ export async function createManagedUser(payload: {
   allowedMenus: AdminMenuKey[];
 }) {
   const authCtx = await getAuthenticatedUserContext();
-  if (!authCtx || !authCtx.access.isSuperAdmin) {
+  if (!authCtx || !canManagePortalUsers(authCtx.access)) {
     return {
       success: false,
-      message: "Unauthorized! Only Super Admin can create users.",
+      message: "Unauthorized! Only Super Admin or Admin can create users.",
     };
   }
 
@@ -557,7 +564,7 @@ export async function createManagedUser(payload: {
       userId: authCtx.dbUser.id,
       userName: authCtx.dbUser.name,
       userEmail: authCtx.dbUser.email,
-      userRole: "SUPER_ADMIN",
+      userRole: authCtx.access.isSuperAdmin ? "SUPER_ADMIN" : authCtx.access.accessRole,
       action: "CREATE",
       module: "User Roles",
       description: `Created ${safeRole} user "${name}" (${email}) with menus: ${safeMenus.join(", ")}`,
@@ -584,7 +591,7 @@ export async function createManagedUser(payload: {
 }
 
 /**
- * Super Admin ONLY: Edit any non-Super-Admin user's info, role, menu access, and optional password.
+ * Super Admin & Admin: Edit any non-Super-Admin user's info, role, menu access, and optional password.
  */
 export async function updateManagedUser(
   userId: string,
@@ -597,10 +604,10 @@ export async function updateManagedUser(
   }
 ) {
   const authCtx = await getAuthenticatedUserContext();
-  if (!authCtx || !authCtx.access.isSuperAdmin) {
+  if (!authCtx || !canManagePortalUsers(authCtx.access)) {
     return {
       success: false,
-      message: "Unauthorized! Only Super Admin can edit users.",
+      message: "Unauthorized! Only Super Admin or Admin can edit users.",
     };
   }
 
@@ -689,7 +696,7 @@ export async function updateManagedUser(
       userId: authCtx.dbUser.id,
       userName: authCtx.dbUser.name,
       userEmail: authCtx.dbUser.email,
-      userRole: "SUPER_ADMIN",
+      userRole: authCtx.access.isSuperAdmin ? "SUPER_ADMIN" : authCtx.access.accessRole,
       action: "EDIT",
       module: "User Roles",
       description: `Updated user "${name}" (${email}) — Role: ${safeRole}, Menus: ${safeMenus.join(", ")}${newPassword ? " (password updated)" : ""}`,
@@ -809,8 +816,8 @@ export async function updateUserRole(
   role: CreatableAppRole | "USER"
 ) {
   const authCtx = await getAuthenticatedUserContext();
-  if (!authCtx || !authCtx.access.isSuperAdmin) {
-    return { success: false, message: "Unauthorized! Only Super Admin can change user roles." };
+  if (!authCtx || !canManagePortalUsers(authCtx.access)) {
+    return { success: false, message: "Unauthorized! Only Super Admin or Admin can change user roles." };
   }
 
   if (authCtx.dbUser.id === userId) {
@@ -853,7 +860,7 @@ export async function updateUserRole(
       userId: authCtx.dbUser.id,
       userName: authCtx.dbUser.name,
       userEmail: authCtx.dbUser.email,
-      userRole: "SUPER_ADMIN",
+      userRole: authCtx.access.isSuperAdmin ? "SUPER_ADMIN" : authCtx.access.accessRole,
       action: "EDIT",
       module: "User Roles",
       description: `Changed role for "${targetUser.name}" (${targetUser.email}) to ${normalizedRole}`,
@@ -869,8 +876,8 @@ export async function updateUserRole(
 
 export async function resetUserPassword(userId: string) {
   const authCtx = await getAuthenticatedUserContext();
-  if (!authCtx || !authCtx.access.isSuperAdmin) {
-    return { success: false, message: "Unauthorized! Only Super Admin can reset passwords." };
+  if (!authCtx || !canManagePortalUsers(authCtx.access)) {
+    return { success: false, message: "Unauthorized! Only Super Admin or Admin can reset passwords." };
   }
 
   try {
@@ -897,7 +904,7 @@ export async function resetUserPassword(userId: string) {
       userId: authCtx.dbUser.id,
       userName: authCtx.dbUser.name,
       userEmail: authCtx.dbUser.email,
-      userRole: "SUPER_ADMIN",
+      userRole: authCtx.access.isSuperAdmin ? "SUPER_ADMIN" : authCtx.access.accessRole,
       action: "PASSWORD_CHANGE",
       module: "User Roles",
       description: `Reset password for "${targetUser.name}" (${targetUser.email}) to default`,
@@ -912,12 +919,12 @@ export async function resetUserPassword(userId: string) {
 
 export async function deleteUserAccount(userId: string) {
   const authCtx = await getAuthenticatedUserContext();
-  if (!authCtx || !authCtx.access.isSuperAdmin) {
-    return { success: false, message: "Unauthorized! Only Super Admin can delete users." };
+  if (!authCtx || !canManagePortalUsers(authCtx.access)) {
+    return { success: false, message: "Unauthorized! Only Super Admin or Admin can delete users." };
   }
 
   if (authCtx.dbUser.id === userId) {
-    return { success: false, message: "You cannot delete your own Super Admin account!" };
+    return { success: false, message: "You cannot delete your own account!" };
   }
 
   try {
@@ -954,7 +961,7 @@ export async function deleteUserAccount(userId: string) {
       userId: authCtx.dbUser.id,
       userName: authCtx.dbUser.name,
       userEmail: authCtx.dbUser.email,
-      userRole: "SUPER_ADMIN",
+      userRole: authCtx.access.isSuperAdmin ? "SUPER_ADMIN" : authCtx.access.accessRole,
       action: "DELETE",
       module: "User Roles",
       description: `Deleted user account "${targetUser.name}" (${targetUser.email})`,

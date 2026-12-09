@@ -351,6 +351,14 @@ const Navbar: React.FC<NavbarProps> = ({ initialNotices = [] }) => {
                   {t("হোম", "HOME")}
                 </Link>
                 <Link
+                  href="/egp-notice"
+                  className={`nav-link-item transition duration-400 font-medium ${
+                    pathname.includes("notice") ? "active" : ""
+                  }`}
+                >
+                  {t("ইজিপি নোটিশ", "EGP NOTICE")}
+                </Link>
+                <Link
                   href="/#services"
                   className={`nav-link-item transition duration-400 font-medium ${
                     isLinkActive("/#services", "services") ? "active" : ""
@@ -365,14 +373,6 @@ const Navbar: React.FC<NavbarProps> = ({ initialNotices = [] }) => {
                   }`}
                 >
                   {t("প্রজেক্ট", "PROJECTS")}
-                </Link>
-                <Link
-                  href="/egp-notice"
-                  className={`nav-link-item transition duration-400 font-medium ${
-                    pathname.includes("notice") ? "active" : ""
-                  }`}
-                >
-                  {t("ইজিপি নোটিশ", "EGP NOTICE")}
                 </Link>
                 <Link
                   href="/about"
@@ -583,6 +583,17 @@ const Navbar: React.FC<NavbarProps> = ({ initialNotices = [] }) => {
             {t("হোম", "HOME")}
           </Link>
           <Link
+            href="/egp-notice"
+            className={`block px-3 py-2 rounded-lg transition-all duration-300 ${
+              pathname.includes("notice")
+                ? "text-primary bg-shade-1"
+                : "text-text-1 hover:text-primary hover:bg-shade-1"
+            }`}
+            onClick={toggleMobileMenu}
+          >
+            {t("ইজিপি নোটিশ", "EGP NOTICE")}
+          </Link>
+          <Link
             href="/#services"
             className={`block px-3 py-2 rounded-lg transition-all duration-300 ${
               isLinkActive("/#services", "services")
@@ -603,17 +614,6 @@ const Navbar: React.FC<NavbarProps> = ({ initialNotices = [] }) => {
             onClick={toggleMobileMenu}
           >
             {t("প্রজেক্ট", "PROJECTS")}
-          </Link>
-          <Link
-            href="/egp-notice"
-            className={`block px-3 py-2 rounded-lg transition-all duration-300 ${
-              pathname.includes("notice")
-                ? "text-primary bg-shade-1"
-                : "text-text-1 hover:text-primary hover:bg-shade-1"
-            }`}
-            onClick={toggleMobileMenu}
-          >
-            {t("ইজিপি নোটিশ", "EGP NOTICE")}
           </Link>
           <Link
             href="/about"

@@ -155,8 +155,8 @@ export default function EgpNoticeClient({
   const tabs = [
     { value: "LTM", label: t("লাইভ এলটিএম", "Live LTM") },
     { value: "OTM", label: t("লাইভ ওটিএম", "Live OTM") },
-    { value: "Lottery Pending", label: t("লটারি পেন্ডিং", "Lottery Pending") },
-    { value: "Lottery Result", label: t("লটারি রেজাল্ট", "Lottery Result") },
+    { value: "Lottery Pending", label: t("লটারী পেন্ডিং", "Lottery Pending") },
+    { value: "Lottery Result", label: t("লটারী রেজাল্ট", "Lottery Result") },
   ];
 
   const filteredNotices = initialNotices.filter(
@@ -249,7 +249,7 @@ export default function EgpNoticeClient({
                       }`}
                     >
                       {t(
-                        "সকল চলমান এলটিএম, ওটিএম ও লটারি নোটিশ সমূহ",
+                        "সকল চলমান এলটিএম, ওটিএম ও লটারী নোটিশ সমূহ",
                         "ALL ONGOING LTM, OTM & LOTTERY NOTICES"
                       )}
                     </div>
@@ -613,11 +613,11 @@ export default function EgpNoticeClient({
                         isBn ? "font-bangla" : "uppercase tracking-wider"
                       }`}
                     >
-                      {t("মোট টেন্ডার", "Total Tender")}
+                      {t("মোট ই-জিপি ক্লায়েন্ট", "Total e-GP Clients")}
                     </div>
                   </div>
 
-                  {/* Card 2: Total Submission 3,50,000 */}
+                  {/* Card 2: Total Tender Submission 3,50,000 */}
                   <div className="group relative rounded-2xl bg-white hover:bg-shade-1/70 border border-emerald-200/90 p-5 text-center transition-all duration-300 hover:-translate-y-1 shadow-sm hover:shadow-md overflow-hidden">
                     <div className="absolute inset-x-0 top-0 h-1 bg-gradient-to-r from-teal-500 to-emerald-500" />
                     <div className="w-11 h-11 rounded-xl bg-teal-50 border border-teal-200 text-teal-700 flex items-center justify-center mx-auto mb-3 group-hover:bg-teal-600 group-hover:text-white transition-colors">
@@ -637,7 +637,7 @@ export default function EgpNoticeClient({
                         isBn ? "font-bangla" : "uppercase tracking-wider"
                       }`}
                     >
-                      {t("মোট সাবমিশন", "Total Submission")}
+                      {t("মোট টেন্ডার সাবমিশন", "Total Tender Submission")}
                     </div>
                   </div>
 

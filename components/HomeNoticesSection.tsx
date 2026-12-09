@@ -28,8 +28,8 @@ export default function HomeNoticesSection({ notices }: HomeNoticesSectionProps)
   const tabs = [
     { value: "LTM", label: t("লাইভ এলটিএম", "Live LTM") },
     { value: "OTM", label: t("লাইভ ওটিএম", "Live OTM") },
-    { value: "Lottery Pending", label: t("লটারি পেন্ডিং", "Lottery Pending") },
-    { value: "Lottery Result", label: t("লটারি রেজাল্ট", "Lottery Result") },
+    { value: "Lottery Pending", label: t("লটারী পেন্ডিং", "Lottery Pending") },
+    { value: "Lottery Result", label: t("লটারী রেজাল্ট", "Lottery Result") },
   ];
 
   // Filter notices by category

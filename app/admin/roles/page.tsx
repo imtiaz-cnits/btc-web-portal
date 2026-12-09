@@ -21,6 +21,7 @@ export default async function AdminRolesPage() {
       initialUsers={data.users}
       initialBootstrapState={data.bootstrapState}
       isCurrentUserSuperAdmin={data.currentUser.isSuperAdmin}
+      currentUserAccessRole={data.currentUser.accessRole}
       isLegacyAdmin={data.currentUser.dbRole === "ADMIN"}
     />
   );

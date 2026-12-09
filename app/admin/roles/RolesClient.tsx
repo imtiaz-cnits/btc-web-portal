@@ -67,6 +67,7 @@ interface RolesClientProps {
   initialUsers: UserItem[];
   initialBootstrapState: BootstrapState;
   isCurrentUserSuperAdmin: boolean;
+  currentUserAccessRole: AppRole;
   isLegacyAdmin: boolean;
 }
 
@@ -94,6 +95,7 @@ export default function RolesClient({
   initialUsers,
   initialBootstrapState,
   isCurrentUserSuperAdmin: serverIsSuperAdmin,
+  currentUserAccessRole,
   isLegacyAdmin,
 }: RolesClientProps) {
   const { data: session, update: updateSession } = useSession();
@@ -148,9 +150,13 @@ export default function RolesClient({
   const [showUserPassword, setShowUserPassword] = useState(false);
   const [userFormError, setUserFormError] = useState("");
 
-  // Strictly rely on verified Super Admin status
+  // Strictly rely on verified Super Admin & Admin access
   const isCurrentUserSuperAdmin =
     serverIsSuperAdmin || Boolean((session?.user as any)?.isSuperAdmin);
+  const effectiveAccessRole =
+    ((session?.user as any)?.accessRole as AppRole) || currentUserAccessRole;
+  const canManageUsers =
+    isCurrentUserSuperAdmin || effectiveAccessRole === "ADMIN";
 
   useEffect(() => {
     const handleAvatarUpdate = () => {
@@ -172,9 +178,9 @@ export default function RolesClient({
     setTimeout(() => setToast(null), 4000);
   };
 
-  // Open Create User Modal (Super Admin ONLY)
+  // Open Create User Modal (Super Admin & Admin)
   const openCreateModal = () => {
-    if (!isCurrentUserSuperAdmin) return;
+    if (!canManageUsers) return;
     setEditingUserId(null);
     setEditingSuperAdminSelf(false);
     setUserForm({
@@ -189,13 +195,13 @@ export default function RolesClient({
     setUserModalMode("create");
   };
 
-  // Open Edit User Modal (Super Admin ONLY — allows self-edit for Super Admin row, full edit for others)
+  // Open Edit User Modal (Super Admin & Admin — Super Admin row editable ONLY by Super Admin themselves)
   const openEditModal = (user: UserItem) => {
-    if (!isCurrentUserSuperAdmin) return;
+    if (!canManageUsers) return;
     const isTargetSuper = user.isSuperAdmin || user.accessRole === "SUPER_ADMIN";
     const isSelf = (session?.user as any)?.id === user.id;
 
-    if (isTargetSuper && !isSelf) return;
+    if (isTargetSuper && !(isCurrentUserSuperAdmin && isSelf)) return;
 
     if (isTargetSuper && isSelf) {
       setEditingSuperAdminSelf(true);
@@ -314,7 +320,7 @@ export default function RolesClient({
 
   const handleUserModalSubmit = (e: React.FormEvent) => {
     e.preventDefault();
-    if (!isCurrentUserSuperAdmin) return;
+    if (!canManageUsers) return;
     setUserFormError("");
 
     if (!userForm.name.trim() || !userForm.email.trim()) {
@@ -410,7 +416,7 @@ export default function RolesClient({
   };
 
   const handleResetPassword = async (user: UserItem) => {
-    if (!isCurrentUserSuperAdmin) return;
+    if (!canManageUsers) return;
     if (user.isSuperAdmin) {
       showToast("error", "Super Admin password is protected!");
       return;
@@ -435,9 +441,14 @@ export default function RolesClient({
   };
 
   const handleDeleteUser = async () => {
-    if (!deleteConfirmUser || !isCurrentUserSuperAdmin) return;
+    if (!deleteConfirmUser || !canManageUsers) return;
     if (deleteConfirmUser.isSuperAdmin) {
       showToast("error", "Super Admin account cannot be deleted!");
+      setDeleteConfirmUser(null);
+      return;
+    }
+    if ((session?.user as any)?.id === deleteConfirmUser.id) {
+      showToast("error", "You cannot delete your own account!");
       setDeleteConfirmUser(null);
       return;
     }
@@ -581,8 +592,8 @@ export default function RolesClient({
             <Shield className="w-6 h-6 text-[var(--primary-color)]" /> User Roles &amp; Privileges
           </h1>
           <p className="text-sm text-slate-500 mt-1">
-            {isCurrentUserSuperAdmin
-              ? "Super Admin control panel — create Admin, Manager, or Staff accounts, assign menu access, and manage credentials."
+            {canManageUsers
+              ? "User management control panel — create Admin, Manager, or Staff accounts, assign menu access, and manage credentials."
               : "View registered portal accounts, roles, and assigned menu permissions."}
           </p>
         </div>
@@ -596,8 +607,8 @@ export default function RolesClient({
             Total Users: {users.length}
           </div>
 
-          {/* Add User Button: STRICTLY VISIBLE ONLY TO SUPER ADMIN */}
-          {isCurrentUserSuperAdmin && (
+          {/* Add User Button: Visible to Super Admin & Admin */}
+          {canManageUsers && (
             <button
               type="button"
               onClick={openCreateModal}
@@ -621,7 +632,7 @@ export default function RolesClient({
                 <th className="p-4 sm:p-5">Current Role</th>
                 <th className="p-4 sm:p-5">Menu Access</th>
                 <th className="p-4 sm:p-5">Status</th>
-                {isCurrentUserSuperAdmin && (
+                {canManageUsers && (
                   <th className="p-4 sm:p-5 text-center">User Control Actions</th>
                 )}
               </tr>
@@ -727,12 +738,12 @@ export default function RolesClient({
                         )}
                       </td>
 
-                      {/* Control Actions: STRICTLY VISIBLE ONLY TO SUPER ADMIN */}
-                      {isCurrentUserSuperAdmin && (
+                      {/* Control Actions: Visible to Super Admin & Admin (Super Admin protected; Admin cannot delete self) */}
+                      {canManageUsers && (
                         <td className="p-4 sm:p-5">
                           {isSuper ? (
                             <div className="flex items-center justify-center gap-2">
-                              {isCurrentUser && (
+                              {isCurrentUserSuperAdmin && isCurrentUser && (
                                 <button
                                   type="button"
                                   onClick={() => openEditModal(user)}
@@ -778,16 +789,18 @@ export default function RolesClient({
                                 <Key className="w-4 h-4 text-white" />
                               </button>
 
-                              {/* Delete Account Button */}
-                              <button
-                                type="button"
-                                onClick={() => setDeleteConfirmUser(user)}
-                                disabled={isPending}
-                                title="Delete User Account"
-                                className="p-2 bg-red-600 hover:bg-red-700 border-0 text-white rounded-xl transition active:scale-95 disabled:opacity-40 h-9 w-9 flex items-center justify-center shadow-xs cursor-pointer"
-                              >
-                                <Trash2 className="w-4 h-4 text-white" />
-                              </button>
+                              {/* Delete Account Button (Hidden on own account — Admin cannot delete self) */}
+                              {!isCurrentUser && (
+                                <button
+                                  type="button"
+                                  onClick={() => setDeleteConfirmUser(user)}
+                                  disabled={isPending}
+                                  title="Delete User Account"
+                                  className="p-2 bg-red-600 hover:bg-red-700 border-0 text-white rounded-xl transition active:scale-95 disabled:opacity-40 h-9 w-9 flex items-center justify-center shadow-xs cursor-pointer"
+                                >
+                                  <Trash2 className="w-4 h-4 text-white" />
+                                </button>
+                              )}
                             </div>
                           )}
                         </td>
@@ -798,7 +811,7 @@ export default function RolesClient({
               ) : (
                 <tr>
                   <td
-                    colSpan={isCurrentUserSuperAdmin ? 6 : 5}
+                    colSpan={canManageUsers ? 6 : 5}
                     className="p-12 text-center text-slate-400 font-semibold italic"
                   >
                     {searchQuery
@@ -954,8 +967,8 @@ export default function RolesClient({
         </div>
       )}
 
-      {/* ─── ADD / EDIT USER MODAL (SUPER ADMIN ONLY) ─── */}
-      {userModalMode && isCurrentUserSuperAdmin && (
+      {/* ─── ADD / EDIT USER MODAL (SUPER ADMIN & ADMIN) ─── */}
+      {userModalMode && canManageUsers && (
         <div className="fixed inset-0 bg-slate-900/60 backdrop-blur-sm z-50 flex items-center justify-center p-4">
           <div className="bg-white rounded-3xl p-6 md:p-7 max-w-xl w-full border border-slate-200 shadow-2xl animate-scale-in max-h-[92vh] overflow-y-auto">
             <div className="flex items-start justify-between gap-3 mb-5 pb-4 border-b border-slate-100">
@@ -1204,8 +1217,8 @@ export default function RolesClient({
         </div>
       )}
 
-      {/* Modern Confirmation Modal for Safe Account Deletion (Super Admin ONLY) */}
-      {deleteConfirmUser && isCurrentUserSuperAdmin && (
+      {/* Modern Confirmation Modal for Safe Account Deletion (Super Admin & Admin) */}
+      {deleteConfirmUser && canManageUsers && (
         <div className="fixed inset-0 bg-slate-900/60 backdrop-blur-sm z-50 flex items-center justify-center p-4">
           <div className="bg-white rounded-3xl p-6 md:p-8 max-w-md w-full border border-slate-100 shadow-2xl animate-scale-in">
             <div className="w-12 h-12 bg-rose-50 border border-rose-100 rounded-2xl flex items-center justify-center text-rose-500 mb-5 shadow-sm">

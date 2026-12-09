@@ -29,6 +29,33 @@ export const LIGHT_CELL_BG_PRESETS = [
   { hex: "#faf5ff", name: "Light Purple" },
 ];
 
+export const WINNER_ROW_BG_PRESETS = [
+  { hex: "#ffffff", name: "White (None)", swatchBorder: "#cbd5e1" },
+  { hex: "#fef9c3", name: "Light Yellow", swatchBorder: "#eab308" },
+  { hex: "#fee2e2", name: "Light Red", swatchBorder: "#ef4444" },
+  { hex: "#dcfce7", name: "Light Green", swatchBorder: "#22c55e" },
+  { hex: "#dbeafe", name: "Light Blue", swatchBorder: "#3b82f6" },
+  { hex: "#f3e8ff", name: "Light Purple", swatchBorder: "#a855f7" },
+  { hex: "#ffedd5", name: "Light Orange", swatchBorder: "#f97316" },
+];
+
+/**
+ * Formats a winner contractor name with at most 2 words per line.
+ * Example: "khandaker rocky hossain" -> "khandaker rocky\nhossain"
+ */
+export function formatWinnerNameTwoWordsPerLine(rawName: string): string {
+  const words = String(rawName || "")
+    .trim()
+    .split(/\s+/)
+    .filter(Boolean);
+  if (words.length <= 2) return words.join(" ");
+  const lines: string[] = [];
+  for (let i = 0; i < words.length; i += 2) {
+    lines.push(words.slice(i, i + 2).join(" "));
+  }
+  return lines.join("\n");
+}
+
 function parseColorToRgb(colorStr: string): { r: number; g: number; b: number } | null {
   const clean = colorStr.trim();
 

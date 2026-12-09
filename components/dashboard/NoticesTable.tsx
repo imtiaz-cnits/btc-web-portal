@@ -12,12 +12,16 @@ import {
   tableSpecToRowsArray,
   normalizeNoticeTableData,
 } from "@/lib/tableEngine/normalizer";
-import { sortRowsByTenderIdAsc } from "@/lib/tableEngine/sortRows";
+import {
+  sortRowsByTenderIdAsc,
+  sortPairedRowsByTenderIdAsc,
+} from "@/lib/tableEngine/sortRows";
 import { isNoticeExpired, normalizeFiscalYear } from "@/lib/date";
 import { resolveDynamicPayOrderTo } from "@/lib/payOrder";
 import {
   DEFAULT_LIGHT_LTM_HEADER_BG,
-  LIGHT_WINNER_CELL_BG,
+  WINNER_ROW_BG_PRESETS,
+  formatWinnerNameTwoWordsPerLine,
   softenTableColor,
 } from "@/lib/tableColors";
 import { resolveNoticeFileUrl } from "@/lib/fileUrl";
@@ -129,6 +133,29 @@ const PDF_WINNER_HEADERS = [
   "WINNER LIST NAME",
 ];
 
+const isBankCreditColumn = (hdr: string) => {
+  const lower = (hdr || "").toLowerCase();
+  return lower.includes("bank credit") || lower.includes("credit line");
+};
+
+const formatNoticeHeaderLabel = (
+  hdr: string,
+  noticeCategory?: string,
+  tableType?: string
+) => {
+  const lower = (hdr || "").toLowerCase();
+  if (lower.includes("bank credit") || lower.includes("credit line")) {
+    return "Bank Credit";
+  }
+  if (lower.includes("app estimate") || lower.includes("estimate cost")) {
+    const isOtm =
+      (noticeCategory || "").toUpperCase() === "OTM" ||
+      (tableType || "").toUpperCase().includes("OTM");
+    return isOtm ? "APP Estimate Cost Tk." : "Estimate Cost Tk.";
+  }
+  return hdr;
+};
+
 interface FileWinnerTableState {
   officeName: string;
   subTitle: string;
@@ -138,6 +165,7 @@ interface FileWinnerTableState {
   headers: string[];
   rows: string[][];
   columnColors: string[];
+  winnerRowColors: string[];
 }
 
 const getTodayDhakaInputDate = () =>
@@ -243,6 +271,9 @@ function TableDataPreview({ tableData, category }: { tableData: string; category
           columnColors,
           headers,
           rows,
+          winnerRowColors: Array.isArray(table.extra?.winnerRowColors)
+            ? table.extra.winnerRowColors
+            : [],
         };
       });
       return (
@@ -258,17 +289,28 @@ function TableDataPreview({ tableData, category }: { tableData: string; category
               h.toUpperCase().replace(/\./g, "").includes("WINNER")
             );
             const hideDraftWinnerCol = !isWinnerNotice && rawWinnerColIdx !== -1;
-            const headers = hideDraftWinnerCol
-              ? rawHeaders.filter((_: string, idx: number) => idx !== rawWinnerColIdx)
-              : rawHeaders;
-            const rows = hideDraftWinnerCol
-              ? rawRows.map((r: string[]) =>
-                  Array.isArray(r) ? r.filter((_: string, idx: number) => idx !== rawWinnerColIdx) : r
-                )
-              : rawRows;
+            const excludedColIndices = new Set<number>();
+            if (hideDraftWinnerCol && rawWinnerColIdx !== -1) {
+              excludedColIndices.add(rawWinnerColIdx);
+            }
+            if (isWinnerNotice) {
+              rawHeaders.forEach((h: string, idx: number) => {
+                if (isBankCreditColumn(h)) excludedColIndices.add(idx);
+              });
+            }
+            const headers =
+              excludedColIndices.size > 0
+                ? rawHeaders.filter((_: string, idx: number) => !excludedColIndices.has(idx))
+                : rawHeaders;
+            const rows =
+              excludedColIndices.size > 0
+                ? rawRows.map((r: string[]) =>
+                    Array.isArray(r) ? r.filter((_: string, idx: number) => !excludedColIndices.has(idx)) : r
+                  )
+                : rawRows;
             const effectiveColumnColors =
-              hideDraftWinnerCol && Array.isArray(table.columnColors)
-                ? table.columnColors.filter((_: string, idx: number) => idx !== rawWinnerColIdx)
+              excludedColIndices.size > 0 && Array.isArray(table.columnColors)
+                ? table.columnColors.filter((_: string, idx: number) => !excludedColIndices.has(idx))
                 : table.columnColors;
             const hasSl = headers.some((h: string) => {
               const norm = (h || "").toLowerCase().replace(/\./g, "").trim();
@@ -306,16 +348,24 @@ function TableDataPreview({ tableData, category }: { tableData: string; category
               }
             };
 
-            const winningRows =
+            const pairedRows: Array<{ row: string[]; winnerBg: string }> = (rows || []).map(
+              (row: string[], origIdx: number) => ({
+                row,
+                winnerBg: table.winnerRowColors?.[origIdx] || "",
+              }),
+            );
+            const winningPairedRows =
               winnerColIdx !== -1
-                ? (rows || []).filter(
-                  (r: string[]) => r[winnerColIdx] && r[winnerColIdx].trim() !== "",
+                ? pairedRows.filter(
+                  (item: { row: string[]; winnerBg: string }) =>
+                    item.row[winnerColIdx] && item.row[winnerColIdx].trim() !== "",
                 )
                 : [];
-            const displayRows = sortRowsByTenderIdAsc(
-              isWinnerNotice && winningRows.length > 0 ? winningRows : rows,
+            const displayPairedRows = sortPairedRowsByTenderIdAsc(
+              isWinnerNotice && winningPairedRows.length > 0 ? winningPairedRows : pairedRows,
               headers,
             );
+            const displayRows = displayPairedRows.map((item: { row: string[]; winnerBg: string }) => item.row);
 
             const totalSecurity =
               securityColIdx !== -1
@@ -365,20 +415,24 @@ function TableDataPreview({ tableData, category }: { tableData: string; category
                             className={`px-3 py-2 text-left font-bold whitespace-normal border text-[10px] uppercase tracking-wide border-slate-200 ${getHeaderTextColor(headerBg) === "text-white" ? "!text-white" : "!text-slate-800"
                               }`}
                           >
-                            {h}
+                            {formatNoticeHeaderLabel(h, category, table.type)}
                           </th>
                         ))}
                       </tr>
                     </thead>
                     <tbody>
-                      {displayRows.map((row: string[], rIdx: number) => {
+                      {displayPairedRows.map(({ row, winnerBg }: { row: string[]; winnerBg: string }, rIdx: number) => {
                         const isWinnerRow = winnerColIdx !== -1 && row[winnerColIdx] && row[winnerColIdx].trim() !== "";
+                        const resolvedWinnerCellBg =
+                          winnerBg && winnerBg.toLowerCase() !== "#ffffff"
+                            ? softenTableColor(winnerBg, "#ffffff", 224)
+                            : "#ffffff";
                         return (
                           <tr
                             key={rIdx}
                             className={
-                              isWinnerRow
-                                ? "bg-[#fffbeb] font-bold border-l-4 border-l-amber-500"
+                              isWinnerNotice || isWinnerRow
+                                ? "bg-white font-bold"
                                 : rIdx % 2 === 0
                                   ? "bg-white"
                                   : "bg-slate-50"
@@ -386,30 +440,39 @@ function TableDataPreview({ tableData, category }: { tableData: string; category
                           >
                             {!hasSl && (
                               <td
-                                style={isWinnerRow ? { backgroundColor: "#fffbeb" } : effectiveColumnColors?.[0] ? { backgroundColor: softenTableColor(effectiveColumnColors[0], "#ffffff", 232) } : undefined}
+                                style={
+                                  isWinnerNotice || isWinnerRow
+                                    ? { backgroundColor: "#ffffff" }
+                                    : effectiveColumnColors?.[0]
+                                      ? { backgroundColor: softenTableColor(effectiveColumnColors[0], "#ffffff", 232) }
+                                      : undefined
+                                }
                                 className="px-3 py-2 border border-slate-200 !text-slate-800 text-left whitespace-normal font-bold"
                               >
                                 {rIdx + 1}
                               </td>
                             )}
                             {row.map((cell: string, cIdx: number) => {
-                              const cellBg = isWinnerRow
-                                ? "#fffbeb"
-                                : effectiveColumnColors?.[cIdx]
-                                  ? softenTableColor(effectiveColumnColors[cIdx], "#ffffff", 232)
-                                  : undefined;
                               const isDesc = (headers[cIdx] || "").toLowerCase().includes("description");
                               const isCurrency = isCurrencyColumn(headers[cIdx] || "");
                               const isWinnerCell = cIdx === winnerColIdx;
+                              const cellBg = isWinnerCell
+                                ? resolvedWinnerCellBg
+                                : isWinnerNotice || isWinnerRow
+                                  ? "#ffffff"
+                                  : effectiveColumnColors?.[cIdx]
+                                    ? softenTableColor(effectiveColumnColors[cIdx], "#ffffff", 232)
+                                    : undefined;
                               return (
                                 <td
                                   key={cIdx}
                                   style={cellBg ? { backgroundColor: cellBg } : undefined}
-                                  className={`px-3 py-2 border border-slate-200 !text-slate-800 ${isDesc ? "whitespace-normal min-w-[220px]" : "whitespace-normal"
+                                  className={`px-3 py-2 border border-slate-200 !text-slate-800 ${isWinnerCell ? "whitespace-pre-line" : isDesc ? "whitespace-normal min-w-[220px]" : "whitespace-normal"
                                     } ${isCurrency ? "text-right" : "text-left"}`}
                                 >
-                                  {isWinnerCell && isWinnerRow && <span className="inline-block mr-1">🏆</span>}
-                                  {formatCellValue(cell, headers[cIdx] || "")}
+                                  {isWinnerCell
+                                    ? formatWinnerNameTwoWordsPerLine(cell)
+                                    : formatCellValue(cell, headers[cIdx] || "")}
                                 </td>
                               );
                             })}
@@ -540,7 +603,7 @@ function TableDataPreview({ tableData, category }: { tableData: string; category
                       key={rIdx}
                       className={
                         isWinnerRow
-                          ? "bg-[#fffbeb] font-bold border-l-4 border-l-amber-500"
+                          ? "bg-white font-bold"
                           : rIdx % 2 === 0
                             ? "bg-white"
                             : "bg-slate-50"
@@ -548,25 +611,24 @@ function TableDataPreview({ tableData, category }: { tableData: string; category
                     >
                       {!hasSl && (
                         <td
-                          style={isWinnerRow ? { backgroundColor: "#fffbeb" } : parsed.columnColors?.[0] ? { backgroundColor: parsed.columnColors[0] } : undefined}
+                          style={isWinnerRow ? { backgroundColor: "#ffffff" } : parsed.columnColors?.[0] ? { backgroundColor: parsed.columnColors[0] } : undefined}
                           className="px-3 py-2 border border-slate-200 !text-slate-800 text-left whitespace-normal font-bold"
                         >
                           {rIdx + 1}
                         </td>
                       )}
                       {row.map((cell: string, cIdx: number) => {
-                        const cellBg = isWinnerRow ? "#fffbeb" : parsed.columnColors?.[cIdx];
+                        const cellBg = isWinnerRow ? "#ffffff" : parsed.columnColors?.[cIdx];
                         const isDesc = (headers?.[cIdx] || "").toLowerCase().includes("description");
                         const isWinnerCell = cIdx === winnerColIdx;
                         return (
                           <td
                             key={cIdx}
                             style={cellBg ? { backgroundColor: cellBg } : undefined}
-                            className={`px-3 py-2 border border-slate-200 !text-slate-800 ${isDesc ? "whitespace-normal min-w-[220px]" : "whitespace-normal"
+                            className={`px-3 py-2 border border-slate-200 !text-slate-800 ${isWinnerCell ? "whitespace-pre-line" : isDesc ? "whitespace-normal min-w-[220px]" : "whitespace-normal"
                               }`}
                           >
-                            {isWinnerCell && isWinnerRow && <span className="inline-block mr-1">🏆</span>}
-                            {cell}
+                            {isWinnerCell ? formatWinnerNameTwoWordsPerLine(cell) : cell}
                           </td>
                         );
                       })}
@@ -629,7 +691,7 @@ function TableDataPreview({ tableData, category }: { tableData: string; category
                     key={rIdx}
                     className={
                       isWinnerRow
-                        ? "bg-[#fffbeb] font-bold border-l-4 border-l-amber-500"
+                        ? "bg-white font-bold"
                         : rIdx % 2 === 0
                           ? "bg-white"
                           : "bg-slate-50"
@@ -637,25 +699,24 @@ function TableDataPreview({ tableData, category }: { tableData: string; category
                   >
                     {!hasSl && (
                       <td
-                        style={isWinnerRow ? { backgroundColor: "#fffbeb" } : parsed.columnColors?.[0] ? { backgroundColor: parsed.columnColors[0] } : undefined}
+                        style={isWinnerRow ? { backgroundColor: "#ffffff" } : parsed.columnColors?.[0] ? { backgroundColor: parsed.columnColors[0] } : undefined}
                         className="px-3 py-2 border border-slate-200 !text-slate-800 text-left whitespace-normal font-bold"
                       >
                         {rIdx + 1}
                       </td>
                     )}
                     {row.map((cell: string, cIdx: number) => {
-                      const cellBg = isWinnerRow ? "#fffbeb" : parsed.columnColors?.[cIdx];
+                      const cellBg = isWinnerRow ? "#ffffff" : parsed.columnColors?.[cIdx];
                       const isDesc = (headers?.[cIdx] || "").toLowerCase().includes("description");
                       const isWinnerCell = cIdx === winnerColIdx;
                       return (
                         <td
                           key={cIdx}
                           style={cellBg ? { backgroundColor: cellBg } : undefined}
-                          className={`px-3 py-2 border border-slate-200 !text-slate-800 ${isDesc ? "whitespace-normal min-w-[220px]" : "whitespace-normal"
+                          className={`px-3 py-2 border border-slate-200 !text-slate-800 ${isWinnerCell ? "whitespace-pre-line" : isDesc ? "whitespace-normal min-w-[220px]" : "whitespace-normal"
                             }`}
                         >
-                          {isWinnerCell && isWinnerRow && <span className="inline-block mr-1">🏆</span>}
-                          {cell}
+                          {isWinnerCell ? formatWinnerNameTwoWordsPerLine(cell) : cell}
                         </td>
                       );
                     })}
@@ -829,6 +890,9 @@ export default function NoticesTable({ notices, startIndex, now, activeFilter }:
       if (v3Data.tables && v3Data.tables.length > 0) {
         tables = v3Data.tables.map((table: any) => {
           const { headers, rows, columnColors } = tableSpecToRowsArray(table);
+          const savedWinnerColors: string[] = Array.isArray(table.extra?.winnerRowColors)
+            ? table.extra.winnerRowColors
+            : [];
           return {
             id: table.id,
             type: table.tableType || "LTM",
@@ -845,6 +909,7 @@ export default function NoticesTable({ notices, startIndex, now, activeFilter }:
             rows,
             headerBgColor: table.headerBgColor,
             columnColors,
+            winnerRowColors: rows.map((_: any, ri: number) => savedWinnerColors[ri] || "#ffffff"),
           };
         });
       }
@@ -854,11 +919,14 @@ export default function NoticesTable({ notices, startIndex, now, activeFilter }:
         const headers = [...(table.headers || [])];
         const rows = (table.rows || []).map((r: any) => Array.isArray(r) ? [...r] : []);
         const columnColors = [...(table.columnColors || [])];
+        const winnerRowColors = rows.map(
+          (_: any, ri: number) => table.winnerRowColors?.[ri] || "#ffffff"
+        );
 
         const winnerColIdx = headers.findIndex((h: string) => h.toUpperCase().replace(/\./g, "").includes("WINNER"));
         if (winnerColIdx === -1) {
           headers.push("WINNER LIST NAME");
-          columnColors.push(LIGHT_WINNER_CELL_BG);
+          columnColors.push("#ffffff");
           rows.forEach((r: any) => r.push(""));
         }
         return {
@@ -866,7 +934,8 @@ export default function NoticesTable({ notices, startIndex, now, activeFilter }:
           type: notice.category === "LOTTERY_RESULT" ? "LOTTERY_RESULT" : (table.type && table.type !== "LOTTERY_RESULT" ? table.type : notice.category || "LTM"),
           headers,
           rows,
-          columnColors
+          columnColors,
+          winnerRowColors,
         };
       });
 
@@ -908,7 +977,7 @@ export default function NoticesTable({ notices, startIndex, now, activeFilter }:
     const defaultMethod = notice.category === "OTM" ? "OTM" : "LTM";
     const defaultLastDate = notice.lastDate ? formatLastDate(notice) : "";
     const defaultSubTitle = `e-TENDER NOTICE. ${notice.title} (${defaultMethod} Method)`;
-    const defaultColumnColors = ["", "", "", "", "", "", "", "", "", LIGHT_WINNER_CELL_BG];
+    const defaultColumnColors = ["", "", "", "", "", "", "", "", "", "#ffffff"];
 
     let savedPayOrderOptions: string[] = [];
     if (typeof window !== "undefined") {
@@ -970,6 +1039,11 @@ export default function NoticesTable({ notices, startIndex, now, activeFilter }:
             ]);
           }
 
+          const savedWinnerColors: string[] = Array.isArray(tbl.extra?.winnerRowColors)
+            ? tbl.extra.winnerRowColors
+            : [];
+          const restoredRows = mappedRows.length > 0 ? mappedRows : [createEmptyPdfWinnerRow(notice)];
+
           restoredTable = {
             officeName: tbl.title || notice.title,
             subTitle: tbl.subtitle || defaultSubTitle,
@@ -984,8 +1058,9 @@ export default function NoticesTable({ notices, startIndex, now, activeFilter }:
               "ব্যাংক স্টেটমেন্ট অথবা ক্রেডিট কমিটমেন্ট দিতে হবে।",
             headerBgColor: tbl.headerBgColor || DEFAULT_LIGHT_LTM_HEADER_BG,
             headers: [...PDF_WINNER_HEADERS],
-            rows: mappedRows.length > 0 ? mappedRows : [createEmptyPdfWinnerRow(notice)],
+            rows: restoredRows,
             columnColors: defaultColumnColors,
+            winnerRowColors: restoredRows.map((_, ri) => savedWinnerColors[ri] || "#ffffff"),
           };
         }
       } catch {
@@ -1003,6 +1078,7 @@ export default function NoticesTable({ notices, startIndex, now, activeFilter }:
         headers: [...PDF_WINNER_HEADERS],
         rows: [createEmptyPdfWinnerRow(notice)],
         columnColors: defaultColumnColors,
+        winnerRowColors: ["#ffffff"],
       }
     );
 
@@ -1022,9 +1098,16 @@ export default function NoticesTable({ notices, startIndex, now, activeFilter }:
       h.toUpperCase().replace(/\./g, "").includes("WINNER")
     );
 
-    const nonEmptyRows = fileWinnerTable.rows.filter((r) =>
-      r.some((cell, idx) => idx !== 3 && idx !== 8 && (cell || "").trim() !== "")
-    );
+    const nonEmptyEntries = fileWinnerTable.rows
+      .map((row, idx) => ({
+        row,
+        color: fileWinnerTable.winnerRowColors?.[idx] || "#ffffff",
+      }))
+      .filter(({ row }) =>
+        row.some((cell, idx) => idx !== 3 && idx !== 8 && (cell || "").trim() !== "")
+      );
+    const nonEmptyRows = nonEmptyEntries.map((e) => e.row);
+    const nonEmptyWinnerRowColors = nonEmptyEntries.map((e) => e.color);
 
     if (mode === "publish") {
       const hasWinner = nonEmptyRows.some(
@@ -1058,6 +1141,7 @@ export default function NoticesTable({ notices, startIndex, now, activeFilter }:
             headerBgColor: fileWinnerTable.headerBgColor || DEFAULT_LIGHT_LTM_HEADER_BG,
             headers: fileWinnerTable.headers,
             columnColors: fileWinnerTable.columnColors,
+            winnerRowColors: nonEmptyWinnerRowColors,
             rows: nonEmptyRows,
           },
         ],
@@ -1762,7 +1846,11 @@ export default function NoticesTable({ notices, startIndex, now, activeFilter }:
                         onClick={() =>
                           setFileWinnerTable((prev) =>
                             prev
-                              ? { ...prev, rows: [...prev.rows, createEmptyPdfWinnerRow(quickViewNotice)] }
+                              ? {
+                                  ...prev,
+                                  rows: [...prev.rows, createEmptyPdfWinnerRow(quickViewNotice)],
+                                  winnerRowColors: [...(prev.winnerRowColors || []), "#ffffff"],
+                                }
                               : prev
                           )
                         }
@@ -1805,7 +1893,7 @@ export default function NoticesTable({ notices, startIndex, now, activeFilter }:
                                 }}
                                 className="px-2.5 py-2 text-left font-bold border border-slate-300 text-[10px] uppercase tracking-wide !text-slate-800 whitespace-normal"
                               >
-                                {h}
+                                {formatNoticeHeaderLabel(h, quickViewNotice.category)}
                               </th>
                             ))}
                             <th
@@ -1824,16 +1912,13 @@ export default function NoticesTable({ notices, startIndex, now, activeFilter }:
                         <tbody>
                           {fileWinnerTable.rows.map((row, rIdx) => {
                             const winnerColIdx = fileWinnerTable.headers.length - 1;
-                            const isWinnerRow = Boolean(row[winnerColIdx] && row[winnerColIdx].trim() !== "");
+                            const rowWinnerBg =
+                              fileWinnerTable.winnerRowColors?.[rIdx] || "#ffffff";
                             return (
                               <tr
                                 key={rIdx}
                                 className={
-                                  isWinnerRow
-                                    ? "bg-[#fffbeb] border-l-4 border-l-amber-500"
-                                    : rIdx % 2 === 0
-                                      ? "bg-white"
-                                      : "bg-slate-50/70"
+                                  rIdx % 2 === 0 ? "bg-white" : "bg-slate-50/70"
                                 }
                               >
                                 <td className="px-2 py-2 border border-slate-200 text-center font-bold text-slate-800">
@@ -1859,17 +1944,55 @@ export default function NoticesTable({ notices, startIndex, now, activeFilter }:
                                   };
 
                                   return (
-                                    <td key={cIdx} className="p-1.5 border border-slate-200 align-top">
+                                    <td
+                                      key={cIdx}
+                                      style={isWinnerCell ? { backgroundColor: rowWinnerBg } : undefined}
+                                      className="p-1.5 border border-slate-200 align-top"
+                                    >
                                       {isWinnerCell ? (
-                                        <div className="flex items-center gap-1 min-w-[175px]">
-                                          <span className="text-sm select-none">🏆</span>
+                                        <div className="space-y-1.5 min-w-[185px]">
                                           <input
                                             type="text"
                                             value={val}
                                             placeholder="Type Winner..."
                                             onChange={(e) => updateCell(e.target.value)}
-                                            className="w-full border border-amber-300 focus:border-amber-500 outline-none rounded-md px-2 py-1.5 text-xs font-bold text-amber-900 bg-[#fffbeb]"
+                                            style={{ backgroundColor: rowWinnerBg }}
+                                            className="w-full border border-slate-300 focus:border-emerald-500 outline-none rounded-md px-2 py-1.5 text-xs font-bold text-slate-900"
                                           />
+                                          <div className="flex items-center gap-1 flex-wrap">
+                                            {WINNER_ROW_BG_PRESETS.map((preset) => {
+                                              const isActive =
+                                                rowWinnerBg.toLowerCase() === preset.hex.toLowerCase();
+                                              return (
+                                                <button
+                                                  key={preset.hex}
+                                                  type="button"
+                                                  title={`Winner cell color: ${preset.name}`}
+                                                  onClick={() =>
+                                                    setFileWinnerTable((prev) => {
+                                                      if (!prev) return prev;
+                                                      const nextColors = prev.rows.map(
+                                                        (_, ri) =>
+                                                          ri === rIdx
+                                                            ? preset.hex
+                                                            : prev.winnerRowColors?.[ri] || "#ffffff"
+                                                      );
+                                                      return { ...prev, winnerRowColors: nextColors };
+                                                    })
+                                                  }
+                                                  style={{
+                                                    backgroundColor: preset.hex,
+                                                    borderColor: preset.swatchBorder,
+                                                  }}
+                                                  className={`w-4 h-4 rounded-full border cursor-pointer transition-transform ${
+                                                    isActive
+                                                      ? "ring-2 ring-slate-700 ring-offset-1 scale-110"
+                                                      : "hover:scale-110"
+                                                  }`}
+                                                />
+                                              );
+                                            })}
+                                          </div>
                                         </div>
                                       ) : isDescCell ? (
                                         <textarea
@@ -1909,6 +2032,10 @@ export default function NoticesTable({ notices, startIndex, now, activeFilter }:
                                             prev.rows.length > 1
                                               ? prev.rows.filter((_, ri) => ri !== rIdx)
                                               : [createEmptyPdfWinnerRow(quickViewNotice)],
+                                          winnerRowColors:
+                                            prev.rows.length > 1
+                                              ? (prev.winnerRowColors || []).filter((_, ri) => ri !== rIdx)
+                                              : ["#ffffff"],
                                         };
                                       })
                                     }
@@ -1987,18 +2114,19 @@ export default function NoticesTable({ notices, startIndex, now, activeFilter }:
                                     className={`px-3 py-2 text-left font-bold border border-slate-200 text-[10px] uppercase tracking-wide whitespace-normal ${getHeaderTextColor(headerBg) === "text-white" ? "!text-white" : "!text-slate-800"
                                       }`}
                                   >
-                                    {h}
+                                    {formatNoticeHeaderLabel(h, quickViewNotice.category, table.type)}
                                   </th>
                                 ))}
                               </tr>
                             </thead>
                             <tbody>
                               {rows.map((row: string[], rIdx: number) => {
-                                const isWinnerRow = winnerColIdx !== -1 && row[winnerColIdx] && row[winnerColIdx].trim() !== "";
+                                const rowWinnerBg =
+                                  table.winnerRowColors?.[rIdx] || "#ffffff";
                                 return (
                                   <tr
                                     key={rIdx}
-                                    className={isWinnerRow ? "bg-[#fffbeb] font-bold border-l-4 border-l-amber-500" : rIdx % 2 === 0 ? "bg-white" : "bg-slate-50"}
+                                    className={rIdx % 2 === 0 ? "bg-white" : "bg-slate-50"}
                                   >
                                     {!hasSl && (
                                       <td className="px-3 py-2 border border-slate-200 text-slate-800 font-bold">
@@ -2010,11 +2138,11 @@ export default function NoticesTable({ notices, startIndex, now, activeFilter }:
                                       return (
                                         <td
                                           key={cIdx}
-                                          className="px-3 py-2 border border-slate-200 text-slate-800"
+                                          style={isWinnerCell ? { backgroundColor: rowWinnerBg } : undefined}
+                                          className="px-3 py-2 border border-slate-200 text-slate-800 align-top"
                                         >
                                           {isWinnerCell ? (
-                                            <div className="flex items-center gap-1.5 min-w-[180px]">
-                                              <span className="text-base select-none">🏆</span>
+                                            <div className="space-y-1.5 min-w-[185px]">
                                               <input
                                                 type="text"
                                                 value={cell}
@@ -2033,8 +2161,46 @@ export default function NoticesTable({ notices, startIndex, now, activeFilter }:
                                                   });
                                                   setTempTableData({ ...tempTableData, tables: nextTables });
                                                 }}
-                                                className="border border-slate-300 focus:border-amber-500 outline-none rounded-lg px-2.5 py-1 text-xs font-bold text-amber-800 bg-[#fffbeb] w-full"
+                                                style={{ backgroundColor: rowWinnerBg }}
+                                                className="border border-slate-300 focus:border-emerald-500 outline-none rounded-lg px-2.5 py-1 text-xs font-bold text-slate-900 w-full"
                                               />
+                                              <div className="flex items-center gap-1 flex-wrap">
+                                                {WINNER_ROW_BG_PRESETS.map((preset) => {
+                                                  const isActive =
+                                                    rowWinnerBg.toLowerCase() === preset.hex.toLowerCase();
+                                                  return (
+                                                    <button
+                                                      key={preset.hex}
+                                                      type="button"
+                                                      title={`Winner cell color: ${preset.name}`}
+                                                      onClick={() => {
+                                                        const nextTables = tempTableData.tables.map(
+                                                          (t: any, tI: number) => {
+                                                            if (tI !== tIdx) return t;
+                                                            const nextColors = (t.rows || []).map(
+                                                              (_: any, rI: number) =>
+                                                                rI === rIdx
+                                                                  ? preset.hex
+                                                                  : t.winnerRowColors?.[rI] || "#ffffff"
+                                                            );
+                                                            return { ...t, winnerRowColors: nextColors };
+                                                          }
+                                                        );
+                                                        setTempTableData({ ...tempTableData, tables: nextTables });
+                                                      }}
+                                                      style={{
+                                                        backgroundColor: preset.hex,
+                                                        borderColor: preset.swatchBorder,
+                                                      }}
+                                                      className={`w-4 h-4 rounded-full border cursor-pointer transition-transform ${
+                                                        isActive
+                                                          ? "ring-2 ring-slate-700 ring-offset-1 scale-110"
+                                                          : "hover:scale-110"
+                                                      }`}
+                                                    />
+                                                  );
+                                                })}
+                                              </div>
                                             </div>
                                           ) : (
                                             formatCellValue(cell, headers[cIdx] || "")
@@ -2243,14 +2409,8 @@ export default function NoticesTable({ notices, startIndex, now, activeFilter }:
               border-color: #cbd5e1 !important;
             }
             #pdf-render-capture td {
-              background-color: #ffffff !important;
               color: #000000 !important;
-            }
-            #pdf-render-capture tr.bg-\\[\\#fffbeb\\] {
-              background-color: #fffbeb !important;
-            }
-            #pdf-render-capture tr.bg-slate-50 {
-              background-color: #f8fafc !important;
+              font-size: 15.3px !important;
             }
           `}} />
           {/* Header */}
@@ -2270,9 +2430,23 @@ export default function NoticesTable({ notices, startIndex, now, activeFilter }:
 
           {/* Tables */}
           {tempTableData.tables.map((table: any, tIdx: number) => {
-            const headerBg = table.headerBgColor || "#ccffff";
-            const headers = table.headers || [];
-            const rows = table.rows || [];
+            const headerBg = softenTableColor(table.headerBgColor, DEFAULT_LIGHT_LTM_HEADER_BG);
+            const rawHeaders = table.headers || [];
+            const rawRows = table.rows || [];
+            const excludedCols = new Set<number>();
+            rawHeaders.forEach((h: string, idx: number) => {
+              if (isBankCreditColumn(h)) excludedCols.add(idx);
+            });
+            const headers =
+              excludedCols.size > 0
+                ? rawHeaders.filter((_: string, idx: number) => !excludedCols.has(idx))
+                : rawHeaders;
+            const rows =
+              excludedCols.size > 0
+                ? rawRows.map((r: string[]) =>
+                    Array.isArray(r) ? r.filter((_: string, idx: number) => !excludedCols.has(idx)) : r
+                  )
+                : rawRows;
             const winnerColIdx = headers.findIndex((h: string) =>
               h.toUpperCase().replace(/\./g, "").includes("WINNER")
             );
@@ -2285,6 +2459,24 @@ export default function NoticesTable({ notices, startIndex, now, activeFilter }:
               const cls = getHeaderTextColor(bgColor);
               return cls === "text-white" ? "#ffffff" : "#1e293b";
             };
+
+            const pairedRows: Array<{ row: string[]; winnerBg: string }> = (rows || []).map(
+              (row: string[], origIdx: number) => ({
+                row,
+                winnerBg: table.winnerRowColors?.[origIdx] || "#ffffff",
+              }),
+            );
+            const winningPairedRows =
+              winnerColIdx !== -1
+                ? pairedRows.filter(
+                    (item: { row: string[]; winnerBg: string }) =>
+                      item.row[winnerColIdx] && item.row[winnerColIdx].trim() !== ""
+                  )
+                : [];
+            const displayPairedRows = sortPairedRowsByTenderIdAsc(
+              winningPairedRows.length > 0 ? winningPairedRows : pairedRows,
+              headers
+            );
 
             return (
               <div key={tIdx} className="space-y-2.5">
@@ -2312,25 +2504,23 @@ export default function NoticesTable({ notices, startIndex, now, activeFilter }:
                             style={{ backgroundColor: headerBg, color: getHeaderTextColorHex(headerBg) }}
                             className="px-3 py-2 text-left font-bold border-r border-slate-300 text-[10px] uppercase tracking-wide"
                           >
-                            {h}
+                            {formatNoticeHeaderLabel(h, quickViewNotice.category, table.type)}
                           </th>
                         ))}
                       </tr>
                     </thead>
                     <tbody>
-                      {((quickViewNotice?.category === "LOTTERY_RESULT" || table.type === "LOTTERY_RESULT" || filter === "winners") && winnerColIdx !== -1 && (rows || []).some((r: any) => r[winnerColIdx] && r[winnerColIdx].trim() !== "")
-                        ? (rows || []).filter((r: any) => r[winnerColIdx] && r[winnerColIdx].trim() !== "")
-                        : rows
-                      ).map((row: string[], rIdx: number) => {
-                        const isWinnerRow = winnerColIdx !== -1 && row[winnerColIdx] && row[winnerColIdx].trim() !== "";
+                      {displayPairedRows.map(({ row, winnerBg }: { row: string[]; winnerBg: string }, rIdx: number) => {
+                        const resolvedWinnerBg =
+                          winnerBg && winnerBg.toLowerCase() !== "#ffffff"
+                            ? softenTableColor(winnerBg, "#ffffff", 224)
+                            : "#ffffff";
                         return (
-                          <tr
-                            key={rIdx}
-                            className={isWinnerRow ? "bg-[#fffbeb] font-bold" : rIdx % 2 === 0 ? "bg-white" : "bg-slate-50"}
-                          >
+                          <tr key={rIdx} className="bg-white font-bold">
                             {!hasSl && (
                               <td
-                                className="px-3 py-2 border-r border-b border-slate-300 text-slate-800 text-[11px] font-bold"
+                                style={{ backgroundColor: "#ffffff" }}
+                                className="px-3 py-2 border-r border-b border-slate-300 text-slate-800 text-[15.3px] font-bold"
                               >
                                 {rIdx + 1}
                               </td>
@@ -2340,10 +2530,14 @@ export default function NoticesTable({ notices, startIndex, now, activeFilter }:
                               return (
                                 <td
                                   key={cIdx}
-                                  className="px-3 py-2 border-r border-b border-slate-300 text-slate-800 text-[11px]"
+                                  style={{ backgroundColor: isWinnerCell ? resolvedWinnerBg : "#ffffff" }}
+                                  className={`px-3 py-2 border-r border-b border-slate-300 text-slate-800 text-[15.3px] ${
+                                    isWinnerCell ? "whitespace-pre-line" : ""
+                                  }`}
                                 >
-                                  {isWinnerCell && isWinnerRow && <span className="inline-block mr-1">🏆</span>}
-                                  {formatCellValue(cell, headers[cIdx] || "")}
+                                  {isWinnerCell
+                                    ? formatWinnerNameTwoWordsPerLine(cell)
+                                    : formatCellValue(cell, headers[cIdx] || "")}
                                 </td>
                               );
                             })}

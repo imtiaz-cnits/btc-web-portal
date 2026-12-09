@@ -5,7 +5,10 @@ import Link from "next/link";
 import { Home, ArrowLeft, Printer, Download, Landmark, Info, AlertCircle, Loader2, Phone, MapPin, Globe, CalendarPlus, Calendar, CalendarCheck, Paperclip, FileText } from "lucide-react";
 import { sanitizeBijoyDeep, autoConvertBijoy } from "@/lib/bijoyToUnicode";
 import { parseNoticeTableData, tableSpecToRowsArray } from "@/lib/tableEngine/normalizer";
-import { sortRowsByTenderIdAsc } from "@/lib/tableEngine/sortRows";
+import {
+  sortRowsByTenderIdAsc,
+  sortPairedRowsByTenderIdAsc,
+} from "@/lib/tableEngine/sortRows";
 import { resolveNoticeFileUrl, buildNoticeDownloadFilename } from "@/lib/fileUrl";
 import { getDynamicFiscalYear } from "@/lib/date";
 import { resolveDynamicPayOrderTo } from "@/lib/payOrder";
@@ -14,6 +17,7 @@ import {
   DEFAULT_LIGHT_OTM_HEADER_BG,
   LIGHT_TOTAL_ROW_BG,
   LIGHT_INFO_LABEL_BG,
+  formatWinnerNameTwoWordsPerLine,
   softenTableColor,
 } from "@/lib/tableColors";
 import PdfFullViewer from "@/components/PdfFullViewer";
@@ -239,7 +243,12 @@ const getFormattedPrintDateTime = () => {
   return `${day}/${month}/${year}, ${hour}:${minute} ${dayPeriod}`;
 };
 
-const formatHeaderTitle = (hdr: string) => {
+const isBankCreditColumn = (hdr: string) => {
+  const lower = (hdr || "").toLowerCase();
+  return lower.includes("bank credit") || lower.includes("credit line");
+};
+
+const formatHeaderTitle = (hdr: string, noticeCategory?: string, tableType?: string) => {
   if (!hdr) return "";
   const str = String(hdr).trim();
   const lower = str.toLowerCase();
@@ -257,9 +266,12 @@ const formatHeaderTitle = (hdr: string) => {
   }
 
   if (lower.includes("app estimate") || lower.includes("estimate cost")) {
+    const isOtm =
+      (noticeCategory || "").toUpperCase() === "OTM" ||
+      (tableType || "").toUpperCase().includes("OTM");
     return (
       <div className="flex flex-col items-center justify-center leading-tight">
-        <span>APP Estimate</span>
+        <span>{isOtm ? "APP Estimate" : "Estimate"}</span>
         <span>Cost Tk.</span>
       </div>
     );
@@ -269,7 +281,7 @@ const formatHeaderTitle = (hdr: string) => {
     return (
       <div className="flex flex-col items-center justify-center leading-tight">
         <span>Bank</span>
-        <span>Credit Line</span>
+        <span>Credit</span>
       </div>
     );
   }
@@ -558,9 +570,11 @@ export default function SingleNoticeClient({
         }
         .pdf-page-box td {
           color: #000000 !important;
-          font-size: 15.5px !important;
+          font-size: 15.3px !important;
           font-weight: 500 !important;
           line-height: 1.25 !important;
+          -webkit-print-color-adjust: exact !important;
+          print-color-adjust: exact !important;
         }
         .pdf-page-box .auto-column {
           white-space: nowrap !important;
@@ -573,7 +587,12 @@ export default function SingleNoticeClient({
           max-width: none !important;
           text-align: center !important;
           line-height: 1.2 !important;
+        }
+        .pdf-page-box th.location-column {
           font-size: 15.5px !important;
+        }
+        .pdf-page-box td.location-column {
+          font-size: 15.3px !important;
         }
         .pdf-page-box .location-cell {
           display: flex !important;
@@ -586,8 +605,19 @@ export default function SingleNoticeClient({
         .pdf-page-box .location-word {
           display: block !important;
           white-space: nowrap !important;
-          font-size: 15.5px !important;
+          font-size: 15.3px !important;
           line-height: 1.2 !important;
+        }
+        .pdf-page-box .winner-cell {
+          display: flex !important;
+          flex-direction: column !important;
+          line-height: 1.25 !important;
+        }
+        .pdf-page-box .winner-line {
+          display: block !important;
+          white-space: nowrap !important;
+          font-size: 15.3px !important;
+          line-height: 1.25 !important;
         }
         .pdf-page-box .desc-column {
           white-space: normal !important;
@@ -595,11 +625,13 @@ export default function SingleNoticeClient({
           min-width: 150px !important;
           word-wrap: break-word !important;
           word-break: normal !important;
-          font-size: 15.5px !important;
           line-height: 1.25 !important;
         }
-        .pdf-page-box td.desc-column {
+        .pdf-page-box th.desc-column {
           font-size: 15.5px !important;
+        }
+        .pdf-page-box td.desc-column {
+          font-size: 15.3px !important;
           line-height: 1.25 !important;
         }
         .pdf-page-box .date-block-th {
@@ -624,7 +656,7 @@ export default function SingleNoticeClient({
           border-bottom: none !important;
         }
         .pdf-page-box .selling-date-cell, .selling-date-cell, .pdf-page-box .selling-date-cell *, .selling-date-cell * {
-          font-size: 15.5px !important;
+          font-size: 15.3px !important;
           line-height: 1.2 !important;
           white-space: nowrap !important;
         }
@@ -1457,9 +1489,11 @@ export default function SingleNoticeClient({
               }
               td, .print-container td {
                 color: #000000 !important;
-                font-size: 15.5px !important;
+                font-size: 15.3px !important;
                 font-weight: 500 !important;
                 line-height: 1.25 !important;
+                -webkit-print-color-adjust: exact !important;
+                print-color-adjust: exact !important;
               }
               .date-block-th, .print-container th.date-block-th, thead th.date-block-th {
                 padding: 0 !important;
@@ -1489,7 +1523,7 @@ export default function SingleNoticeClient({
                 text-transform: capitalize !important;
               }
               .selling-date-cell, .selling-date-cell * {
-                font-size: 15.5px !important;
+                font-size: 15.3px !important;
                 line-height: 1.2 !important;
                 white-space: nowrap !important;
               }
@@ -1511,7 +1545,12 @@ export default function SingleNoticeClient({
                 max-width: none !important;
                 text-align: center !important;
                 line-height: 1.2 !important;
+              }
+              th.location-column, .print-container th.location-column {
                 font-size: 15.5px !important;
+              }
+              td.location-column, .print-container td.location-column {
+                font-size: 15.3px !important;
               }
               .location-cell {
                 display: flex !important;
@@ -1524,8 +1563,19 @@ export default function SingleNoticeClient({
               .location-word {
                 display: block !important;
                 white-space: nowrap !important;
-                font-size: 15.5px !important;
+                font-size: 15.3px !important;
                 line-height: 1.2 !important;
+              }
+              .winner-cell {
+                display: flex !important;
+                flex-direction: column !important;
+                line-height: 1.25 !important;
+              }
+              .winner-line {
+                display: block !important;
+                white-space: nowrap !important;
+                font-size: 15.3px !important;
+                line-height: 1.25 !important;
               }
               .desc-column {
                 white-space: normal !important;
@@ -1533,11 +1583,13 @@ export default function SingleNoticeClient({
                 min-width: 150px !important;
                 word-wrap: break-word !important;
                 word-break: normal !important;
-                font-size: 15.5px !important;
                 line-height: 1.25 !important;
               }
-              td.desc-column, .print-container td.desc-column {
+              th.desc-column, .print-container th.desc-column {
                 font-size: 15.5px !important;
+              }
+              td.desc-column, .print-container td.desc-column {
+                font-size: 15.3px !important;
                 line-height: 1.25 !important;
               }
               .total-amount-row, .total-amount-row td {
@@ -2058,12 +2110,26 @@ export default function SingleNoticeClient({
               h.toUpperCase().replace(/\./g, "").includes("WINNER"),
             );
             const hideDraftWinnerCol = !isLotteryResult && rawWinnerColIdx !== -1;
-            const headers = hideDraftWinnerCol
-              ? rawHeaders.filter((_: string, idx: number) => idx !== rawWinnerColIdx)
-              : rawHeaders;
-            const effectiveColumnColors = hideDraftWinnerCol && Array.isArray(table.columnColors)
-              ? table.columnColors.filter((_: string, idx: number) => idx !== rawWinnerColIdx)
-              : table.columnColors;
+            const excludedColIndices = new Set<number>();
+            if (hideDraftWinnerCol && rawWinnerColIdx !== -1) {
+              excludedColIndices.add(rawWinnerColIdx);
+            }
+            if (isLotteryResult) {
+              rawHeaders.forEach((h: string, idx: number) => {
+                if (isBankCreditColumn(h)) excludedColIndices.add(idx);
+              });
+            }
+            const headers =
+              excludedColIndices.size > 0
+                ? rawHeaders.filter((_: string, idx: number) => !excludedColIndices.has(idx))
+                : rawHeaders;
+            const effectiveColumnColors =
+              excludedColIndices.size > 0 && Array.isArray(table.columnColors)
+                ? table.columnColors.filter((_: string, idx: number) => !excludedColIndices.has(idx))
+                : table.columnColors;
+            const savedWinnerRowColors: string[] = Array.isArray(table.extra?.winnerRowColors)
+              ? table.extra.winnerRowColors
+              : [];
 
             const hasSl = headers.some((h: string) => {
               const norm = (h || "").toLowerCase().replace(/\./g, "").trim();
@@ -2095,8 +2161,8 @@ export default function SingleNoticeClient({
                   arr = Object.values(row).map((val) => (val ?? "").toString());
                 }
               }
-              return hideDraftWinnerCol
-                ? arr.filter((_: string, idx: number) => idx !== rawWinnerColIdx)
+              return excludedColIndices.size > 0
+                ? arr.filter((_: string, idx: number) => !excludedColIndices.has(idx))
                 : arr;
             });
 
@@ -2111,17 +2177,27 @@ export default function SingleNoticeClient({
             const winnerColIdx = headers.findIndex((h: string) =>
               h.toUpperCase().replace(/\./g, "").includes("WINNER"),
             );
-            const winningRows =
+            const pairedRows: Array<{ row: string[]; winnerBg: string }> = normalizedRows.map(
+              (row: string[], origIdx: number) => ({
+                row,
+                winnerBg: savedWinnerRowColors[origIdx] || "",
+              }),
+            );
+            const winningPairedRows =
               winnerColIdx !== -1
-                ? normalizedRows.filter(
-                  (r: string[]) => r[winnerColIdx] && r[winnerColIdx].trim() !== "",
+                ? pairedRows.filter(
+                  (item: { row: string[]; winnerBg: string }) =>
+                    item.row[winnerColIdx] && item.row[winnerColIdx].trim() !== "",
                 )
                 : [];
-            const displayRows = sortRowsByTenderIdAsc(
-              isLotteryResult && winningRows.length > 0
-                ? winningRows
-                : normalizedRows,
+            const displayPairedRows = sortPairedRowsByTenderIdAsc(
+              isLotteryResult && winningPairedRows.length > 0
+                ? winningPairedRows
+                : pairedRows,
               headers,
+            );
+            const displayRows = displayPairedRows.map(
+              (item: { row: string[]; winnerBg: string }) => item.row,
             );
 
             const totalSecurity =
@@ -2307,40 +2383,50 @@ export default function SingleNoticeClient({
                                 color: "#000000",
                               }}
                             >
-                              {formatHeaderTitle(hdr)}
+                              {formatHeaderTitle(hdr, notice.category, table.type)}
                             </th>
                           );
                         })}
                       </tr>
                     </thead>
                     <tbody className="divide-y divide-gray-400">
-                      {displayRows.map((row: string[], rIdx: number) => {
+                      {displayPairedRows.map(({ row, winnerBg }: { row: string[]; winnerBg: string }, rIdx: number) => {
                         const isWinnerRow =
                           winnerColIdx !== -1 &&
                           row[winnerColIdx] &&
                           row[winnerColIdx].trim() !== "";
+                        const resolvedWinnerCellBg =
+                          winnerBg && winnerBg.toLowerCase() !== "#ffffff"
+                            ? softenTableColor(winnerBg, "#ffffff", 224)
+                            : "#ffffff";
                         return (
                           <tr
                             key={rIdx}
-                            className={`hover:bg-slate-50/50 transition divide-x divide-gray-400 ${isWinnerRow
-                              ? "bg-[#fffbeb] font-bold border-l-4 border-l-amber-500"
+                            className={`hover:bg-slate-50/50 transition divide-x divide-gray-400 ${isLotteryResult || isWinnerRow
+                              ? "bg-white font-bold"
                               : ""
                               }`}
                           >
                             {!hasSl && (
                               <td
-                                className="p-3 border border-gray-400 text-black text-[15.5px] font-bold text-center whitespace-nowrap"
+                                className="p-3 border border-gray-400 text-black text-[15.3px] font-bold text-center whitespace-nowrap"
                                 style={
-                                  isWinnerRow
-                                    ? { backgroundColor: "#fffbeb" }
+                                  isLotteryResult || isWinnerRow
+                                    ? {
+                                        backgroundColor: "#ffffff",
+                                        WebkitPrintColorAdjust: "exact",
+                                        printColorAdjust: "exact",
+                                      }
                                     : effectiveColumnColors?.[0]
                                       ? {
-                                        backgroundColor: softenTableColor(
-                                          effectiveColumnColors[0],
-                                          "#ffffff",
-                                          232
-                                        ),
-                                      }
+                                          backgroundColor: softenTableColor(
+                                            effectiveColumnColors[0],
+                                            "#ffffff",
+                                            232
+                                          ),
+                                          WebkitPrintColorAdjust: "exact",
+                                          printColorAdjust: "exact",
+                                        }
                                       : undefined
                                 }
                               >
@@ -2348,13 +2434,6 @@ export default function SingleNoticeClient({
                               </td>
                             )}
                             {row.map((cell: string, cIdx: number) => {
-                              const cellBg = isWinnerRow
-                                ? "#fffbeb"
-                                : softenTableColor(
-                                    effectiveColumnColors?.[cIdx],
-                                    "#ffffff",
-                                    232
-                                  );
                               const isDesc =
                                 (headers[cIdx] || "")
                                   .toLowerCase()
@@ -2376,10 +2455,15 @@ export default function SingleNoticeClient({
                                   .replace(/\s/g, "")
                                   .includes("sl");
                               const isWinnerCell = cIdx === winnerColIdx;
-                              const hasCustomBg =
-                                cellBg &&
-                                cellBg !== "#ffffff" &&
-                                cellBg !== "#fff";
+                              const cellBg = isWinnerCell
+                                ? resolvedWinnerCellBg
+                                : isLotteryResult || isWinnerRow
+                                  ? "#ffffff"
+                                  : softenTableColor(
+                                      effectiveColumnColors?.[cIdx],
+                                      "#ffffff",
+                                      232
+                                    );
 
                               const isSellingDateCol =
                                 (headers[cIdx] || "")
@@ -2436,6 +2520,7 @@ export default function SingleNoticeClient({
                               const isNoWrapCell =
                                 !isDesc &&
                                 !isLocationCol &&
+                                !isWinnerCell &&
                                 (isTender ||
                                   isSl ||
                                   isCreditCol ||
@@ -2444,7 +2529,7 @@ export default function SingleNoticeClient({
                               return (
                                 <td
                                   key={cIdx}
-                                  className={`p-2.5 border border-gray-400 text-black text-[15.5px] font-semibold ${cellAlignClass} ${isDesc
+                                  className={`p-2.5 border border-gray-400 text-black text-[15.3px] font-semibold ${cellAlignClass} ${isDesc
                                     ? "desc-column w-[32%] min-w-[220px] print:w-auto whitespace-normal text-left"
                                     : isLocationCol
                                       ? "location-column w-[1%] print:w-[1%] whitespace-nowrap text-center"
@@ -2463,12 +2548,20 @@ export default function SingleNoticeClient({
                                     printColorAdjust: "exact",
                                   }}
                                 >
-                                  {isWinnerCell && isWinnerRow && (
-                                    <span className="inline-block mr-1">
-                                      🏆
-                                    </span>
-                                  )}
                                   {(() => {
+                                    if (isWinnerCell && formattedVal) {
+                                      const winnerLines =
+                                        formatWinnerNameTwoWordsPerLine(formattedVal).split("\n");
+                                      return (
+                                        <div className="winner-cell flex flex-col leading-tight">
+                                          {winnerLines.map((line, lIdx) => (
+                                            <span key={lIdx} className="winner-line whitespace-nowrap">
+                                              {line}
+                                            </span>
+                                          ))}
+                                        </div>
+                                      );
+                                    }
                                     if (
                                       isSellingDateCol &&
                                       formattedVal &&
@@ -2478,11 +2571,11 @@ export default function SingleNoticeClient({
                                         getSellingDateDisplay(formattedVal);
                                       return (
                                         <div className="selling-date-cell flex flex-col text-center leading-tight">
-                                          <span className="whitespace-nowrap font-semibold print:text-[15.5px] text-[15.5px]">
+                                          <span className="whitespace-nowrap font-semibold print:text-[15.3px] text-[15.3px]">
                                             {datePart}
                                           </span>
                                           {timePart ? (
-                                            <span className="whitespace-nowrap font-semibold mt-0.5 print:text-[15.5px] text-[15.5px]">
+                                            <span className="whitespace-nowrap font-semibold mt-0.5 print:text-[15.3px] text-[15.3px]">
                                               {timePart}
                                             </span>
                                           ) : null}
@@ -2941,12 +3034,26 @@ export default function SingleNoticeClient({
                     h.toUpperCase().replace(/\./g, "").includes("WINNER"),
                   );
                   const hideDraftWinnerCol = !isLotteryResult && rawWinnerColIdx !== -1;
-                  const headers = hideDraftWinnerCol
-                    ? rawHeaders.filter((_: string, idx: number) => idx !== rawWinnerColIdx)
-                    : rawHeaders;
-                  const effectiveColumnColors = hideDraftWinnerCol && Array.isArray(table.columnColors)
-                    ? table.columnColors.filter((_: string, idx: number) => idx !== rawWinnerColIdx)
-                    : table.columnColors;
+                  const excludedColIndices = new Set<number>();
+                  if (hideDraftWinnerCol && rawWinnerColIdx !== -1) {
+                    excludedColIndices.add(rawWinnerColIdx);
+                  }
+                  if (isLotteryResult) {
+                    rawHeaders.forEach((h: string, idx: number) => {
+                      if (isBankCreditColumn(h)) excludedColIndices.add(idx);
+                    });
+                  }
+                  const headers =
+                    excludedColIndices.size > 0
+                      ? rawHeaders.filter((_: string, idx: number) => !excludedColIndices.has(idx))
+                      : rawHeaders;
+                  const effectiveColumnColors =
+                    excludedColIndices.size > 0 && Array.isArray(table.columnColors)
+                      ? table.columnColors.filter((_: string, idx: number) => !excludedColIndices.has(idx))
+                      : table.columnColors;
+                  const savedWinnerRowColors: string[] = Array.isArray(table.extra?.winnerRowColors)
+                    ? table.extra.winnerRowColors
+                    : [];
 
                   const hasSl = headers.some((h: string) => {
                     const norm = (h || "")
@@ -2983,8 +3090,8 @@ export default function SingleNoticeClient({
                         );
                       }
                     }
-                    return hideDraftWinnerCol
-                      ? arr.filter((_: string, idx: number) => idx !== rawWinnerColIdx)
+                    return excludedColIndices.size > 0
+                      ? arr.filter((_: string, idx: number) => !excludedColIndices.has(idx))
                       : arr;
                   });
 
@@ -3000,17 +3107,27 @@ export default function SingleNoticeClient({
                   const winnerColIdx = headers.findIndex((h: string) =>
                     h.toUpperCase().replace(/\./g, "").includes("WINNER"),
                   );
-                  const winningRows =
+                  const pairedRows: Array<{ row: string[]; winnerBg: string }> = normalizedRows.map(
+                    (row: string[], origIdx: number) => ({
+                      row,
+                      winnerBg: savedWinnerRowColors[origIdx] || "",
+                    }),
+                  );
+                  const winningPairedRows =
                     winnerColIdx !== -1
-                      ? normalizedRows.filter(
-                        (r: string[]) => r[winnerColIdx] && r[winnerColIdx].trim() !== "",
+                      ? pairedRows.filter(
+                        (item: { row: string[]; winnerBg: string }) =>
+                          item.row[winnerColIdx] && item.row[winnerColIdx].trim() !== "",
                       )
                       : [];
-                  const displayRows = sortRowsByTenderIdAsc(
-                    isLotteryResult && winningRows.length > 0
-                      ? winningRows
-                      : normalizedRows,
+                  const displayPairedRows = sortPairedRowsByTenderIdAsc(
+                    isLotteryResult && winningPairedRows.length > 0
+                      ? winningPairedRows
+                      : pairedRows,
                     headers,
+                  );
+                  const displayRows = displayPairedRows.map(
+                    (item: { row: string[]; winnerBg: string }) => item.row,
                   );
 
                   const totalSecurity =
@@ -3186,41 +3303,51 @@ export default function SingleNoticeClient({
                                       textAlign: "center",
                                     }}
                                   >
-                                    {formatHeaderTitle(hdr)}
+                                    {formatHeaderTitle(hdr, notice.category, table.type)}
                                   </th>
                                 );
                               })}
                             </tr>
                           </thead>
                           <tbody className="divide-y divide-gray-400">
-                            {displayRows.map(
-                              (row: string[], rIdx: number) => {
+                            {displayPairedRows.map(
+                              ({ row, winnerBg }: { row: string[]; winnerBg: string }, rIdx: number) => {
                                 const isWinnerRow =
                                   winnerColIdx !== -1 &&
                                   row[winnerColIdx] &&
                                   row[winnerColIdx].trim() !== "";
+                                const resolvedWinnerCellBg =
+                                  winnerBg && winnerBg.toLowerCase() !== "#ffffff"
+                                    ? softenTableColor(winnerBg, "#ffffff", 224)
+                                    : "#ffffff";
                                 return (
                                   <tr
                                     key={rIdx}
-                                    className={`hover:bg-slate-50/50 transition divide-x divide-gray-400 ${isWinnerRow
-                                      ? "bg-[#fffbeb] font-bold border-l-4 border-l-amber-500"
+                                    className={`hover:bg-slate-50/50 transition divide-x divide-gray-400 ${isLotteryResult || isWinnerRow
+                                      ? "bg-white font-bold"
                                       : ""
                                       }`}
                                   >
                                     {!hasSl && (
                                       <td
-                                        className="p-2.5 border border-gray-400 text-black text-[15.5px] font-bold text-center whitespace-nowrap"
+                                        className="p-2.5 border border-gray-400 text-black text-[15.3px] font-bold text-center whitespace-nowrap"
                                         style={
-                                          isWinnerRow
-                                            ? { backgroundColor: "#fffbeb" }
+                                          isLotteryResult || isWinnerRow
+                                            ? {
+                                                backgroundColor: "#ffffff",
+                                                WebkitPrintColorAdjust: "exact",
+                                                printColorAdjust: "exact",
+                                              }
                                             : effectiveColumnColors?.[0]
                                               ? {
-                                                backgroundColor: softenTableColor(
-                                                  effectiveColumnColors[0],
-                                                  "#ffffff",
-                                                  232
-                                                ),
-                                              }
+                                                  backgroundColor: softenTableColor(
+                                                    effectiveColumnColors[0],
+                                                    "#ffffff",
+                                                    232
+                                                  ),
+                                                  WebkitPrintColorAdjust: "exact",
+                                                  printColorAdjust: "exact",
+                                                }
                                               : undefined
                                         }
                                       >
@@ -3228,22 +3355,20 @@ export default function SingleNoticeClient({
                                       </td>
                                     )}
                                     {row.map((cell: string, cIdx: number) => {
-                                      const cellBg = isWinnerRow
-                                        ? "#fffbeb"
-                                        : softenTableColor(
-                                            effectiveColumnColors?.[cIdx],
-                                            "#ffffff",
-                                            232
-                                          );
                                       const isDesc = (headers[cIdx] || "")
                                         .toLowerCase()
                                         .includes("description");
                                       const isWinnerCell =
                                         cIdx === winnerColIdx;
-                                      const hasCustomBg =
-                                        cellBg &&
-                                        cellBg !== "#ffffff" &&
-                                        cellBg !== "#fff";
+                                      const cellBg = isWinnerCell
+                                        ? resolvedWinnerCellBg
+                                        : isLotteryResult || isWinnerRow
+                                          ? "#ffffff"
+                                          : softenTableColor(
+                                              effectiveColumnColors?.[cIdx],
+                                              "#ffffff",
+                                              232
+                                            );
 
                                       const colHdr = (headers[cIdx] || "")
                                         .toLowerCase()
@@ -3283,7 +3408,7 @@ export default function SingleNoticeClient({
                                       return (
                                         <td
                                           key={cIdx}
-                                          className={`p-2.5 border border-gray-400 text-black text-[15.5px] font-semibold ${cellAlignClass} ${isDesc
+                                          className={`p-2.5 border border-gray-400 text-black text-[15.3px] font-semibold ${cellAlignClass} ${isDesc
                                             ? "desc-column w-[30%] min-w-[220px] print:w-auto whitespace-normal text-left"
                                             : isLocationCol
                                               ? "location-column w-[1%] print:w-[1%] whitespace-nowrap text-center"
@@ -3296,21 +3421,29 @@ export default function SingleNoticeClient({
                                               : isCurrencyAlignCol
                                                 ? "right"
                                                 : "left",
-                                            whiteSpace: !isDesc ? "nowrap" : undefined,
+                                            whiteSpace: !isDesc && !isWinnerCell ? "nowrap" : undefined,
                                             WebkitPrintColorAdjust: "exact",
                                             printColorAdjust: "exact",
                                           }}
                                         >
-                                          {isWinnerCell && isWinnerRow && (
-                                            <span className="inline-block mr-1">
-                                              🏆
-                                            </span>
-                                          )}
                                           {(() => {
                                             const formattedVal = formatCellValue(
                                               cell,
                                               headers[cIdx] || "",
                                             );
+                                            if (isWinnerCell && formattedVal) {
+                                              const winnerLines =
+                                                formatWinnerNameTwoWordsPerLine(formattedVal).split("\n");
+                                              return (
+                                                <div className="winner-cell flex flex-col leading-tight">
+                                                  {winnerLines.map((line, lIdx) => (
+                                                    <span key={lIdx} className="winner-line whitespace-nowrap">
+                                                      {line}
+                                                    </span>
+                                                  ))}
+                                                </div>
+                                              );
+                                            }
                                             const isSellingDateCol =
                                               (headers[cIdx] || "")
                                                 .toLowerCase()
@@ -3328,22 +3461,22 @@ export default function SingleNoticeClient({
                                                 getSellingDateDisplay(formattedVal);
                                               return (
                                                 <div className="selling-date-cell flex flex-col text-center leading-tight">
-                                                  <span className="whitespace-nowrap font-semibold text-[15.5px] print:text-[15.5px]">
+                                                  <span className="whitespace-nowrap font-semibold text-[15.3px] print:text-[15.3px]">
                                                     {datePart}
                                                   </span>
                                                   {timePart ? (
-                                                    <span className="whitespace-nowrap font-semibold mt-0.5 text-[15.5px] print:text-[15.5px]">
+                                                    <span className="whitespace-nowrap font-semibold mt-0.5 text-[15.3px] print:text-[15.3px]">
                                                       {timePart}
                                                     </span>
                                                   ) : null}
                                                 </div>
                                               );
                                             }
-                                            const isLocationCol = (headers[cIdx] || "")
+                                            const isLocationColInner = (headers[cIdx] || "")
                                               .toLowerCase()
                                               .includes("location");
                                             if (
-                                              isLocationCol &&
+                                              isLocationColInner &&
                                               formattedVal &&
                                               formattedVal !== "N/A"
                                             ) {

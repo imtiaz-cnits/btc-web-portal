@@ -390,8 +390,8 @@ const HEADERS_MAP: Record<string, string[]> = {
     "Brief Description of Works",
     "Work Location",
     "Type of Method",
-    "APP Estimate Cost Tk.",
-    "Bank Credit Line",
+    "Estimate Cost Tk.",
+    "Bank Credit",
     "Tender Security (BD)",
     "Document Price. Tk",
     "Schedule & BD Last Selling Date",
@@ -401,8 +401,8 @@ const HEADERS_MAP: Record<string, string[]> = {
     "Brief Description of Works",
     "Work Location",
     "Type of Method",
-    "APP Estimate Cost Tk.",
-    "Bank Credit Line",
+    "Estimate Cost Tk.",
+    "Bank Credit",
     "Tender Security (BD)",
     "Document Price. Tk",
     "Schedule & BD Last Selling Date",
@@ -412,8 +412,8 @@ const HEADERS_MAP: Record<string, string[]> = {
     "Brief Description of Works",
     "Work Location",
     "Type of Method",
-    "APP Estimate Cost Tk.",
-    "Bank Credit Line",
+    "Estimate Cost Tk.",
+    "Bank Credit",
     "Tender Security (BD)",
     "Document Price. Tk",
     "Schedule & BD Last Selling Date",
@@ -425,7 +425,7 @@ const HEADERS_MAP: Record<string, string[]> = {
     "Work Location",
     "Type of Method",
     "APP Estimate Cost Tk.",
-    "Bank Credit Line",
+    "Bank Credit",
     "TURN OVER 05 Years",
     "Similar Work 05 Years",
     "Tender Security (BD)",
@@ -1904,6 +1904,7 @@ export default function NoticeForm({ notice }: NoticeFormProps) {
                     ? DEFAULT_LIGHT_OTM_HEADER_BG
                     : DEFAULT_LIGHT_LTM_HEADER_BG
                 ),
+                extra: table.extra,
               };
             });
             setTablesList(formattedTables);
@@ -2725,6 +2726,7 @@ export default function NoticeForm({ notice }: NoticeFormProps) {
             moreInfo: t.moreInfo,
             bottomWarning: t.bottomWarning,
             category,
+            extra: t.extra,
           })
         );
         const v3Data: NoticeTableDataV3 = {

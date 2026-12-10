@@ -18,7 +18,7 @@ import {
   DEFAULT_LIGHT_OTM_HEADER_BG,
   LIGHT_HEADER_BG_PRESETS,
   LIGHT_CELL_BG_PRESETS,
-  LIGHT_WINNER_CELL_BG,
+  WINNER_ROW_BG_PRESETS,
   softenTableColor,
 } from "@/lib/tableColors";
 import ExcelImportModal from "@/components/dashboard/ExcelImportModal";
@@ -74,7 +74,9 @@ interface TableSpec {
   headers: string[];
   rows: any[];
   columnColors?: string[];
+  winnerRowColors?: string[];
   headerBgColor?: string;
+  extra?: Record<string, any>;
 }
 
 // ----------------------------------------------------
@@ -650,7 +652,7 @@ const getColumnMinWidth = (hdr: string): string => {
     lower.includes("schedule")
   )
     return "105px";
-  if (lower.includes("winner")) return "105px";
+  if (lower.includes("winner")) return "160px";
   return "75px";
 };
 
@@ -1565,7 +1567,12 @@ export default function NoticeForm({ notice }: NoticeFormProps) {
           ? formUpdate.lastDate
           : `${formUpdate.lastDate} ${getCurrentDhakaTime12h()}`
         : firstRowDate;
-      if (!fallback) return tbl;
+      if (!fallback) {
+        return {
+          ...tbl,
+          winnerRowColors: (tbl.rows || []).map(() => "#ffffff"),
+        };
+      }
       return {
         ...tbl,
         rows: tbl.rows.map((r: any) => {
@@ -1576,6 +1583,7 @@ export default function NoticeForm({ notice }: NoticeFormProps) {
           }
           return r;
         }),
+        winnerRowColors: (tbl.rows || []).map(() => "#ffffff"),
       };
     });
 
@@ -1689,9 +1697,20 @@ export default function NoticeForm({ notice }: NoticeFormProps) {
           }
         }
 
+        const nextWinnerRowColors =
+          mode === "replace"
+            ? newRows.map(() => "#ffffff")
+            : [
+                ...(t.rows || []).map(
+                  (_: any, ri: number) => t.winnerRowColors?.[ri] || "#ffffff",
+                ),
+                ...importedRows.map(() => "#ffffff"),
+              ];
+
         return {
           ...t,
           rows: newRows,
+          winnerRowColors: nextWinnerRowColors,
         };
       }),
     );
@@ -1881,6 +1900,12 @@ export default function NoticeForm({ notice }: NoticeFormProps) {
                 });
               });
 
+              const savedWinnerColors: string[] = Array.isArray(
+                table.extra?.winnerRowColors,
+              )
+                ? table.extra.winnerRowColors
+                : [];
+
               return {
                 id: table.id || `table-${tIdx + 1}`,
                 type: table.tableType || "LTM",
@@ -1897,6 +1922,9 @@ export default function NoticeForm({ notice }: NoticeFormProps) {
                 rows: formattedRows,
                 columnColors: columnColors.map((c: string) =>
                   softenTableColor(c, "#ffffff", 232)
+                ),
+                winnerRowColors: formattedRows.map(
+                  (_: any, ri: number) => savedWinnerColors[ri] || "#ffffff"
                 ),
                 headerBgColor: softenTableColor(
                   table.headerBgColor,
@@ -1939,9 +1967,7 @@ export default function NoticeForm({ notice }: NoticeFormProps) {
           return "";
         });
 
-        const initialColors = targetHeaders.map((hdr) =>
-          hdr === "WINNER LIST NAME" ? LIGHT_WINNER_CELL_BG : "#ffffff",
-        );
+        const initialColors = targetHeaders.map(() => "#ffffff");
         const defaultHeaderBg =
           category === "OTM" ? DEFAULT_LIGHT_OTM_HEADER_BG : DEFAULT_LIGHT_LTM_HEADER_BG;
 
@@ -1960,6 +1986,7 @@ export default function NoticeForm({ notice }: NoticeFormProps) {
             headers: targetHeaders,
             rows: [initialRow],
             columnColors: initialColors,
+            winnerRowColors: ["#ffffff"],
             headerBgColor: defaultHeaderBg,
           },
         ]);
@@ -2068,9 +2095,9 @@ export default function NoticeForm({ notice }: NoticeFormProps) {
 
         // Setup/Migrate column background colors
         const currentColors = table.columnColors || [];
-        const migratedColors = targetHeaders.map((newHdr, newColIdx) => {
-          // Light pastel yellow for WINNER LIST NAME
-          if (newHdr === "WINNER LIST NAME") return LIGHT_WINNER_CELL_BG;
+        const migratedColors = targetHeaders.map((newHdr) => {
+          // Winner column uses per-row winnerRowColors (default pure white)
+          if (newHdr === "WINNER LIST NAME") return "#ffffff";
 
           // Match existing color if possible
           const oldColIdx = currentHeaders.findIndex((oldHdr: string) => {
@@ -2085,6 +2112,9 @@ export default function NoticeForm({ notice }: NoticeFormProps) {
           }
           return "#ffffff"; // default cell bg
         });
+        const migratedWinnerRowColors = migratedRows.map(
+          (_: any, ri: number) => table.winnerRowColors?.[ri] || "#ffffff",
+        );
 
         let defaultHeaderBg = table.headerBgColor;
 
@@ -2113,6 +2143,7 @@ export default function NoticeForm({ notice }: NoticeFormProps) {
           headers: targetHeaders,
           rows: migratedRows,
           columnColors: migratedColors,
+          winnerRowColors: migratedWinnerRowColors,
           headerBgColor: defaultHeaderBg,
           subTitle: updatedSub,
         };
@@ -2152,9 +2183,7 @@ export default function NoticeForm({ notice }: NoticeFormProps) {
         return "";
       });
 
-      const initialColors = targetHeaders.map((hdr) =>
-        hdr === "WINNER LIST NAME" ? LIGHT_WINNER_CELL_BG : "#ffffff",
-      );
+      const initialColors = targetHeaders.map(() => "#ffffff");
       const defaultHeaderBg =
         category === "OTM" ? DEFAULT_LIGHT_OTM_HEADER_BG : DEFAULT_LIGHT_LTM_HEADER_BG;
 
@@ -2187,6 +2216,7 @@ export default function NoticeForm({ notice }: NoticeFormProps) {
           headers: targetHeaders,
           rows: [initialRow],
           columnColors: initialColors,
+          winnerRowColors: ["#ffffff"],
           headerBgColor: defaultHeaderBg,
         },
       ];
@@ -2283,6 +2313,12 @@ export default function NoticeForm({ notice }: NoticeFormProps) {
         return {
           ...t,
           rows: [...t.rows, newRow],
+          winnerRowColors: [
+            ...(t.rows || []).map(
+              (_: any, ri: number) => t.winnerRowColors?.[ri] || "#ffffff",
+            ),
+            "#ffffff",
+          ],
         };
       }),
     );
@@ -2296,6 +2332,9 @@ export default function NoticeForm({ notice }: NoticeFormProps) {
         return {
           ...t,
           rows: t.rows.filter((_: string[], i: number) => i !== rIdx),
+          winnerRowColors: (t.rows || [])
+            .map((_: any, ri: number) => t.winnerRowColors?.[ri] || "#ffffff")
+            .filter((_: string, i: number) => i !== rIdx),
         };
       }),
     );
@@ -2357,12 +2396,35 @@ export default function NoticeForm({ notice }: NoticeFormProps) {
     setTablesList((prev) =>
       prev.map((t, idx) => {
         if (idx !== tIdx) return t;
+        const hdr = (t.headers?.[colIdx] || "").toLowerCase();
+        if (hdr.includes("winner")) {
+          return {
+            ...t,
+            winnerRowColors: (t.rows || []).map(() => color),
+          };
+        }
         const updatedColors = [...(t.columnColors || [])];
         while (updatedColors.length < t.headers.length) {
           updatedColors.push("#ffffff");
         }
         updatedColors[colIdx] = color;
         return { ...t, columnColors: updatedColors };
+      }),
+    );
+  };
+
+  const handleWinnerRowColorChange = (
+    tIdx: number,
+    rowIdx: number,
+    color: string,
+  ) => {
+    setTablesList((prev) =>
+      prev.map((t, idx) => {
+        if (idx !== tIdx) return t;
+        const nextColors = (t.rows || []).map((_: any, ri: number) =>
+          ri === rowIdx ? color : t.winnerRowColors?.[ri] || "#ffffff",
+        );
+        return { ...t, winnerRowColors: nextColors };
       }),
     );
   };
@@ -2706,8 +2768,22 @@ export default function NoticeForm({ notice }: NoticeFormProps) {
         });
 
         const sanitizedTables = sanitizeBijoyDeep(updatedTablesList);
-        const v3Tables = sanitizedTables.map((t: any, idx: number) =>
-          rowsArrayToTableSpec({
+        const v3Tables = sanitizedTables.map((t: any, idx: number) => {
+          const hasWinnerCol = (t.headers || []).some((h: string) =>
+            (h || "").toUpperCase().replace(/\./g, "").includes("WINNER"),
+          );
+          const normalizedWinnerRowColors = hasWinnerCol
+            ? (t.rows || []).map(
+                (_: any, ri: number) => t.winnerRowColors?.[ri] || "#ffffff",
+              )
+            : undefined;
+          const nextExtra: Record<string, any> = {
+            ...(t.extra || {}),
+            ...(normalizedWinnerRowColors
+              ? { winnerRowColors: normalizedWinnerRowColors }
+              : {}),
+          };
+          return rowsArrayToTableSpec({
             id: t.id || `tbl-${idx + 1}`,
             order: idx,
             tableTitle: autoConvertBijoy(t.officeName || title),
@@ -2726,9 +2802,9 @@ export default function NoticeForm({ notice }: NoticeFormProps) {
             moreInfo: t.moreInfo,
             bottomWarning: t.bottomWarning,
             category,
-            extra: t.extra,
-          })
-        );
+            extra: Object.keys(nextExtra).length > 0 ? nextExtra : undefined,
+          });
+        });
         const v3Data: NoticeTableDataV3 = {
           version: "v3",
           tables: v3Tables,
@@ -3685,38 +3761,55 @@ export default function NoticeForm({ notice }: NoticeFormProps) {
 
                                       {/* Column Cell Color Customizer */}
                                       <div className="flex items-center justify-between px-0.5 mt-0.5">
-                                        <span
-                                          className={`text-[9px] font-extrabold uppercase tracking-wider ${getHeaderTextColor(headerBg) === "text-white" ? "text-slate-200" : "text-slate-700"}`}
-                                        >
-                                          Cell Color:
-                                        </span>
-                                        <div className="flex gap-0.5 ml-auto">
-                                          {LIGHT_CELL_BG_PRESETS.map((clr) => (
-                                            <button
-                                              key={clr.hex}
-                                              type="button"
-                                              onClick={() =>
-                                                handleColumnColorChange(
-                                                  tIdx,
-                                                  cIdx,
-                                                  clr.hex,
-                                                )
-                                              }
-                                              className={`w-2.5 h-2.5 rounded-full border border-slate-400 transition transform hover:scale-120 active:scale-95 cursor-pointer ${softenTableColor(
-                                                table.columnColors?.[cIdx],
-                                                "#ffffff",
-                                                232
-                                              ) === clr.hex
-                                                ? "ring-1 ring-slate-700"
-                                                : ""
-                                                }`}
-                                              style={{
-                                                backgroundColor: clr.hex,
-                                              }}
-                                              title={`Set cell background to ${clr.name}`}
-                                            />
-                                          ))}
-                                        </div>
+                                        {(() => {
+                                          const isWinnerHeader = (hdr || "")
+                                            .toLowerCase()
+                                            .includes("winner");
+                                          const presets = isWinnerHeader
+                                            ? WINNER_ROW_BG_PRESETS
+                                            : LIGHT_CELL_BG_PRESETS;
+                                          return (
+                                            <>
+                                              <span
+                                                className={`text-[9px] font-extrabold uppercase tracking-wider ${getHeaderTextColor(headerBg) === "text-white" ? "text-slate-200" : "text-slate-700"}`}
+                                              >
+                                                {isWinnerHeader ? "Row Color:" : "Cell Color:"}
+                                              </span>
+                                              <div className="flex gap-0.5 ml-auto">
+                                                {presets.map((clr) => (
+                                                  <button
+                                                    key={clr.hex}
+                                                    type="button"
+                                                    onClick={() =>
+                                                      handleColumnColorChange(
+                                                        tIdx,
+                                                        cIdx,
+                                                        clr.hex,
+                                                      )
+                                                    }
+                                                    className={`w-2.5 h-2.5 rounded-full border border-slate-400 transition transform hover:scale-120 active:scale-95 cursor-pointer ${!isWinnerHeader &&
+                                                      softenTableColor(
+                                                        table.columnColors?.[cIdx],
+                                                        "#ffffff",
+                                                        232,
+                                                      ) === clr.hex
+                                                      ? "ring-1 ring-slate-700"
+                                                      : ""
+                                                      }`}
+                                                    style={{
+                                                      backgroundColor: clr.hex,
+                                                    }}
+                                                    title={
+                                                      isWinnerHeader
+                                                        ? `Apply ${clr.name} to all winner rows`
+                                                        : `Set cell background to ${clr.name}`
+                                                    }
+                                                  />
+                                                ))}
+                                              </div>
+                                            </>
+                                          );
+                                        })()}
                                       </div>
                                     </div>
                                   </th>
@@ -3775,15 +3868,83 @@ export default function NoticeForm({ notice }: NoticeFormProps) {
                                     table.headers || [],
                                   );
                                   const isLastDateCol = cIdx === lastDateColIdx;
-                                  const cellBg =
-                                    table.columnColors?.[cIdx] || "#ffffff";
+                                  const isWinnerCol =
+                                    headerName.includes("winner");
+                                  const rowWinnerBg =
+                                    table.winnerRowColors?.[rIdx] || "#ffffff";
+                                  const cellBg = isWinnerCol
+                                    ? rowWinnerBg
+                                    : table.columnColors?.[cIdx] || "#ffffff";
                                   return (
                                     <td
                                       key={cIdx}
-                                      className="p-1 border-r border-slate-200 transition-colors duration-250"
+                                      className={`p-1 border-r border-slate-200 transition-colors duration-250 ${
+                                        isWinnerCol ? "align-top" : ""
+                                      }`}
                                       style={{ backgroundColor: cellBg }}
                                     >
                                       {(() => {
+                                        if (isWinnerCol) {
+                                          return (
+                                            <div className="space-y-1.5 py-0.5">
+                                              <input
+                                                type="text"
+                                                data-tidx={tIdx}
+                                                data-ridx={rIdx}
+                                                data-cidx={cIdx}
+                                                value={cell}
+                                                onChange={(e) =>
+                                                  handleCellChange(
+                                                    tIdx,
+                                                    rIdx,
+                                                    cIdx,
+                                                    e.target.value,
+                                                  )
+                                                }
+                                                style={{
+                                                  backgroundColor: rowWinnerBg,
+                                                }}
+                                                className="border border-slate-300/80 focus:border-emerald-500 outline-none w-full rounded-md px-2 py-1 font-bold text-slate-900 text-[11px]"
+                                                placeholder="Type Winner..."
+                                              />
+                                              <div className="flex items-center gap-1 flex-wrap px-0.5">
+                                                {WINNER_ROW_BG_PRESETS.map(
+                                                  (preset) => {
+                                                    const isActive =
+                                                      rowWinnerBg.toLowerCase() ===
+                                                      preset.hex.toLowerCase();
+                                                    return (
+                                                      <button
+                                                        key={preset.hex}
+                                                        type="button"
+                                                        title={`Winner cell color: ${preset.name}`}
+                                                        onClick={() =>
+                                                          handleWinnerRowColorChange(
+                                                            tIdx,
+                                                            rIdx,
+                                                            preset.hex,
+                                                          )
+                                                        }
+                                                        style={{
+                                                          backgroundColor:
+                                                            preset.hex,
+                                                          borderColor:
+                                                            preset.swatchBorder,
+                                                        }}
+                                                        className={`w-3.5 h-3.5 rounded-full border cursor-pointer transition-transform ${
+                                                          isActive
+                                                            ? "ring-2 ring-slate-700 ring-offset-1 scale-110"
+                                                            : "hover:scale-110"
+                                                        }`}
+                                                      />
+                                                    );
+                                                  },
+                                                )}
+                                              </div>
+                                            </div>
+                                          );
+                                        }
+
                                         const isLocationCol =
                                           headerName.includes("location") ||
                                           headerName.includes("লোকেশন") ||

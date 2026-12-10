@@ -1074,6 +1074,118 @@ const getNoticeGroupCount = (tableData?: string | null, category?: string): numb
   return 0;
 };
 
+const IGNORED_DEPT_PARENS = new Set([
+  "LTM",
+  "OTM",
+  "OSTETM",
+  "RFQ",
+  "RFM",
+  "TQM",
+  "METHOD",
+  "LTM METHOD",
+  "OTM METHOD",
+  "CIVIL",
+  "ELECTRICAL",
+  "MECHANICAL",
+]);
+
+const KNOWN_DEPT_PATTERNS: Array<{ code: string; regex: RegExp; bnFallback?: string }> = [
+  { code: "PWD", regex: /(^|[^A-Z0-9])PWD([^A-Z0-9]|$)|গণপূর্ত/i },
+  {
+    code: "LGED",
+    regex:
+      /(^|[^A-Z0-9])LGED([^A-Z0-9]|$)|স্থানীয় সরকার প্রকৌশল|স্থানীয় সরকার প্রকৌশল|এল[\s,\.]*জি[\s,\.]*ই[\s,\.]*ডি/i,
+  },
+  {
+    code: "RHD",
+    regex: /(^|[^A-Z0-9])RHD([^A-Z0-9]|$)|সড়ক ও জনপথ|সড়ক ও জনপথ|আর[\s,\.]*এইচ[\s,\.]*ডি/i,
+  },
+  {
+    code: "BADC",
+    regex: /(^|[^A-Z0-9])BADC([^A-Z0-9]|$)|বিএডিসি|কৃষি উন্নয়ন কর্পোরেশন|কৃষি উন্নয়ন কর্পোরেশন/i,
+  },
+  {
+    code: "BWDB",
+    regex: /(^|[^A-Z0-9])BWDB([^A-Z0-9]|$)|পানি উন্নয়ন বোর্ড|পানি উন্নয়ন বোর্ড|পাউবো/i,
+  },
+  { code: "EED", regex: /(^|[^A-Z0-9])EED([^A-Z0-9]|$)|শিক্ষা প্রকৌশল/i },
+  { code: "HED", regex: /(^|[^A-Z0-9])HED([^A-Z0-9]|$)|স্বাস্থ্য প্রকৌশল/i },
+  { code: "DPHE", regex: /(^|[^A-Z0-9])DPHE([^A-Z0-9]|$)|জনস্বাস্থ্য প্রকৌশল/i },
+  { code: "BPDB", regex: /(^|[^A-Z0-9])B?PDB([^A-Z0-9]|$)|বিদ্যুৎ উন্নয়ন বোর্ড|বিদ্যুৎ উন্নয়ন বোর্ড/i },
+  { code: "BREB", regex: /(^|[^A-Z0-9])B?REB([^A-Z0-9]|$)|পল্লী বিদ্যুতায়ন|পল্লী বিদ্যুতায়ন/i },
+  { code: "NESCO", regex: /(^|[^A-Z0-9])NESCO([^A-Z0-9]|$)|নেসকো/i },
+  { code: "PGCB", regex: /(^|[^A-Z0-9])PGCB([^A-Z0-9]|$)/i },
+  { code: "WASA", regex: /(^|[^A-Z0-9])WASA([^A-Z0-9]|$)|ওয়াসা|ওয়াসা/i },
+  { code: "ADP", regex: /(^|[^A-Z0-9])ADP([^A-Z0-9]|$)/i },
+  { code: "Pourashava", bnFallback: "পৌরসভা", regex: /পৌরসভা|pourashava|municipality/i },
+  { code: "ZP", bnFallback: "জেলা পরিষদ", regex: /জেলা পরিষদ|zilla\s*parishad/i },
+  { code: "UZP", bnFallback: "উপজেলা পরিষদ", regex: /উপজেলা পরিষদ|upazila\s*parishad/i },
+];
+
+const extractNoticeDepartment = (
+  title: string,
+  tableData?: string | null,
+  isBn = true,
+): string => {
+  const rawTitle = (title || "").trim();
+
+  // 1. Check explicit parenthesized/braced abbreviation in the title (e.g. "(BWDB)", "(RHD)", "(BADC)", "(LGED)")
+  const parenMatches = Array.from(rawTitle.matchAll(/[\(\{]\s*([^(){}]{2,20})\s*[\)\}]/g));
+  for (const m of parenMatches) {
+    const candidate = (m[1] || "").trim();
+    const upper = candidate.toUpperCase();
+    if (
+      /^[A-Z][A-Z0-9/&.\-\s]{1,15}$/.test(upper) &&
+      !IGNORED_DEPT_PARENS.has(upper) &&
+      !/^\d/.test(upper) &&
+      !upper.includes("METHOD") &&
+      !upper.startsWith("FY")
+    ) {
+      return upper;
+    }
+  }
+
+  // 2. Match known Bangladesh procurement department patterns in title
+  for (const dept of KNOWN_DEPT_PATTERNS) {
+    if (dept.regex.test(rawTitle)) {
+      return isBn && dept.bnFallback ? dept.bnFallback : dept.code;
+    }
+  }
+
+  // 3. Fallback: inspect tableData officeName / subtitle if title did not include code
+  if (tableData) {
+    try {
+      const v3Data = parseNoticeTableData(tableData);
+      const firstTable = v3Data.tables?.[0];
+      const fallbackText = `${firstTable?.title || ""} ${firstTable?.subtitle || ""}`.trim();
+      if (fallbackText) {
+        const fbMatches = Array.from(fallbackText.matchAll(/[\(\{]\s*([^(){}]{2,20})\s*[\)\}]/g));
+        for (const m of fbMatches) {
+          const upper = (m[1] || "").trim().toUpperCase();
+          if (
+            /^[A-Z][A-Z0-9/&.\-\s]{1,15}$/.test(upper) &&
+            !IGNORED_DEPT_PARENS.has(upper) &&
+            !/^\d/.test(upper) &&
+            !upper.includes("METHOD") &&
+            !upper.startsWith("FY")
+          ) {
+            return upper;
+          }
+        }
+        for (const dept of KNOWN_DEPT_PATTERNS) {
+          if (dept.regex.test(fallbackText)) {
+            return isBn && dept.bnFallback ? dept.bnFallback : dept.code;
+          }
+        }
+      }
+    } catch {
+      // ignore
+    }
+  }
+
+  return "—";
+};
+
 // -----------------------------------------------
 // Download button for table-based notices (matches SingleNoticeClient PDF output 100%)
 // -----------------------------------------------
@@ -1901,6 +2013,8 @@ const NoticeTable: React.FC<NoticeTableProps> = ({ notices, category }) => {
 
   const titleColWidthClass = "w-auto";
 
+  const deptColWidthClass = "w-[108px] lg:w-[122px]";
+
   const dateColWidthClass =
     showPublishDate && isLotteryResult
       ? "w-[132px] lg:w-[140px]"
@@ -1915,11 +2029,14 @@ const NoticeTable: React.FC<NoticeTableProps> = ({ notices, category }) => {
         ? "w-[175px] lg:w-[190px]"
         : "w-[180px] lg:w-[195px]";
 
+  const desktopEmptyColSpan =
+    5 + (showPublishDate ? 1 : 0) + (isLotteryResult ? 1 : 0);
+
   return (
     <div className="rounded-2xl border border-emerald-200/90 shadow-md shadow-emerald-950/5 bg-white/88 backdrop-blur-xs overflow-hidden">
       {/* Desktop View: Compact Standard Table (15 rows visible on screen + vertical column borders) */}
       <div className="hidden md:block overflow-x-auto">
-        <table className="w-full min-w-[860px] text-left border-collapse table-fixed">
+        <table className="w-full min-w-[940px] text-left border-collapse table-fixed">
           <thead>
             <tr className="bg-shade-1/95 border-b border-emerald-200/90">
               <th className="py-[7px] px-3 font-bold text-[14.5px] uppercase w-[68px] text-center border-r border-emerald-200/80">
@@ -1927,6 +2044,9 @@ const NoticeTable: React.FC<NoticeTableProps> = ({ notices, category }) => {
               </th>
               <th className={`py-[7px] px-3 font-bold text-[14.5px] border-r border-emerald-200/80 ${titleColWidthClass} ${isBn ? "font-bangla" : "uppercase"}`}>
                 {isBn ? "প্রতিষ্ঠান / নোটিশের শিরোনাম" : "Procuring Entity / Title"}
+              </th>
+              <th className={`py-[7px] px-2 font-bold text-[14.5px] text-center border-r border-emerald-200/80 whitespace-nowrap ${deptColWidthClass} ${isBn ? "font-bangla" : "uppercase"}`}>
+                {isBn ? "দপ্তর" : "Department"}
               </th>
               {showPublishDate && (
                 <th className={`py-[7px] px-2 font-bold text-[14.5px] text-center border-r border-emerald-200/80 whitespace-nowrap ${dateColWidthClass} ${isBn ? "font-bangla" : "uppercase"}`}>
@@ -1948,7 +2068,9 @@ const NoticeTable: React.FC<NoticeTableProps> = ({ notices, category }) => {
           </thead>
           <tbody>
             {notices.length > 0 ? (
-              notices.map((notice, index) => (
+              notices.map((notice, index) => {
+                const deptLabel = extractNoticeDepartment(notice.title, notice.tableData, isBn);
+                return (
                 <tr
                   key={notice.id}
                   className={`border-b border-emerald-200/70 last:border-b-0 hover:bg-emerald-50/70 transition-colors single_notice ${
@@ -1971,6 +2093,11 @@ const NoticeTable: React.FC<NoticeTableProps> = ({ notices, category }) => {
                         return null;
                       })()}
                     </h4>
+                  </td>
+                  <td className="py-[4.5px] px-2 text-center border-r border-emerald-200/70">
+                    <span className="inline-flex items-center justify-center px-2.5 py-[2px] rounded-md bg-emerald-50/95 border border-emerald-200/90 text-emerald-900 font-bold text-[12.5px] lg:text-[13px] whitespace-nowrap leading-snug tracking-wide font-bangla">
+                      {deptLabel}
+                    </span>
                   </td>
                   {showPublishDate && (
                     <td className="py-[4.5px] px-2 text-center border-r border-emerald-200/70">
@@ -2003,11 +2130,12 @@ const NoticeTable: React.FC<NoticeTableProps> = ({ notices, category }) => {
                     </div>
                   </td>
                 </tr>
-              ))
+                );
+              })
             ) : (
               <tr>
                   <td
-                    colSpan={isLotteryResult ? (showPublishDate ? 6 : 5) : (showPublishDate ? 5 : 4)}
+                    colSpan={desktopEmptyColSpan}
                     className={`p-10 text-center text-text-2 font-medium italic text-[15.5px] ${isBn ? "font-bangla not-italic" : ""}`}
                   >
                     {isBn ? "এই ক্যাটাগরিতে কোনো নোটিশ পাওয়া যায়নি।" : "No notices found in this category."}

@@ -13,6 +13,10 @@ import { resolveNoticeFileUrl, buildNoticeDownloadFilename } from "@/lib/fileUrl
 import { getDynamicFiscalYear } from "@/lib/date";
 import { resolveDynamicPayOrderTo } from "@/lib/payOrder";
 import {
+  stripNoticeDepartmentTag,
+  extractNoticeDepartmentWithPlace,
+} from "@/lib/noticeDisplay";
+import {
   DEFAULT_LIGHT_LTM_HEADER_BG,
   DEFAULT_LIGHT_OTM_HEADER_BG,
   LIGHT_TOTAL_ROW_BG,
@@ -215,8 +219,9 @@ const getSellingDateDisplay = (formattedVal: string) => {
     return { datePart, timePart: lastTime };
   }
 
-  const timePart = parts.slice(1).join(" ");
-  return { datePart, timePart };
+  const timePart = parts.slice(1).join(" ").trim();
+  const isPureDate = /^\d{1,4}[-\/.]\d{1,2}[-\/.]\d{2,4}$/.test(datePart);
+  return { datePart, timePart: timePart || (isPureDate ? "05:00 PM" : "") };
 };
 
 const getLocationWords = (val: string): string[] => {
@@ -327,8 +332,17 @@ const formatHeaderTitle = (hdr: string, noticeCategory?: string, tableType?: str
   if (lower.includes("tender security") || lower.includes("security")) {
     return (
       <div className="flex flex-col items-center justify-center leading-tight">
-        <span>Tender</span>
-        <span>Security (BD)</span>
+        <span>(BD) Tender</span>
+        <span>Security</span>
+      </div>
+    );
+  }
+
+  if (lower.includes("winner")) {
+    return (
+      <div className="flex flex-col items-center justify-center leading-tight">
+        <span>Winner List</span>
+        <span>Name</span>
       </div>
     );
   }
@@ -366,7 +380,17 @@ const formatMoney = (val: number) => {
 };
 
 // Renders the table data into the exact same printable HTML table structure as SingleNoticeClient
-function TablePdfPreview({ tableData, title, category }: { tableData: string; title: string; category?: string }) {
+function TablePdfPreview({
+  tableData,
+  title,
+  category,
+  lotteryDate,
+}: {
+  tableData: string;
+  title: string;
+  category?: string;
+  lotteryDate?: string;
+}) {
   try {
     const v3Data = parseNoticeTableData(tableData);
     let tables: any[] = [];
@@ -536,6 +560,10 @@ function TablePdfPreview({ tableData, title, category }: { tableData: string; ti
 
           const totalCols = headers.length + (!hasSl ? 1 : 0);
           const fiscalYear = getDynamicFiscalYear(table.noticeDateBlock || null);
+          const cleanOfficeName = stripNoticeDepartmentTag(table.officeName);
+          const resolvedLotteryDate = isLotteryResult
+            ? (table.lotteryDateBlock || lotteryDate || "").trim()
+            : "";
 
           return (
             <div
@@ -553,7 +581,7 @@ function TablePdfPreview({ tableData, title, category }: { tableData: string; ti
 
                 <table className="w-full text-left font-semibold text-black relative z-10">
                   <thead className="text-black">
-                    {table.officeName && (
+                    {cleanOfficeName && (
                       <tr key="office-row">
                         <th
                           colSpan={totalCols}
@@ -564,7 +592,7 @@ function TablePdfPreview({ tableData, title, category }: { tableData: string; ti
                             color: "#000000",
                           }}
                         >
-                          {table.officeName}
+                          {cleanOfficeName}
                         </th>
                       </tr>
                     )}
@@ -582,7 +610,7 @@ function TablePdfPreview({ tableData, title, category }: { tableData: string; ti
                         </th>
                       </tr>
                     )}
-                    {table.noticeDateBlock && (
+                    {(table.noticeDateBlock || resolvedLotteryDate) && (
                       <tr key="date-row">
                         <th
                           colSpan={totalCols}
@@ -592,18 +620,35 @@ function TablePdfPreview({ tableData, title, category }: { tableData: string; ti
                             backgroundColor: "#ffffff",
                           }}
                         >
-                          <div className="flex justify-end w-full m-0 p-0">
-                            <div
-                              className="date-block-badge font-bold text-xs md:text-sm text-right whitespace-nowrap"
-                              style={{
-                                backgroundColor: resolvedHeaderBg,
-                                color: "#000000",
-                                padding: "3px 10px",
-                                borderLeft: "1px solid #000000",
-                              }}
-                            >
-                              Egp Published Date : {formatDisplayDate(table.noticeDateBlock)}
-                            </div>
+                          <div className="flex justify-between items-center w-full m-0 p-0">
+                            {resolvedLotteryDate ? (
+                              <div
+                                className="date-block-badge date-block-badge-left font-bold text-xs md:text-sm text-left whitespace-nowrap"
+                                style={{
+                                  backgroundColor: resolvedHeaderBg,
+                                  color: "#000000",
+                                  padding: "3px 10px",
+                                  borderRight: "1px solid #000000",
+                                }}
+                              >
+                                Lottery Date : {formatDisplayDate(resolvedLotteryDate)}
+                              </div>
+                            ) : (
+                              <div />
+                            )}
+                            {table.noticeDateBlock ? (
+                              <div
+                                className="date-block-badge font-bold text-xs md:text-sm text-right whitespace-nowrap"
+                                style={{
+                                  backgroundColor: resolvedHeaderBg,
+                                  color: "#000000",
+                                  padding: "3px 10px",
+                                  borderLeft: "1px solid #000000",
+                                }}
+                              >
+                                Egp Published Date : {formatDisplayDate(table.noticeDateBlock)}
+                              </div>
+                            ) : null}
                           </div>
                         </th>
                       </tr>
@@ -616,7 +661,7 @@ function TablePdfPreview({ tableData, title, category }: { tableData: string; ti
                     >
                       {!hasSl && (
                         <th
-                          className="p-2 font-bold text-[15.5px] capitalize text-center whitespace-nowrap"
+                          className="p-2 font-bold text-[15.3px] capitalize text-center whitespace-nowrap"
                           style={{
                             backgroundColor: resolvedHeaderBg,
                             color: "#000000",
@@ -648,7 +693,7 @@ function TablePdfPreview({ tableData, title, category }: { tableData: string; ti
                         return (
                           <th
                             key={idx}
-                            className={`p-2 font-bold text-[15.5px] capitalize text-center ${isDesc
+                            className={`p-2 font-bold text-[15.3px] text-center ${isDesc
                                 ? "desc-column w-[32%] min-w-[220px] whitespace-normal"
                                 : isLocation
                                   ? "location-column w-[1%] whitespace-nowrap text-center"
@@ -682,7 +727,7 @@ function TablePdfPreview({ tableData, title, category }: { tableData: string; ti
                         >
                           {!hasSl && (
                             <td
-                              className="p-3 text-black text-[15.3px] font-bold text-center whitespace-nowrap"
+                              className="p-3 text-black text-[15.1px] font-bold text-center whitespace-nowrap"
                               style={
                                 isLotteryResult || isWinnerRow
                                   ? { backgroundColor: "#ffffff" }
@@ -762,11 +807,12 @@ function TablePdfPreview({ tableData, title, category }: { tableData: string; ti
                               colHdr.includes("similar") ||
                               colHdr.includes("tk");
 
-                            const cellAlignClass = isCenterAlignCol
-                              ? "text-center"
-                              : isCurrencyAlignCol
-                                ? "text-right"
-                                : "text-left";
+                            const cellAlignClass =
+                              isCenterAlignCol || isWinnerCell
+                                ? "text-center"
+                                : isCurrencyAlignCol
+                                  ? "text-right"
+                                  : "text-left";
 
                             const isCreditCol =
                               colHdr.includes("credit") ||
@@ -785,7 +831,7 @@ function TablePdfPreview({ tableData, title, category }: { tableData: string; ti
                             return (
                               <td
                                 key={cIdx}
-                                className={`p-2.5 text-black text-[15.3px] font-semibold ${cellAlignClass} ${isDesc
+                                className={`p-2.5 text-black text-[15.1px] font-semibold ${cellAlignClass} ${isDesc
                                     ? "desc-column w-[32%] min-w-[220px] whitespace-normal text-left"
                                     : isLocationCol
                                       ? "location-column w-[1%] whitespace-nowrap text-center"
@@ -794,7 +840,7 @@ function TablePdfPreview({ tableData, title, category }: { tableData: string; ti
                                 style={{
                                   backgroundColor: cellBg,
                                   textAlign:
-                                    isCenterAlignCol || isLocationCol
+                                    isCenterAlignCol || isLocationCol || isWinnerCell
                                       ? "center"
                                       : isCurrencyAlignCol
                                         ? "right"
@@ -811,7 +857,7 @@ function TablePdfPreview({ tableData, title, category }: { tableData: string; ti
                                     const winnerLines =
                                       formatWinnerNameTwoWordsPerLine(formattedVal).split("\n");
                                     return (
-                                      <div className="winner-cell flex flex-col leading-tight">
+                                      <div className="winner-cell flex flex-col items-center text-center leading-tight">
                                         {winnerLines.map((line, lIdx) => (
                                           <span key={lIdx} className="winner-line whitespace-nowrap">
                                             {line}
@@ -829,11 +875,11 @@ function TablePdfPreview({ tableData, title, category }: { tableData: string; ti
                                       getSellingDateDisplay(formattedVal);
                                     return (
                                       <div className="selling-date-cell flex flex-col text-center leading-tight">
-                                        <span className="whitespace-nowrap font-semibold text-[15.3px]">
+                                        <span className="whitespace-nowrap font-semibold text-[15.1px]">
                                           {datePart}
                                         </span>
                                         {timePart ? (
-                                          <span className="whitespace-nowrap font-semibold mt-0.5 text-[15.3px]">
+                                          <span className="whitespace-nowrap font-semibold mt-0.5 text-[15.1px]">
                                             {timePart}
                                           </span>
                                         ) : null}
@@ -1074,118 +1120,6 @@ const getNoticeGroupCount = (tableData?: string | null, category?: string): numb
   return 0;
 };
 
-const IGNORED_DEPT_PARENS = new Set([
-  "LTM",
-  "OTM",
-  "OSTETM",
-  "RFQ",
-  "RFM",
-  "TQM",
-  "METHOD",
-  "LTM METHOD",
-  "OTM METHOD",
-  "CIVIL",
-  "ELECTRICAL",
-  "MECHANICAL",
-]);
-
-const KNOWN_DEPT_PATTERNS: Array<{ code: string; regex: RegExp; bnFallback?: string }> = [
-  { code: "PWD", regex: /(^|[^A-Z0-9])PWD([^A-Z0-9]|$)|গণপূর্ত/i },
-  {
-    code: "LGED",
-    regex:
-      /(^|[^A-Z0-9])LGED([^A-Z0-9]|$)|স্থানীয় সরকার প্রকৌশল|স্থানীয় সরকার প্রকৌশল|এল[\s,\.]*জি[\s,\.]*ই[\s,\.]*ডি/i,
-  },
-  {
-    code: "RHD",
-    regex: /(^|[^A-Z0-9])RHD([^A-Z0-9]|$)|সড়ক ও জনপথ|সড়ক ও জনপথ|আর[\s,\.]*এইচ[\s,\.]*ডি/i,
-  },
-  {
-    code: "BADC",
-    regex: /(^|[^A-Z0-9])BADC([^A-Z0-9]|$)|বিএডিসি|কৃষি উন্নয়ন কর্পোরেশন|কৃষি উন্নয়ন কর্পোরেশন/i,
-  },
-  {
-    code: "BWDB",
-    regex: /(^|[^A-Z0-9])BWDB([^A-Z0-9]|$)|পানি উন্নয়ন বোর্ড|পানি উন্নয়ন বোর্ড|পাউবো/i,
-  },
-  { code: "EED", regex: /(^|[^A-Z0-9])EED([^A-Z0-9]|$)|শিক্ষা প্রকৌশল/i },
-  { code: "HED", regex: /(^|[^A-Z0-9])HED([^A-Z0-9]|$)|স্বাস্থ্য প্রকৌশল/i },
-  { code: "DPHE", regex: /(^|[^A-Z0-9])DPHE([^A-Z0-9]|$)|জনস্বাস্থ্য প্রকৌশল/i },
-  { code: "BPDB", regex: /(^|[^A-Z0-9])B?PDB([^A-Z0-9]|$)|বিদ্যুৎ উন্নয়ন বোর্ড|বিদ্যুৎ উন্নয়ন বোর্ড/i },
-  { code: "BREB", regex: /(^|[^A-Z0-9])B?REB([^A-Z0-9]|$)|পল্লী বিদ্যুতায়ন|পল্লী বিদ্যুতায়ন/i },
-  { code: "NESCO", regex: /(^|[^A-Z0-9])NESCO([^A-Z0-9]|$)|নেসকো/i },
-  { code: "PGCB", regex: /(^|[^A-Z0-9])PGCB([^A-Z0-9]|$)/i },
-  { code: "WASA", regex: /(^|[^A-Z0-9])WASA([^A-Z0-9]|$)|ওয়াসা|ওয়াসা/i },
-  { code: "ADP", regex: /(^|[^A-Z0-9])ADP([^A-Z0-9]|$)/i },
-  { code: "Pourashava", bnFallback: "পৌরসভা", regex: /পৌরসভা|pourashava|municipality/i },
-  { code: "ZP", bnFallback: "জেলা পরিষদ", regex: /জেলা পরিষদ|zilla\s*parishad/i },
-  { code: "UZP", bnFallback: "উপজেলা পরিষদ", regex: /উপজেলা পরিষদ|upazila\s*parishad/i },
-];
-
-const extractNoticeDepartment = (
-  title: string,
-  tableData?: string | null,
-  isBn = true,
-): string => {
-  const rawTitle = (title || "").trim();
-
-  // 1. Check explicit parenthesized/braced abbreviation in the title (e.g. "(BWDB)", "(RHD)", "(BADC)", "(LGED)")
-  const parenMatches = Array.from(rawTitle.matchAll(/[\(\{]\s*([^(){}]{2,20})\s*[\)\}]/g));
-  for (const m of parenMatches) {
-    const candidate = (m[1] || "").trim();
-    const upper = candidate.toUpperCase();
-    if (
-      /^[A-Z][A-Z0-9/&.\-\s]{1,15}$/.test(upper) &&
-      !IGNORED_DEPT_PARENS.has(upper) &&
-      !/^\d/.test(upper) &&
-      !upper.includes("METHOD") &&
-      !upper.startsWith("FY")
-    ) {
-      return upper;
-    }
-  }
-
-  // 2. Match known Bangladesh procurement department patterns in title
-  for (const dept of KNOWN_DEPT_PATTERNS) {
-    if (dept.regex.test(rawTitle)) {
-      return isBn && dept.bnFallback ? dept.bnFallback : dept.code;
-    }
-  }
-
-  // 3. Fallback: inspect tableData officeName / subtitle if title did not include code
-  if (tableData) {
-    try {
-      const v3Data = parseNoticeTableData(tableData);
-      const firstTable = v3Data.tables?.[0];
-      const fallbackText = `${firstTable?.title || ""} ${firstTable?.subtitle || ""}`.trim();
-      if (fallbackText) {
-        const fbMatches = Array.from(fallbackText.matchAll(/[\(\{]\s*([^(){}]{2,20})\s*[\)\}]/g));
-        for (const m of fbMatches) {
-          const upper = (m[1] || "").trim().toUpperCase();
-          if (
-            /^[A-Z][A-Z0-9/&.\-\s]{1,15}$/.test(upper) &&
-            !IGNORED_DEPT_PARENS.has(upper) &&
-            !/^\d/.test(upper) &&
-            !upper.includes("METHOD") &&
-            !upper.startsWith("FY")
-          ) {
-            return upper;
-          }
-        }
-        for (const dept of KNOWN_DEPT_PATTERNS) {
-          if (dept.regex.test(fallbackText)) {
-            return isBn && dept.bnFallback ? dept.bnFallback : dept.code;
-          }
-        }
-      }
-    } catch {
-      // ignore
-    }
-  }
-
-  return "—";
-};
-
 // -----------------------------------------------
 // Download button for table-based notices (matches SingleNoticeClient PDF output 100%)
 // -----------------------------------------------
@@ -1361,7 +1295,7 @@ function TableDownloadButton({
           color: #000000 !important;
         }
         .pdf-page-box th:not(.print-office-name):not(.print-subtitle):not(.date-block-th) {
-          font-size: 15.5px !important;
+          font-size: 15.3px !important;
           font-weight: 700 !important;
           line-height: 1.2 !important;
           color: #000000 !important;
@@ -1370,7 +1304,7 @@ function TableDownloadButton({
         }
         .pdf-page-box td {
           color: #000000 !important;
-          font-size: 15.3px !important;
+          font-size: 15.1px !important;
           font-weight: 500 !important;
           line-height: 1.25 !important;
           -webkit-print-color-adjust: exact !important;
@@ -1389,10 +1323,10 @@ function TableDownloadButton({
           line-height: 1.2 !important;
         }
         .pdf-page-box th.location-column {
-          font-size: 15.5px !important;
+          font-size: 15.3px !important;
         }
         .pdf-page-box td.location-column {
-          font-size: 15.3px !important;
+          font-size: 15.1px !important;
         }
         .pdf-page-box .location-cell {
           display: flex !important;
@@ -1405,18 +1339,21 @@ function TableDownloadButton({
         .pdf-page-box .location-word {
           display: block !important;
           white-space: nowrap !important;
-          font-size: 15.3px !important;
+          font-size: 15.1px !important;
           line-height: 1.2 !important;
         }
         .pdf-page-box .winner-cell {
           display: flex !important;
           flex-direction: column !important;
+          align-items: center !important;
+          justify-content: center !important;
+          text-align: center !important;
           line-height: 1.25 !important;
         }
         .pdf-page-box .winner-line {
           display: block !important;
           white-space: nowrap !important;
-          font-size: 15.3px !important;
+          font-size: 15.1px !important;
           line-height: 1.25 !important;
         }
         .pdf-page-box .desc-column {
@@ -1428,10 +1365,10 @@ function TableDownloadButton({
           line-height: 1.25 !important;
         }
         .pdf-page-box th.desc-column {
-          font-size: 15.5px !important;
+          font-size: 15.3px !important;
         }
         .pdf-page-box td.desc-column {
-          font-size: 15.3px !important;
+          font-size: 15.1px !important;
           line-height: 1.25 !important;
         }
         .pdf-page-box .date-block-th {
@@ -1455,8 +1392,12 @@ function TableDownloadButton({
           border-right: none !important;
           border-bottom: none !important;
         }
+        .pdf-page-box .date-block-badge-left {
+          border-left: none !important;
+          border-right: 1px solid #000000 !important;
+        }
         .pdf-page-box .selling-date-cell, .selling-date-cell, .pdf-page-box .selling-date-cell *, .selling-date-cell * {
-          font-size: 15.3px !important;
+          font-size: 15.1px !important;
           line-height: 1.2 !important;
           white-space: nowrap !important;
         }
@@ -1894,7 +1835,12 @@ function TableDownloadButton({
         }}
       >
         <div ref={captureRef} className="bg-white text-black">
-          <TablePdfPreview tableData={notice.tableData!} title={notice.title} category={notice.category} />
+          <TablePdfPreview
+            tableData={notice.tableData!}
+            title={notice.title}
+            category={notice.category}
+            lotteryDate={notice.lotteryDate}
+          />
         </div>
       </div>
 
@@ -1930,11 +1876,12 @@ const NoticeTable: React.FC<NoticeTableProps> = ({ notices, category }) => {
     normalizedCategory === "lottery result" ||
     normalizedCategory === "lottery_result";
 
-  // Show Publish Date for Live LTM, Live OTM, and Lottery Pending tabs
+  // Show Publish Date for Live LTM, Live OTM, Lottery Pending, and Lottery Result tabs
   const showPublishDate = currentCategory
     ? normalizedCategory === "otm" ||
       normalizedCategory === "ltm" ||
-      isLotteryPendingTab
+      isLotteryPendingTab ||
+      isLotteryResultTab
     : true; // Default to true if not specified and notices array is empty
 
   // Show Lottery Date ONLY for Lottery Result tab (never for Lottery Pending)
@@ -2013,18 +1960,18 @@ const NoticeTable: React.FC<NoticeTableProps> = ({ notices, category }) => {
 
   const titleColWidthClass = "w-auto";
 
-  const deptColWidthClass = "w-[108px] lg:w-[122px]";
+  const deptColWidthClass = "w-[148px] lg:w-[165px]";
 
   const dateColWidthClass =
     showPublishDate && isLotteryResult
-      ? "w-[132px] lg:w-[140px]"
+      ? "w-[126px] lg:w-[136px]"
       : showPublishDate || isLotteryResult
         ? "w-[136px] lg:w-[148px]"
         : "w-[155px] lg:w-[170px]";
 
   const actionColWidthClass =
     showPublishDate && isLotteryResult
-      ? "w-[168px] lg:w-[180px]"
+      ? "w-[164px] lg:w-[176px]"
       : showPublishDate || isLotteryResult
         ? "w-[175px] lg:w-[190px]"
         : "w-[180px] lg:w-[195px]";
@@ -2036,7 +1983,7 @@ const NoticeTable: React.FC<NoticeTableProps> = ({ notices, category }) => {
     <div className="rounded-2xl border border-emerald-200/90 shadow-md shadow-emerald-950/5 bg-white/88 backdrop-blur-xs overflow-hidden">
       {/* Desktop View: Compact Standard Table (15 rows visible on screen + vertical column borders) */}
       <div className="hidden md:block overflow-x-auto">
-        <table className="w-full min-w-[940px] text-left border-collapse table-fixed">
+        <table className="w-full min-w-[980px] text-left border-collapse table-fixed">
           <thead>
             <tr className="bg-shade-1/95 border-b border-emerald-200/90">
               <th className="py-[7px] px-3 font-bold text-[14.5px] uppercase w-[68px] text-center border-r border-emerald-200/80">
@@ -2069,7 +2016,12 @@ const NoticeTable: React.FC<NoticeTableProps> = ({ notices, category }) => {
           <tbody>
             {notices.length > 0 ? (
               notices.map((notice, index) => {
-                const deptLabel = extractNoticeDepartment(notice.title, notice.tableData, isBn);
+                const deptLabel = extractNoticeDepartmentWithPlace(
+                  notice.title,
+                  notice.tableData,
+                  isBn,
+                );
+                const cleanTitle = stripNoticeDepartmentTag(notice.title);
                 return (
                 <tr
                   key={notice.id}
@@ -2080,7 +2032,7 @@ const NoticeTable: React.FC<NoticeTableProps> = ({ notices, category }) => {
                   <td className="py-[4.5px] px-3 text-text-2 font-semibold text-[14.5px] text-center border-r border-emerald-200/70">{index + 1}</td>
                   <td className="py-[4.5px] px-3 border-r border-emerald-200/70">
                     <h4 className="text-text-1 font-semibold leading-tight font-bangla text-[17px] lg:text-[18.5px] flex items-center flex-wrap gap-1.5">
-                      <span>{notice.title}</span>
+                      <span>{cleanTitle}</span>
                       {(() => {
                         const grpCount = getNoticeGroupCount(notice.tableData, notice.category);
                         if (grpCount > 0) {
@@ -2186,7 +2138,7 @@ const NoticeTable: React.FC<NoticeTableProps> = ({ notices, category }) => {
                     </td>
                     <td className="py-2 px-2 text-left border-r border-emerald-200/80 align-middle">
                       <span className="text-slate-900 font-semibold font-bangla text-[14.5px] leading-[1.35] break-words">
-                        {notice.title}
+                        {stripNoticeDepartmentTag(notice.title)}
                         {grpCount > 0 ? (
                           <span className="ml-1 font-bold text-emerald-800">
                             {toBengaliDigits(grpCount)} গ্রুপ

@@ -53,6 +53,8 @@ import {
   Sliders,
   Clock,
   FileSpreadsheet,
+  Pencil,
+  X,
 } from "lucide-react";
 
 interface NoticeFormProps {
@@ -394,7 +396,7 @@ const HEADERS_MAP: Record<string, string[]> = {
     "Type of Method",
     "Estimate Cost Tk.",
     "Bank Credit",
-    "Tender Security (BD)",
+    "(BD) Tender Security",
     "Document Price. Tk",
     "Schedule & BD Last Selling Date",
   ],
@@ -405,7 +407,7 @@ const HEADERS_MAP: Record<string, string[]> = {
     "Type of Method",
     "Estimate Cost Tk.",
     "Bank Credit",
-    "Tender Security (BD)",
+    "(BD) Tender Security",
     "Document Price. Tk",
     "Schedule & BD Last Selling Date",
   ],
@@ -416,7 +418,7 @@ const HEADERS_MAP: Record<string, string[]> = {
     "Type of Method",
     "Estimate Cost Tk.",
     "Bank Credit",
-    "Tender Security (BD)",
+    "(BD) Tender Security",
     "Document Price. Tk",
     "Schedule & BD Last Selling Date",
     "WINNER LIST NAME",
@@ -430,7 +432,7 @@ const HEADERS_MAP: Record<string, string[]> = {
     "Bank Credit",
     "TURN OVER 05 Years",
     "Similar Work 05 Years",
-    "Tender Security (BD)",
+    "(BD) Tender Security",
     "Document Price. Tk",
     "Schedule & BD Last Selling Date",
   ],
@@ -571,29 +573,9 @@ const getLastDateColIdx = (headers: string[]) => {
   });
 };
 
-const getCurrentDhakaTime12h = (): string => {
-  try {
-    const parts = new Intl.DateTimeFormat("en-US", {
-      timeZone: "Asia/Dhaka",
-      hour: "2-digit",
-      minute: "2-digit",
-      hour12: true,
-    }).formatToParts(new Date());
-    const hour = parts.find((p) => p.type === "hour")?.value || "12";
-    const minute = parts.find((p) => p.type === "minute")?.value || "00";
-    const dayPeriod = (
-      parts.find((p) => p.type === "dayPeriod")?.value || "PM"
-    ).toUpperCase();
-    return `${hour}:${minute} ${dayPeriod}`;
-  } catch {
-    const now = new Date();
-    let h = now.getHours();
-    const m = String(now.getMinutes()).padStart(2, "0");
-    const ampm = h >= 12 ? "PM" : "AM";
-    h = h % 12 || 12;
-    return `${String(h).padStart(2, "0")}:${m} ${ampm}`;
-  }
-};
+const DEFAULT_SUBMISSION_TIME = "05:00 PM";
+
+const getCurrentDhakaTime12h = (): string => DEFAULT_SUBMISSION_TIME;
 
 const getFormattedSubTitle = (sub: string, cat: string): string => {
   let cleaned = (sub || "")
@@ -885,34 +867,92 @@ export default function NoticeForm({ notice }: NoticeFormProps) {
 
   // Base Form Fields
   const [title, setTitle] = useState(notice?.title || "");
-  // Title custom dropdown states
-  const [titleOptions, setTitleOptions] = useState<string[]>([]);
+  // Title custom dropdown states (live shared across all dashboard users via /api/notice-presets)
+  const [titleOptions, setTitleOptions] = useState<string[]>(DEFAULT_TITLE_OPTIONS);
   const [newOptionInput, setNewOptionInput] = useState("");
+  const [editingTitleOption, setEditingTitleOption] = useState<string | null>(null);
+  const [editingTitleValue, setEditingTitleValue] = useState("");
   const [showTitleDropdown, setShowTitleDropdown] = useState(false);
   const [titleCounts, setTitleCounts] = useState<Record<string, number>>({});
   const dropdownRef = useRef<HTMLDivElement>(null);
   const formRef = useRef<HTMLFormElement>(null);
 
-  // Subtitle custom dropdown states
+  // Subtitle custom dropdown states (live shared across all dashboard users via /api/notice-presets)
   const [subTitle, setSubTitle] = useState("");
   const [showSubTitleDropdown, setShowSubTitleDropdown] = useState(false);
   const subTitleDropdownRef = useRef<HTMLDivElement>(null);
-  const [subTitleOptions, setSubTitleOptions] = useState<string[]>([]);
+  const [subTitleOptions, setSubTitleOptions] = useState<string[]>(DEFAULT_SUBTITLE_OPTIONS);
   const [newSubTitleInput, setNewSubTitleInput] = useState("");
+  const [editingSubTitleOption, setEditingSubTitleOption] = useState<string | null>(null);
+  const [editingSubTitleValue, setEditingSubTitleValue] = useState("");
   const [activeSubTitleDropdown, setActiveSubTitleDropdown] = useState<
     number | null
   >(null);
 
+  const syncPresetMutation = async (payload: {
+    type: "title" | "subtitle";
+    action: "add" | "edit" | "delete";
+    value?: string;
+    oldValue?: string;
+    newValue?: string;
+  }) => {
+    try {
+      const res = await fetch("/api/notice-presets", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(payload),
+        cache: "no-store",
+      });
+      const data = await res.json();
+      if (data?.success) {
+        if (Array.isArray(data.titleOptions)) setTitleOptions(data.titleOptions);
+        if (Array.isArray(data.subTitleOptions)) setSubTitleOptions(data.subTitleOptions);
+      } else if (data?.message) {
+        setErrorMessage(data.message);
+      }
+    } catch (err) {
+      console.error("Failed to sync notice preset:", err);
+    }
+  };
+
   const handleAddSubTitleOption = (val: string) => {
     const trimmed = val.trim();
     if (!trimmed) return;
-    if (subTitleOptions.includes(trimmed)) return;
-    const updated = [trimmed, ...subTitleOptions];
-    setSubTitleOptions(updated);
-    localStorage.setItem(
-      "btc_notice_subtitle_options",
-      JSON.stringify(updated),
+    if (!subTitleOptions.some((o) => o.toLowerCase() === trimmed.toLowerCase())) {
+      setSubTitleOptions((prev) => [trimmed, ...prev]);
+    }
+    void syncPresetMutation({ type: "subtitle", action: "add", value: trimmed });
+  };
+
+  const handleSaveEditSubTitleOption = async (
+    e: React.MouseEvent | React.KeyboardEvent,
+    oldVal: string,
+  ) => {
+    e.stopPropagation();
+    const trimmed = editingSubTitleValue.trim();
+    if (!trimmed || trimmed === oldVal) {
+      setEditingSubTitleOption(null);
+      setEditingSubTitleValue("");
+      return;
+    }
+    setSubTitleOptions((prev) =>
+      prev.map((o) => (o === oldVal ? trimmed : o)),
     );
+    if (subTitle.includes(oldVal)) {
+      const nextFormatted = getFormattedSubTitle(trimmed, category);
+      setSubTitle(nextFormatted);
+      setTablesList((prev) =>
+        prev.map((t) => ({ ...t, subTitle: nextFormatted })),
+      );
+    }
+    setEditingSubTitleOption(null);
+    setEditingSubTitleValue("");
+    await syncPresetMutation({
+      type: "subtitle",
+      action: "edit",
+      oldValue: oldVal,
+      newValue: trimmed,
+    });
   };
 
   const handleDeleteSubTitleOption = (
@@ -920,21 +960,53 @@ export default function NoticeForm({ notice }: NoticeFormProps) {
     optionToDelete: string,
   ) => {
     e.stopPropagation();
-    const updated = subTitleOptions.filter((o) => o !== optionToDelete);
-    setSubTitleOptions(updated);
-    localStorage.setItem(
-      "btc_notice_subtitle_options",
-      JSON.stringify(updated),
-    );
+    setSubTitleOptions((prev) => prev.filter((o) => o !== optionToDelete));
+    if (editingSubTitleOption === optionToDelete) {
+      setEditingSubTitleOption(null);
+      setEditingSubTitleValue("");
+    }
+    void syncPresetMutation({
+      type: "subtitle",
+      action: "delete",
+      value: optionToDelete,
+    });
   };
 
   const handleAddTitleOption = (val: string) => {
     const trimmed = val.trim();
     if (!trimmed) return;
-    if (titleOptions.includes(trimmed)) return;
-    const updated = [trimmed, ...titleOptions];
-    setTitleOptions(updated);
-    localStorage.setItem("btc_notice_title_options", JSON.stringify(updated));
+    if (!titleOptions.some((o) => o.toLowerCase() === trimmed.toLowerCase())) {
+      setTitleOptions((prev) => [trimmed, ...prev]);
+    }
+    void syncPresetMutation({ type: "title", action: "add", value: trimmed });
+  };
+
+  const handleSaveEditTitleOption = async (
+    e: React.MouseEvent | React.KeyboardEvent,
+    oldVal: string,
+  ) => {
+    e.stopPropagation();
+    const trimmed = editingTitleValue.trim();
+    if (!trimmed || trimmed === oldVal) {
+      setEditingTitleOption(null);
+      setEditingTitleValue("");
+      return;
+    }
+    setTitleOptions((prev) => prev.map((o) => (o === oldVal ? trimmed : o)));
+    if (title === oldVal) {
+      setTitle(trimmed);
+      setTablesList((prev) =>
+        prev.map((t) => ({ ...t, officeName: trimmed })),
+      );
+    }
+    setEditingTitleOption(null);
+    setEditingTitleValue("");
+    await syncPresetMutation({
+      type: "title",
+      action: "edit",
+      oldValue: oldVal,
+      newValue: trimmed,
+    });
   };
 
   const handleDeleteTitleOption = (
@@ -942,68 +1014,79 @@ export default function NoticeForm({ notice }: NoticeFormProps) {
     optionToDelete: string,
   ) => {
     e.stopPropagation();
-    const updated = titleOptions.filter((o) => o !== optionToDelete);
-    setTitleOptions(updated);
-    localStorage.setItem("btc_notice_title_options", JSON.stringify(updated));
+    setTitleOptions((prev) => prev.filter((o) => o !== optionToDelete));
+    if (editingTitleOption === optionToDelete) {
+      setEditingTitleOption(null);
+      setEditingTitleValue("");
+    }
+    void syncPresetMutation({
+      type: "title",
+      action: "delete",
+      value: optionToDelete,
+    });
   };
 
-  // Sync title options and click outside listeners
+  // Sync shared live title & subtitle presets from server for all users
   useEffect(() => {
-    const savedTitle = localStorage.getItem("btc_notice_title_options");
-    let initialOptions = DEFAULT_TITLE_OPTIONS;
-    if (savedTitle) {
+    let active = true;
+
+    async function loadSharedPresets() {
       try {
-        initialOptions = JSON.parse(savedTitle);
-      } catch (e) { }
-    }
+        const res = await fetch("/api/notice-presets", { cache: "no-store" });
+        const data = await res.json();
+        if (!active || !data?.success) return;
 
-    if (notice?.title && !initialOptions.includes(notice.title)) {
-      initialOptions = [...initialOptions, notice.title];
-      localStorage.setItem(
-        "btc_notice_title_options",
-        JSON.stringify(initialOptions),
-      );
-    }
+        let loadedTitles: string[] = Array.isArray(data.titleOptions)
+          ? data.titleOptions
+          : DEFAULT_TITLE_OPTIONS;
+        let loadedSubs: string[] = Array.isArray(data.subTitleOptions)
+          ? data.subTitleOptions
+          : DEFAULT_SUBTITLE_OPTIONS;
 
-    setTitleOptions(initialOptions);
-
-    // Sync subTitle options
-    const savedSub = localStorage.getItem("btc_notice_subtitle_options");
-    let initialSubOptions = DEFAULT_SUBTITLE_OPTIONS;
-    if (savedSub) {
-      try {
-        initialSubOptions = JSON.parse(savedSub);
-      } catch (e) { }
-    }
-
-    if (notice?.tableData) {
-      try {
-        const v3Data = parseNoticeTableData(notice.tableData);
-        if (v3Data.tables && v3Data.tables.length > 0) {
-          v3Data.tables.forEach((table: any) => {
-            const sub = table.subtitle || table.subTitle;
-            if (sub && !initialSubOptions.includes(sub)) {
-              initialSubOptions = [...initialSubOptions, sub];
-            }
-          });
-          const firstSub = v3Data.tables[0].subtitle || (v3Data.tables[0] as any).subTitle;
-          if (firstSub) {
-            setSubTitle(firstSub);
-          }
+        if (notice?.title && !loadedTitles.includes(notice.title)) {
+          loadedTitles = [...loadedTitles, notice.title];
         }
-      } catch (err) { }
+
+        if (notice?.tableData) {
+          try {
+            const v3Data = parseNoticeTableData(notice.tableData);
+            if (v3Data.tables && v3Data.tables.length > 0) {
+              v3Data.tables.forEach((table: any) => {
+                const sub = table.subtitle || table.subTitle;
+                if (sub && !loadedSubs.includes(sub)) {
+                  loadedSubs = [...loadedSubs, sub];
+                }
+              });
+              const firstSub =
+                v3Data.tables[0].subtitle || (v3Data.tables[0] as any).subTitle;
+              if (firstSub) {
+                setSubTitle(firstSub);
+              }
+            }
+          } catch {}
+        }
+
+        setTitleOptions(loadedTitles);
+        setSubTitleOptions(loadedSubs);
+      } catch (err) {
+        console.error("Failed to fetch shared notice presets:", err);
+      }
     }
 
-    setSubTitleOptions(initialSubOptions);
+    loadSharedPresets();
 
     // Fetch dynamic counts grouped by title
     async function fetchCounts() {
       const res = await getNoticeCountsByTitle();
-      if (res.success) {
+      if (active && res.success) {
         setTitleCounts(res.counts);
       }
     }
     fetchCounts();
+
+    return () => {
+      active = false;
+    };
   }, [notice]);
 
   // Warning custom dropdown states
@@ -1447,6 +1530,15 @@ export default function NoticeForm({ notice }: NoticeFormProps) {
     return timePart ? `${formattedDate} ${timePart}` : formattedDate;
   };
 
+  const formatLastDateForState = (dateValue: any) => {
+    if (!dateValue) return "";
+    const formatted = formatPublishDateForState(dateValue);
+    if (!formatted) return "";
+    return /\d{1,2}:\d{2}/.test(formatted)
+      ? formatted
+      : `${formatted} ${DEFAULT_SUBMISSION_TIME}`;
+  };
+
   const [publishDate, setPublishDate] = useState(
     notice?.publishDate
       ? formatPublishDateForState(notice.publishDate)
@@ -1455,7 +1547,7 @@ export default function NoticeForm({ notice }: NoticeFormProps) {
         : formatPublishDateForState(new Date()),
   );
   const [lastDate, setLastDate] = useState(
-    notice?.lastDate ? formatPublishDateForState(notice.lastDate) : "",
+    notice?.lastDate ? formatLastDateForState(notice.lastDate) : "",
   );
   const prevLastDateRef = useRef(lastDate);
   const [flatpickrReady, setFlatpickrReady] = useState(false);
@@ -1775,20 +1867,32 @@ export default function NoticeForm({ notice }: NoticeFormProps) {
           if (el._flatpickr) {
             el._flatpickr.destroy();
           }
-          (window as any).flatpickr(el, {
-            dateFormat: "d-m-Y",
-            allowInput: true,
-            onChange: (selectedDates: any, dateStr: string, instance: any) => {
-              const fieldName = instance.element.getAttribute("name");
-              if (fieldName === "publishDate") {
-                setPublishDate(dateStr);
-              } else if (fieldName === "lastDate") {
+          const fieldName = el.getAttribute("name");
+          if (fieldName === "lastDate") {
+            (window as any).flatpickr(el, {
+              enableTime: true,
+              dateFormat: "d-m-Y h:i K",
+              defaultHour: 17,
+              defaultMinute: 0,
+              allowInput: true,
+              onChange: (_selectedDates: any, dateStr: string) => {
                 setLastDate(dateStr);
-              } else if (fieldName === "lotteryDate") {
-                setLotteryDate(dateStr);
-              }
-            },
-          });
+              },
+            });
+          } else {
+            (window as any).flatpickr(el, {
+              dateFormat: "d-m-Y",
+              allowInput: true,
+              onChange: (_selectedDates: any, dateStr: string, instance: any) => {
+                const nameAttr = instance.element.getAttribute("name");
+                if (nameAttr === "publishDate") {
+                  setPublishDate(dateStr);
+                } else if (nameAttr === "lotteryDate") {
+                  setLotteryDate(dateStr);
+                }
+              },
+            });
+          }
         });
 
         // Initialize Date picker for modal
@@ -1906,6 +2010,14 @@ export default function NoticeForm({ notice }: NoticeFormProps) {
                 ? table.extra.winnerRowColors
                 : [];
 
+              const normalizedHeaders = headers.map((h: string) => {
+                const lowerH = (h || "").toLowerCase().trim();
+                if (lowerH === "tender security (bd)") {
+                  return "(BD) Tender Security";
+                }
+                return h;
+              });
+
               return {
                 id: table.id || `table-${tIdx + 1}`,
                 type: table.tableType || "LTM",
@@ -1918,7 +2030,7 @@ export default function NoticeForm({ notice }: NoticeFormProps) {
                 payOrderTo: table.payOrderTo || v3Data.sharedFooter?.payOrderTo || "",
                 moreInfo: table.moreInfo || v3Data.sharedFooter?.moreInfo || "",
                 bottomWarning: table.bottomWarning || v3Data.sharedFooter?.bottomWarning || "",
-                headers,
+                headers: normalizedHeaders,
                 rows: formattedRows,
                 columnColors: columnColors.map((c: string) =>
                   softenTableColor(c, "#ffffff", 232)
@@ -2549,6 +2661,8 @@ export default function NoticeForm({ notice }: NoticeFormProps) {
         (window as any).flatpickr(el, {
           enableTime: true,
           dateFormat: "d-m-Y h:i K",
+          defaultHour: 17,
+          defaultMinute: 0,
           allowInput: true,
           onChange: (selectedDates: any, dateStr: string, instance: any) => {
             const el = instance.element;
@@ -2640,11 +2754,13 @@ export default function NoticeForm({ notice }: NoticeFormProps) {
         }
       }
 
-      const lastDateObj = parseDateTimeDmyToDate(
-        formData.get("lastDate") as string,
-      );
-      if (lastDateObj) {
-        formData.set("lastDate", lastDateObj.toISOString());
+      const rawLastDateStr = ((formData.get("lastDate") as string) || "").trim();
+      const lastDateObj = parseDateTimeDmyToDate(rawLastDateStr);
+      if (rawLastDateStr && lastDateObj) {
+        const normalizedLastDateStr = /\d{1,2}:\d{2}/.test(rawLastDateStr)
+          ? rawLastDateStr
+          : `${rawLastDateStr} ${DEFAULT_SUBMISSION_TIME}`;
+        formData.set("lastDate", normalizedLastDateStr);
       } else {
         formData.set("lastDate", "");
       }
@@ -3054,59 +3170,124 @@ export default function NoticeForm({ notice }: NoticeFormProps) {
                   .filter((opt) =>
                     opt.toLowerCase().includes(newOptionInput.toLowerCase()),
                   )
-                  .map((opt) => (
-                    <div
-                      key={opt}
-                      onClick={() => {
-                        setTitle(opt);
-                        const matchedSubRaw =
-                          findOptionByDepartmentCode(opt, subTitleOptions) ||
-                          findOptionByDepartmentCode(opt, DEFAULT_SUBTITLE_OPTIONS) ||
-                          (() => {
-                            const mapped = TITLE_TO_SUBTITLE_MAP[opt.trim()];
-                            return mapped && subTitleOptions.includes(mapped) ? mapped : null;
-                          })();
-                        const formattedSub = matchedSubRaw
-                          ? getFormattedSubTitle(matchedSubRaw, category)
-                          : null;
-                        if (formattedSub) {
-                          setSubTitle(formattedSub);
-                        }
-                        const matchedPayOrder =
-                          findOptionByDepartmentCode(opt, payOrderOptions) ||
-                          (matchedSubRaw
-                            ? findOptionByDepartmentCode(matchedSubRaw, payOrderOptions) ||
-                              findOptionByDepartmentCode(opt, DEFAULT_PAY_ORDER_OPTIONS) ||
-                              matchedSubRaw
-                            : findOptionByDepartmentCode(opt, DEFAULT_PAY_ORDER_OPTIONS));
-                        setTablesList((prev) =>
-                          prev.map((t) => ({
-                            ...t,
-                            officeName: opt,
-                            ...(formattedSub ? { subTitle: formattedSub } : {}),
-                            ...(matchedPayOrder ? { payOrderTo: matchedPayOrder } : {}),
-                          })),
-                        );
-                        setShowTitleDropdown(false);
-                      }}
-                      className="px-3 py-2.5 text-xs font-bold text-slate-700 hover:bg-green-50 hover:text-green-800 transition cursor-pointer flex items-center justify-between group"
-                    >
-                      <span className="truncate flex items-center gap-2">
-                        <span>{opt}</span>
-                        <span className="text-green-600 font-extrabold text-[10px] bg-green-50 px-2 py-0.5 rounded-full shrink-0">
-                          ({titleCounts[opt] || 0})
-                        </span>
-                      </span>
-                      <button
-                        type="button"
-                        onClick={(e) => handleDeleteTitleOption(e, opt)}
-                        className="text-slate-400 hover:text-red-650 p-1 rounded-md border-0 bg-transparent transition opacity-100 md:opacity-0 group-hover:opacity-100 cursor-pointer flex items-center justify-center hover:bg-red-50"
-                        title="Delete Option"
+                  .map((opt) => {
+                    const isEditingThis = editingTitleOption === opt;
+                    return (
+                      <div
+                        key={opt}
+                        onClick={() => {
+                          if (isEditingThis) return;
+                          setTitle(opt);
+                          const matchedSubRaw =
+                            findOptionByDepartmentCode(opt, subTitleOptions) ||
+                            findOptionByDepartmentCode(opt, DEFAULT_SUBTITLE_OPTIONS) ||
+                            (() => {
+                              const mapped = TITLE_TO_SUBTITLE_MAP[opt.trim()];
+                              return mapped && subTitleOptions.includes(mapped) ? mapped : null;
+                            })();
+                          const formattedSub = matchedSubRaw
+                            ? getFormattedSubTitle(matchedSubRaw, category)
+                            : null;
+                          if (formattedSub) {
+                            setSubTitle(formattedSub);
+                          }
+                          const matchedPayOrder =
+                            findOptionByDepartmentCode(opt, payOrderOptions) ||
+                            (matchedSubRaw
+                              ? findOptionByDepartmentCode(matchedSubRaw, payOrderOptions) ||
+                                findOptionByDepartmentCode(opt, DEFAULT_PAY_ORDER_OPTIONS) ||
+                                matchedSubRaw
+                              : findOptionByDepartmentCode(opt, DEFAULT_PAY_ORDER_OPTIONS));
+                          setTablesList((prev) =>
+                            prev.map((t) => ({
+                              ...t,
+                              officeName: opt,
+                              ...(formattedSub ? { subTitle: formattedSub } : {}),
+                              ...(matchedPayOrder ? { payOrderTo: matchedPayOrder } : {}),
+                            })),
+                          );
+                          setShowTitleDropdown(false);
+                        }}
+                        className="px-3 py-2 text-xs font-bold text-slate-700 hover:bg-green-50 hover:text-green-800 transition cursor-pointer flex items-center justify-between gap-2 group"
                       >
-                        <Trash2 className="w-3.5 h-3.5" />
-                      </button>
-                    </div>
-                  ))}
+                        {isEditingThis ? (
+                          <div
+                            className="flex items-center gap-1.5 flex-1"
+                            onClick={(e) => e.stopPropagation()}
+                          >
+                            <input
+                              type="text"
+                              value={editingTitleValue}
+                              autoFocus
+                              onChange={(e) => setEditingTitleValue(e.target.value)}
+                              onKeyDown={(e) => {
+                                if (e.key === "Enter") {
+                                  e.preventDefault();
+                                  void handleSaveEditTitleOption(e, opt);
+                                } else if (e.key === "Escape") {
+                                  e.stopPropagation();
+                                  setEditingTitleOption(null);
+                                  setEditingTitleValue("");
+                                }
+                              }}
+                              className="flex-1 bg-white border border-green-400 rounded-md px-2 py-1 text-xs font-semibold text-slate-800 outline-none focus:ring-1 focus:ring-green-500"
+                            />
+                            <button
+                              type="button"
+                              onClick={(e) => void handleSaveEditTitleOption(e, opt)}
+                              className="bg-green-600 hover:bg-green-700 !text-white p-1 rounded-md border-0 cursor-pointer flex items-center justify-center shrink-0"
+                              title="Save"
+                            >
+                              <Check className="w-3.5 h-3.5" />
+                            </button>
+                            <button
+                              type="button"
+                              onClick={(e) => {
+                                e.stopPropagation();
+                                setEditingTitleOption(null);
+                                setEditingTitleValue("");
+                              }}
+                              className="bg-slate-200 hover:bg-slate-300 text-slate-700 p-1 rounded-md border-0 cursor-pointer flex items-center justify-center shrink-0"
+                              title="Cancel"
+                            >
+                              <X className="w-3.5 h-3.5" />
+                            </button>
+                          </div>
+                        ) : (
+                          <>
+                            <span className="truncate flex items-center gap-2">
+                              <span>{opt}</span>
+                              <span className="text-green-600 font-extrabold text-[10px] bg-green-50 px-2 py-0.5 rounded-full shrink-0">
+                                ({titleCounts[opt] || 0})
+                              </span>
+                            </span>
+                            <div className="flex items-center gap-1 shrink-0">
+                              <button
+                                type="button"
+                                onClick={(e) => {
+                                  e.stopPropagation();
+                                  setEditingTitleOption(opt);
+                                  setEditingTitleValue(opt);
+                                }}
+                                className="text-slate-400 hover:text-blue-600 p-1 rounded-md border-0 bg-transparent transition opacity-100 md:opacity-0 group-hover:opacity-100 cursor-pointer flex items-center justify-center hover:bg-blue-50"
+                                title="Edit Option"
+                              >
+                                <Pencil className="w-3.5 h-3.5" />
+                              </button>
+                              <button
+                                type="button"
+                                onClick={(e) => handleDeleteTitleOption(e, opt)}
+                                className="text-slate-400 hover:text-red-650 p-1 rounded-md border-0 bg-transparent transition opacity-100 md:opacity-0 group-hover:opacity-100 cursor-pointer flex items-center justify-center hover:bg-red-50"
+                                title="Delete Option"
+                              >
+                                <Trash2 className="w-3.5 h-3.5" />
+                              </button>
+                            </div>
+                          </>
+                        )}
+                      </div>
+                    );
+                  })}
 
                 {titleOptions.filter((opt) =>
                   opt.toLowerCase().includes(newOptionInput.toLowerCase()),
@@ -3217,37 +3398,102 @@ export default function NoticeForm({ notice }: NoticeFormProps) {
                   .filter((opt) =>
                     opt.toLowerCase().includes(newSubTitleInput.toLowerCase()),
                   )
-                  .map((opt) => (
-                    <div
-                      key={opt}
-                      onClick={() => {
-                        const formatted = getFormattedSubTitle(opt, category);
-                        const matchedPayOrder =
-                          findOptionByDepartmentCode(opt, payOrderOptions) ||
-                          findOptionByDepartmentCode(opt, DEFAULT_PAY_ORDER_OPTIONS);
-                        setSubTitle(formatted);
-                        setTablesList((prev) =>
-                          prev.map((t) => ({
-                            ...t,
-                            subTitle: formatted,
-                            payOrderTo: matchedPayOrder || opt,
-                          })),
-                        );
-                        setShowSubTitleDropdown(false);
-                      }}
-                      className="px-3 py-2.5 text-xs font-bold text-slate-700 hover:bg-green-50 hover:text-green-800 transition cursor-pointer flex items-center justify-between group"
-                    >
-                      <span className="truncate">{opt}</span>
-                      <button
-                        type="button"
-                        onClick={(e) => handleDeleteSubTitleOption(e, opt)}
-                        className="text-slate-400 hover:text-red-650 p-1 rounded-md border-0 bg-transparent transition opacity-100 md:opacity-0 group-hover:opacity-100 cursor-pointer flex items-center justify-center hover:bg-red-50"
-                        title="Delete Option"
+                  .map((opt) => {
+                    const isEditingThis = editingSubTitleOption === opt;
+                    return (
+                      <div
+                        key={opt}
+                        onClick={() => {
+                          if (isEditingThis) return;
+                          const formatted = getFormattedSubTitle(opt, category);
+                          const matchedPayOrder =
+                            findOptionByDepartmentCode(opt, payOrderOptions) ||
+                            findOptionByDepartmentCode(opt, DEFAULT_PAY_ORDER_OPTIONS);
+                          setSubTitle(formatted);
+                          setTablesList((prev) =>
+                            prev.map((t) => ({
+                              ...t,
+                              subTitle: formatted,
+                              payOrderTo: matchedPayOrder || opt,
+                            })),
+                          );
+                          setShowSubTitleDropdown(false);
+                        }}
+                        className="px-3 py-2 text-xs font-bold text-slate-700 hover:bg-green-50 hover:text-green-800 transition cursor-pointer flex items-center justify-between gap-2 group"
                       >
-                        <Trash2 className="w-3.5 h-3.5" />
-                      </button>
-                    </div>
-                  ))}
+                        {isEditingThis ? (
+                          <div
+                            className="flex items-center gap-1.5 flex-1"
+                            onClick={(e) => e.stopPropagation()}
+                          >
+                            <input
+                              type="text"
+                              value={editingSubTitleValue}
+                              autoFocus
+                              onChange={(e) => setEditingSubTitleValue(e.target.value)}
+                              onKeyDown={(e) => {
+                                if (e.key === "Enter") {
+                                  e.preventDefault();
+                                  void handleSaveEditSubTitleOption(e, opt);
+                                } else if (e.key === "Escape") {
+                                  e.stopPropagation();
+                                  setEditingSubTitleOption(null);
+                                  setEditingSubTitleValue("");
+                                }
+                              }}
+                              className="flex-1 bg-white border border-green-400 rounded-md px-2 py-1 text-xs font-semibold text-slate-800 outline-none focus:ring-1 focus:ring-green-500"
+                            />
+                            <button
+                              type="button"
+                              onClick={(e) => void handleSaveEditSubTitleOption(e, opt)}
+                              className="bg-green-600 hover:bg-green-700 !text-white p-1 rounded-md border-0 cursor-pointer flex items-center justify-center shrink-0"
+                              title="Save"
+                            >
+                              <Check className="w-3.5 h-3.5" />
+                            </button>
+                            <button
+                              type="button"
+                              onClick={(e) => {
+                                e.stopPropagation();
+                                setEditingSubTitleOption(null);
+                                setEditingSubTitleValue("");
+                              }}
+                              className="bg-slate-200 hover:bg-slate-300 text-slate-700 p-1 rounded-md border-0 cursor-pointer flex items-center justify-center shrink-0"
+                              title="Cancel"
+                            >
+                              <X className="w-3.5 h-3.5" />
+                            </button>
+                          </div>
+                        ) : (
+                          <>
+                            <span className="truncate">{opt}</span>
+                            <div className="flex items-center gap-1 shrink-0">
+                              <button
+                                type="button"
+                                onClick={(e) => {
+                                  e.stopPropagation();
+                                  setEditingSubTitleOption(opt);
+                                  setEditingSubTitleValue(opt);
+                                }}
+                                className="text-slate-400 hover:text-blue-600 p-1 rounded-md border-0 bg-transparent transition opacity-100 md:opacity-0 group-hover:opacity-100 cursor-pointer flex items-center justify-center hover:bg-blue-50"
+                                title="Edit Option"
+                              >
+                                <Pencil className="w-3.5 h-3.5" />
+                              </button>
+                              <button
+                                type="button"
+                                onClick={(e) => handleDeleteSubTitleOption(e, opt)}
+                                className="text-slate-400 hover:text-red-650 p-1 rounded-md border-0 bg-transparent transition opacity-100 md:opacity-0 group-hover:opacity-100 cursor-pointer flex items-center justify-center hover:bg-red-50"
+                                title="Delete Option"
+                              >
+                                <Trash2 className="w-3.5 h-3.5" />
+                              </button>
+                            </div>
+                          </>
+                        )}
+                      </div>
+                    );
+                  })}
 
                 {subTitleOptions.filter((opt) =>
                   opt.toLowerCase().includes(newSubTitleInput.toLowerCase()),
@@ -3308,7 +3554,7 @@ export default function NoticeForm({ notice }: NoticeFormProps) {
               name="lastDate"
               value={lastDate}
               onChange={(e) => setLastDate(e.target.value)}
-              placeholder="Select date..."
+              placeholder="DD-MM-YYYY 05:00 PM"
               className="flatpickr-date bg-slate-50 border border-slate-200 rounded-xl pl-11 pr-4 py-3.5 text-slate-800 outline-none text-sm font-semibold focus:border-[var(--primary-color)] focus:bg-white transition cursor-pointer w-full shadow-xs"
             />
             <Calendar className="w-4 h-4 text-slate-400 absolute left-4 top-1/2 -translate-y-1/2 pointer-events-none" />
@@ -3695,6 +3941,29 @@ export default function NoticeForm({ notice }: NoticeFormProps) {
                           }}
                         >
                           <tr className="divide-x divide-slate-200">
+                            <th
+                              className={`p-1.5 w-10 min-w-[38px] text-center text-[10px] font-extrabold uppercase tracking-wider ${getHeaderTextColor(
+                                softenTableColor(
+                                  table.headerBgColor,
+                                  category === "OTM"
+                                    ? DEFAULT_LIGHT_OTM_HEADER_BG
+                                    : DEFAULT_LIGHT_LTM_HEADER_BG
+                                ),
+                              ) === "text-white"
+                                ? "text-white"
+                                : "text-slate-800"
+                                }`}
+                              style={{
+                                backgroundColor: softenTableColor(
+                                  table.headerBgColor,
+                                  category === "OTM"
+                                    ? DEFAULT_LIGHT_OTM_HEADER_BG
+                                    : DEFAULT_LIGHT_LTM_HEADER_BG
+                                ),
+                              }}
+                            >
+                              SL
+                            </th>
                             {(table.headers || []).map(
                               (hdr: string, cIdx: number) => {
                                 const lowerHdr = (hdr || "")
@@ -3848,6 +4117,9 @@ export default function NoticeForm({ notice }: NoticeFormProps) {
                                 key={rIdx}
                                 className="hover:bg-slate-50/50 transition"
                               >
+                                <td className="p-1.5 w-10 text-center font-extrabold text-slate-700 text-[11px] bg-slate-50/80 border-r border-slate-200 align-middle">
+                                  {rIdx + 1}
+                                </td>
                                 {row.map((cell: string, cIdx: number) => {
                                   const headerName = (table.headers[cIdx] || "")
                                     .toLowerCase()
@@ -3961,7 +4233,7 @@ export default function NoticeForm({ notice }: NoticeFormProps) {
                                                   val,
                                                 )
                                               }
-                                              className={`bg-transparent border-0 outline-none w-full focus:bg-white focus:ring-1 focus:ring-green-500 rounded px-1 py-0.5 font-semibold text-slate-800 text-[10px]`}
+                                              className={`bg-white border border-slate-300 outline-none w-full focus:border-green-500 focus:ring-1 focus:ring-green-500 rounded-md px-1.5 py-1 font-semibold text-slate-800 text-[10px]`}
                                               placeholder="Type location..."
                                             />
                                           );
@@ -3998,7 +4270,7 @@ export default function NoticeForm({ notice }: NoticeFormProps) {
                                                   el.style.height = `${Math.max(28, el.scrollHeight)}px`;
                                                 }
                                               }}
-                                              className="bg-transparent border-0 outline-none w-full focus:bg-white focus:ring-1 focus:ring-green-500 rounded px-1 py-0.5 font-semibold text-slate-800 text-[10px] leading-snug resize-none overflow-hidden"
+                                              className="bg-white border border-slate-300 outline-none w-full focus:border-green-500 focus:ring-1 focus:ring-green-500 rounded-md px-1.5 py-1 font-semibold text-slate-800 text-[10px] leading-snug resize-none overflow-hidden"
                                               placeholder="Enter description..."
                                             />
                                           );
@@ -4020,14 +4292,14 @@ export default function NoticeForm({ notice }: NoticeFormProps) {
                                                 e.target.value,
                                               )
                                             }
-                                            className={`bg-transparent border-0 outline-none w-full focus:bg-white focus:ring-1 focus:ring-green-500 rounded px-1 py-0.5 font-semibold text-slate-800 text-[10px] ${
+                                            className={`bg-white border border-slate-300 outline-none w-full focus:border-green-500 focus:ring-1 focus:ring-green-500 rounded-md px-1.5 py-1 font-semibold text-slate-800 text-[10px] ${
                                               isLastDateCol || isDateField
-                                                ? "flatpickr-datetime-field cursor-pointer font-bold text-green-700 bg-green-50/10"
+                                                ? "flatpickr-datetime-field cursor-pointer font-bold text-green-700"
                                                 : ""
                                             }`}
                                             placeholder={
                                               isLastDateCol || isDateField
-                                                ? "DD-MM-YYYY hh:mm AM/PM"
+                                                ? "DD-MM-YYYY 05:00 PM"
                                                 : ""
                                             }
                                           />

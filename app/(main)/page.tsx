@@ -11,6 +11,7 @@ import prisma from "@/lib/prisma";
 import { formatDateDhaka, isNoticeExpired, sortNoticesByDates } from "@/lib/date";
 import { resolveNoticeFileUrl } from "@/lib/fileUrl";
 import { readStoredProjects } from "@/lib/projectsStore";
+import { ensureLegacyNoticesFivePmOnce } from "@/lib/ensureDefaultSubmissionTime";
 
 export const revalidate = 0; // Live data on every load
 
@@ -22,6 +23,7 @@ const categoryMap: Record<string, string> = {
 };
 
 export default async function HomePage() {
+  await ensureLegacyNoticesFivePmOnce();
   // Fetch active notices for the Browse Notices By Category Section
   let allActiveNotices: any[] = [];
   try {

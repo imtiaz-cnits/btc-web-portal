@@ -18,6 +18,7 @@ import {
 } from "@/lib/tableEngine/sortRows";
 import { isNoticeExpired, normalizeFiscalYear } from "@/lib/date";
 import { resolveDynamicPayOrderTo } from "@/lib/payOrder";
+import { stripNoticeDepartmentTag } from "@/lib/noticeDisplay";
 import {
   DEFAULT_LIGHT_LTM_HEADER_BG,
   WINNER_ROW_BG_PRESETS,
@@ -126,9 +127,9 @@ const PDF_WINNER_HEADERS = [
   "Brief Description of Works",
   "Work Location",
   "Type of Method",
-  "APP Estimate Cost Tk.",
-  "Bank Credit Line",
-  "Tender Security (BD)",
+  "Estimate Cost Tk.",
+  "Bank Credit",
+  "(BD) Tender Security",
   "Document Price. Tk",
   "Schedule & BD Last Selling Date",
   "WINNER LIST NAME",
@@ -153,6 +154,12 @@ const formatNoticeHeaderLabel = (
       (noticeCategory || "").toUpperCase() === "OTM" ||
       (tableType || "").toUpperCase().includes("OTM");
     return isOtm ? "APP Estimate Cost Tk." : "Estimate Cost Tk.";
+  }
+  if (lower.includes("tender security") || lower.includes("security")) {
+    return "(BD) Tender Security";
+  }
+  if (lower.includes("winner")) {
+    return "Winner List Name";
   }
   return hdr;
 };
@@ -388,10 +395,14 @@ function TableDataPreview({ tableData, category }: { tableData: string; category
             return (
               <div key={tIdx} className="space-y-2">
                 {table.officeName && (
-                  <p className="text-xs font-bold text-slate-700 text-center">{table.officeName}</p>
+                  <p className="text-xs font-bold text-slate-700 text-center">
+                    {stripNoticeDepartmentTag(table.officeName)}
+                  </p>
                 )}
                 {table.subTitle && (
-                  <p className="text-[10px] font-semibold text-slate-500 text-center -mt-1.5">{table.subTitle}</p>
+                  <p className="text-[10px] font-semibold text-slate-500 text-center -mt-1.5">
+                    {table.subTitle}
+                  </p>
                 )}
                 <div className="overflow-x-auto rounded-xl border border-slate-200">
                   <table className="w-full text-xs border-collapse">
@@ -413,7 +424,7 @@ function TableDataPreview({ tableData, category }: { tableData: string; category
                           <th
                             key={i}
                             style={{ backgroundColor: headerBg }}
-                            className={`px-3 py-2 text-left font-bold whitespace-normal border text-[10px] uppercase tracking-wide border-slate-200 ${getHeaderTextColor(headerBg) === "text-white" ? "!text-white" : "!text-slate-800"
+                            className={`px-3 py-2 text-left font-bold whitespace-normal border text-[10px] tracking-wide border-slate-200 ${(h || "").toLowerCase().includes("winner") ? "text-center" : "uppercase"} ${getHeaderTextColor(headerBg) === "text-white" ? "!text-white" : "!text-slate-800"
                               }`}
                           >
                             {formatNoticeHeaderLabel(h, category, table.type)}
@@ -468,8 +479,8 @@ function TableDataPreview({ tableData, category }: { tableData: string; category
                                 <td
                                   key={cIdx}
                                   style={cellBg ? { backgroundColor: cellBg } : undefined}
-                                  className={`px-3 py-2 border border-slate-200 !text-slate-800 ${isWinnerCell ? "whitespace-pre-line" : isDesc ? "whitespace-normal min-w-[220px]" : "whitespace-normal"
-                                    } ${isCurrency ? "text-right" : "text-left"}`}
+                                  className={`px-3 py-2 border border-slate-200 !text-slate-800 ${isWinnerCell ? "whitespace-pre-line text-center" : isDesc ? "whitespace-normal min-w-[220px]" : "whitespace-normal"
+                                    } ${isWinnerCell ? "text-center" : isCurrency ? "text-right" : "text-left"}`}
                                 >
                                   {isWinnerCell
                                     ? formatWinnerNameTwoWordsPerLine(cell)
@@ -757,6 +768,8 @@ export default function NoticesTable({ notices, startIndex, now, activeFilter }:
     filter === "live-ltm" ||
     filter === "live-otm" ||
     filter === "rich-description" ||
+    filter === "pending" ||
+    filter === "winners" ||
     filter === "published";
   const nowDate = new Date(now);
   const [quickViewNotice, setQuickViewNotice] = useState<Notice | null>(null);
@@ -925,7 +938,7 @@ export default function NoticesTable({ notices, startIndex, now, activeFilter }:
       }).format(d);
       return `${dateStr} ${timeStr}`;
     }
-    return dateStr;
+    return `${dateStr} 05:00 PM`;
   };
 
   const initWinnersMode = (notice: Notice) => {
@@ -1498,7 +1511,6 @@ export default function NoticesTable({ notices, startIndex, now, activeFilter }:
             {showLastDateColumn && (
               <th className="px-3 py-4 font-bold text-slate-500 uppercase tracking-wider text-xs whitespace-nowrap">Last Date</th>
             )}
-            <th className="px-3 py-4 font-bold text-slate-500 uppercase tracking-wider text-xs whitespace-nowrap">Lottery Date</th>
             <th className="px-3 py-4 font-bold text-slate-500 uppercase tracking-wider text-xs text-right">Actions</th>
           </tr>
         </thead>
@@ -1597,31 +1609,6 @@ export default function NoticesTable({ notices, startIndex, now, activeFilter }:
                   </td>
                 )}
 
-                {/* Lottery Date */}
-                <td className="px-3 py-4 text-xs font-semibold font-sans whitespace-nowrap">
-                  {notice.lotteryDate ? (
-                    <div className="inline-flex items-center gap-1.5 text-emerald-700 bg-emerald-50 border border-emerald-200/80 px-2.5 py-1 rounded-full font-bold text-[11px]">
-                      <CheckCircle2 className="w-3.5 h-3.5 shrink-0 text-emerald-600" />
-                      <span>
-                        {(() => {
-                          const d = new Date(notice.lotteryDate);
-                          if (isNaN(d.getTime())) return "N/A";
-                          return new Intl.DateTimeFormat("en-GB", {
-                            timeZone: "Asia/Dhaka",
-                            day: "2-digit",
-                            month: "2-digit",
-                            year: "numeric",
-                          })
-                            .format(d)
-                            .replace(/\//g, "-");
-                        })()}
-                      </span>
-                    </div>
-                  ) : (
-                    <span className="text-slate-400">N/A</span>
-                  )}
-                </td>
-
                 {/* Actions */}
                 <td className="px-3 py-4 text-right">
                   <div className="flex justify-end gap-2 items-center">
@@ -1701,7 +1688,7 @@ export default function NoticesTable({ notices, startIndex, now, activeFilter }:
 
           {notices.length === 0 && (
             <tr>
-              <td colSpan={showLastDateColumn ? 9 : 8} className="px-3 py-16 text-center text-slate-400 font-semibold text-sm">
+              <td colSpan={showLastDateColumn ? 8 : 7} className="px-3 py-16 text-center text-slate-400 font-semibold text-sm">
                 No procurement notices found. Create one to get started!
               </td>
             </tr>
@@ -2647,16 +2634,17 @@ export default function NoticesTable({ notices, startIndex, now, activeFilter }:
             }
             #pdf-render-capture th {
               border-color: #cbd5e1 !important;
+              font-size: 15.3px !important;
             }
             #pdf-render-capture td {
               color: #000000 !important;
-              font-size: 15.3px !important;
+              font-size: 15.1px !important;
             }
           `}} />
           {/* Header */}
           <div className="text-center pb-4 border-b-2 border-[#1b4332] space-y-1">
             <h1 className="text-2xl font-black text-slate-900 leading-tight">
-              {quickViewNotice.title}
+              {stripNoticeDepartmentTag(quickViewNotice.title)}
             </h1>
             <p className="text-sm font-bold text-slate-700">
               Lottery Winner Result Publication
@@ -2721,10 +2709,14 @@ export default function NoticesTable({ notices, startIndex, now, activeFilter }:
             return (
               <div key={tIdx} className="space-y-2.5">
                 {table.officeName && (
-                  <p className="text-sm font-bold text-slate-800 text-center">{table.officeName}</p>
+                  <p className="text-sm font-bold text-slate-800 text-center">
+                    {stripNoticeDepartmentTag(table.officeName)}
+                  </p>
                 )}
                 {table.subTitle && (
-                  <p className="text-xs font-semibold text-slate-600 text-center -mt-1">{table.subTitle}</p>
+                  <p className="text-xs font-semibold text-slate-600 text-center -mt-1">
+                    {table.subTitle}
+                  </p>
                 )}
                 <div className="border border-slate-300 rounded-lg overflow-hidden">
                   <table className="w-full text-xs border-collapse">
@@ -2733,7 +2725,7 @@ export default function NoticesTable({ notices, startIndex, now, activeFilter }:
                         {!hasSl && (
                           <th
                             style={{ backgroundColor: headerBg, color: getHeaderTextColorHex(headerBg) }}
-                            className="px-3 py-2 text-left font-bold border-r border-slate-300 text-[10px] uppercase tracking-wide"
+                            className="px-3 py-2 text-center font-bold border-r border-slate-300 text-[15.3px] tracking-wide"
                           >
                             SL No
                           </th>
@@ -2742,7 +2734,7 @@ export default function NoticesTable({ notices, startIndex, now, activeFilter }:
                           <th
                             key={i}
                             style={{ backgroundColor: headerBg, color: getHeaderTextColorHex(headerBg) }}
-                            className="px-3 py-2 text-left font-bold border-r border-slate-300 text-[10px] uppercase tracking-wide"
+                            className={`px-3 py-2 font-bold border-r border-slate-300 text-[15.3px] tracking-wide ${(h || "").toLowerCase().includes("winner") ? "text-center" : "text-left"}`}
                           >
                             {formatNoticeHeaderLabel(h, quickViewNotice.category, table.type)}
                           </th>
@@ -2760,7 +2752,7 @@ export default function NoticesTable({ notices, startIndex, now, activeFilter }:
                             {!hasSl && (
                               <td
                                 style={{ backgroundColor: "#ffffff" }}
-                                className="px-3 py-2 border-r border-b border-slate-300 text-slate-800 text-[15.3px] font-bold"
+                                className="px-3 py-2 border-r border-b border-slate-300 text-slate-800 text-[15.1px] font-bold text-center"
                               >
                                 {rIdx + 1}
                               </td>
@@ -2771,8 +2763,8 @@ export default function NoticesTable({ notices, startIndex, now, activeFilter }:
                                 <td
                                   key={cIdx}
                                   style={{ backgroundColor: isWinnerCell ? resolvedWinnerBg : "#ffffff" }}
-                                  className={`px-3 py-2 border-r border-b border-slate-300 text-slate-800 text-[15.3px] ${
-                                    isWinnerCell ? "whitespace-pre-line" : ""
+                                  className={`px-3 py-2 border-r border-b border-slate-300 text-slate-800 text-[15.1px] ${
+                                    isWinnerCell ? "whitespace-pre-line text-center" : ""
                                   }`}
                                 >
                                   {isWinnerCell

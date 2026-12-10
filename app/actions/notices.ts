@@ -7,7 +7,7 @@ import { getServerSession } from "next-auth";
 import { authOptions } from "@/lib/authOptions";
 import fs from "fs/promises";
 import path from "path";
-import { formatDateDhaka, getEndOfDayDhaka, isDateBeforeDhaka, parseDateSafe } from "@/lib/date";
+import { formatDateDhaka, isDateBeforeDhaka, parseDateSafe, parseLastSubmissionDateDhaka } from "@/lib/date";
 import { normalizeNoticeTableData, serializeNoticeTableData } from "@/lib/tableEngine/normalizer";
 import { DEFAULT_LIGHT_LTM_HEADER_BG, LIGHT_WINNER_CELL_BG } from "@/lib/tableColors";
 import { getUserAccessControl } from "@/lib/rbacServer";
@@ -160,7 +160,7 @@ export async function createNotice(formData: FormData) {
         category,
         status,
         publishDate: parsedPublishDate,
-        lastDate: lastDate ? getEndOfDayDhaka(lastDate) : null,
+        lastDate: lastDate ? parseLastSubmissionDateDhaka(lastDate) : null,
         lotteryDate: lotteryDate ? parseDateSafe(lotteryDate) : null,
         authorId,
         filePath: filePath || null,
@@ -278,7 +278,7 @@ export async function updateNotice(id: string, formData: FormData) {
         category,
         status,
         publishDate: parsedPublishDate,
-        lastDate: lastDate ? getEndOfDayDhaka(lastDate) : null,
+        lastDate: lastDate ? parseLastSubmissionDateDhaka(lastDate) : null,
         lotteryDate: lotteryDate ? parseDateSafe(lotteryDate) : null,
         filePath: filePath || null,
       },

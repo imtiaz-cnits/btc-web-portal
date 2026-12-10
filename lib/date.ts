@@ -49,6 +49,69 @@ export function getEndOfDayDhaka(dateInput: Date | string | null | undefined): D
   return new Date(Date.UTC(year, month - 1, day, 17, 59, 59, 999));
 }
 
+/**
+ * Parses a Last Submission Date input, preserving any user-edited time
+ * and defaulting to 05:00 PM (17:00) Asia/Dhaka when only a date (or midnight/23:59 sentinel) is given.
+ */
+export function parseLastSubmissionDateDhaka(
+  dateInput: Date | string | null | undefined,
+): Date | null {
+  if (!dateInput) return null;
+  const rawStr = typeof dateInput === "string" ? dateInput.trim() : "";
+
+  // Explicit DD-MM-YYYY [hh:mm AM/PM] string -> interpret strictly in Asia/Dhaka (UTC+6)
+  if (rawStr) {
+    const dmyMatch = rawStr.match(
+      /^(\d{1,2})[-\/](\d{1,2})[-\/](\d{4})(?:\s+(\d{1,2}):(\d{2})(?::(\d{2}))?\s*(AM|PM)?)?$/i,
+    );
+    if (dmyMatch) {
+      const day = parseInt(dmyMatch[1], 10);
+      const month = parseInt(dmyMatch[2], 10);
+      const year = parseInt(dmyMatch[3], 10);
+      let hours = 17; // default 05:00 PM Dhaka
+      let minutes = 0;
+      if (dmyMatch[4] !== undefined && dmyMatch[5] !== undefined) {
+        hours = parseInt(dmyMatch[4], 10);
+        minutes = parseInt(dmyMatch[5], 10);
+        const ampm = (dmyMatch[7] || "").toUpperCase();
+        if (ampm === "PM" && hours < 12) hours += 12;
+        else if (ampm === "AM" && hours === 12) hours = 0;
+      }
+      // Convert Asia/Dhaka (UTC+6) to UTC timestamp
+      return new Date(Date.UTC(year, month - 1, day, hours - 6, minutes, 0, 0));
+    }
+  }
+
+  const parsed = parseDateSafe(dateInput);
+  if (!parsed || isNaN(parsed.getTime())) return null;
+
+  // Check Dhaka time; if legacy midnight (00:00) or end-of-day (23:59), normalize to 05:00 PM Dhaka (11:00 UTC)
+  const dhakaDateStr = new Intl.DateTimeFormat("en-CA", {
+    timeZone: "Asia/Dhaka",
+    year: "numeric",
+    month: "2-digit",
+    day: "2-digit",
+  }).format(parsed);
+  const [year, month, day] = dhakaDateStr.split("-").map(Number);
+
+  const dhakaTimeParts = new Intl.DateTimeFormat("en-US", {
+    timeZone: "Asia/Dhaka",
+    hour: "2-digit",
+    minute: "2-digit",
+    hour12: false,
+  })
+    .format(parsed)
+    .split(":");
+  const dhakaHour = parseInt(dhakaTimeParts[0], 10) % 24;
+  const dhakaMin = parseInt(dhakaTimeParts[1], 10);
+
+  if ((dhakaHour === 0 && dhakaMin === 0) || (dhakaHour === 23 && dhakaMin === 59)) {
+    return new Date(Date.UTC(year, month - 1, day, 17 - 6, 0, 0, 0));
+  }
+
+  return parsed;
+}
+
 export function formatDateDhaka(dateInput: Date | string | null | undefined): string {
   if (!dateInput) return "N/A";
   const date = parseDateSafe(dateInput);

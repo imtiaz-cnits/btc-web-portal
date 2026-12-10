@@ -8,6 +8,8 @@ import { resolveNoticeFileUrl } from "@/lib/fileUrl";
 import { getServerSession } from "next-auth";
 import { authOptions } from "@/lib/authOptions";
 import { LIVE_TOPBAR_NOTICES } from "@/lib/liveNoticeItems";
+import { stripNoticeDepartmentTag } from "@/lib/noticeDisplay";
+import { ensureLegacyNoticesFivePmOnce } from "@/lib/ensureDefaultSubmissionTime";
 
 export const dynamic = "force-dynamic";
 export const revalidate = 0; // Retrieve real-time data on every request
@@ -46,7 +48,8 @@ export async function generateMetadata({
     const bengaliDigits = ["০", "১", "২", "৩", "৪", "৫", "৬", "৭", "৮", "৯"];
     const toBengaliDigits = (numStr: string | number) => numStr.toString().replace(/\d/g, (d) => bengaliDigits[parseInt(d)]);
     const groupStr = groupCount > 0 ? `${toBengaliDigits(groupCount)} গ্রুপ | ` : "";
-    const metaTitle = `টেন্ডার নোটিশ | ${groupStr}${officeName || notice.title}${notice.lastDate ? ` শেষ তারিখ: ${formatDateDhaka(notice.lastDate)}` : ""}`;
+    const cleanMetaName = stripNoticeDepartmentTag(officeName || notice.title);
+    const metaTitle = `টেন্ডার নোটিশ | ${groupStr}${cleanMetaName}${notice.lastDate ? ` শেষ তারিখ: ${formatDateDhaka(notice.lastDate)}` : ""}`;
     const plainContentSnippet = notice.content
       ? notice.content
           .replace(/<[^>]+>/g, " ")
@@ -55,8 +58,8 @@ export async function generateMetadata({
           .slice(0, 160)
       : "";
     const metaDesc = plainContentSnippet
-      ? `${officeName || notice.title} — ${plainContentSnippet}`
-      : `${officeName || notice.title}${notice.lastDate ? ` - শেষ তারিখ: ${formatDateDhaka(notice.lastDate)}` : ""}`;
+      ? `${cleanMetaName} — ${plainContentSnippet}`
+      : `${cleanMetaName}${notice.lastDate ? ` - শেষ তারিখ: ${formatDateDhaka(notice.lastDate)}` : ""}`;
 
     return {
       title: metaTitle,
@@ -91,6 +94,7 @@ export default async function PublicSingleNoticePage({
 }: {
   params: { id: string };
 }) {
+  await ensureLegacyNoticesFivePmOnce();
   let notice: any = null;
   try {
     notice = await prisma.notice.findUnique({

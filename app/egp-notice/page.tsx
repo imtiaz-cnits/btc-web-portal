@@ -5,6 +5,7 @@ import Footer from "@/components/Footer";
 import { formatDateDhaka, isNoticeExpired, sortNoticesByDates } from "@/lib/date";
 import { resolveNoticeFileUrl } from "@/lib/fileUrl";
 import { LIVE_TOPBAR_NOTICES } from "@/lib/liveNoticeItems";
+import { ensureLegacyNoticesFivePmOnce } from "@/lib/ensureDefaultSubmissionTime";
 
 export const dynamic = "force-dynamic";
 export const revalidate = 0; // Disable caching to fetch real-time notices
@@ -17,6 +18,7 @@ const categoryMap: Record<string, string> = {
 };
 
 export default async function PublicEgpNoticePage() {
+  await ensureLegacyNoticesFivePmOnce();
   // Fetch active notices from database ordered by publication or creation date
   let notices: any[] = [];
   try {

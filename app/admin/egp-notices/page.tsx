@@ -1,6 +1,7 @@
 import { Suspense } from "react";
 import { getNotices } from "@/app/actions/notices";
 import { enforceAdminMenuAccess } from "@/lib/rbacGuard";
+import { ensureLegacyNoticesFivePmOnce } from "@/lib/ensureDefaultSubmissionTime";
 import AdminNoticesClient, { SerializedAdminNotice } from "./AdminNoticesClient";
 
 export const dynamic = "force-dynamic";
@@ -12,6 +13,7 @@ export default async function AdminNoticesPage({
   searchParams: { search?: string; filter?: string; year?: string; page?: string; limit?: string };
 }) {
   await enforceAdminMenuAccess("egp-notices");
+  await ensureLegacyNoticesFivePmOnce();
   const allNotices = await getNotices();
   const nowIso = new Date().toISOString();
 

@@ -2,6 +2,7 @@
 
 import React, { useState, useEffect, useMemo, useRef } from "react";
 import { parseNoticeTableData, tableSpecToRowsArray } from "@/lib/tableEngine/normalizer";
+import { stripNoticeDepartmentTag } from "@/lib/noticeDisplay";
 import {
   EmailCategory,
   EmailRecipientDirectory,
@@ -208,7 +209,7 @@ const buildDynamicEmail = (notice: NoticeItem) => {
   // তারিখ - ০৫/১০/২০২৬ নোটিশের লটারী ফলাফল
   // {origin}/egp-notice/{id}
   if (isWinnerNotice) {
-    const displayTitle = (notice.title || officeName || "").trim();
+    const displayTitle = stripNoticeDepartmentTag(notice.title || officeName || "");
     const line1 =
       groupCount > 0
         ? `টেন্ডার নোটিশ । গ্রুপ ${toBengaliDigits(String(groupCount).padStart(2, "0"))}`
@@ -234,15 +235,18 @@ const buildDynamicEmail = (notice: NoticeItem) => {
     };
   }
 
+  const cleanOfficeName = stripNoticeDepartmentTag(officeName);
+  const cleanNoticeTitle = stripNoticeDepartmentTag(notice.title);
+
   // Dynamic Subject
   let subject = "টেন্ডার নোটিশ";
   if (groupCount > 0) {
     subject += ` । ${toBengaliDigits(groupCount)} গ্রুপ`;
   }
-  if (officeName) {
-    subject += ` - ${officeName}`;
-  } else if (notice.title) {
-    subject += ` - ${notice.title}`;
+  if (cleanOfficeName) {
+    subject += ` - ${cleanOfficeName}`;
+  } else if (cleanNoticeTitle) {
+    subject += ` - ${cleanNoticeTitle}`;
   }
 
   // Dynamic Body
@@ -253,11 +257,11 @@ const buildDynamicEmail = (notice: NoticeItem) => {
     lines.push("টেন্ডার নোটিশ");
   }
 
-  if (officeName) {
-    lines.push(`অফিস: ${officeName}`);
+  if (cleanOfficeName) {
+    lines.push(`অফিস: ${cleanOfficeName}`);
   }
-  if (notice.title && normalizeStr(notice.title) !== normalizeStr(officeName)) {
-    lines.push(`বিবরণ: ${notice.title}`);
+  if (cleanNoticeTitle && normalizeStr(cleanNoticeTitle) !== normalizeStr(cleanOfficeName)) {
+    lines.push(`বিবরণ: ${cleanNoticeTitle}`);
   }
 
   if (richDescription) {

@@ -2,6 +2,7 @@
 
 import React from "react";
 import { parseNoticeTableData, tableSpecToRowsArray } from "@/lib/tableEngine/normalizer";
+import { stripNoticeDepartmentTag } from "@/lib/noticeDisplay";
 
 interface NoticeItem {
   id: string;
@@ -177,7 +178,7 @@ const buildWhatsAppMessage = (notice: NoticeItem) => {
   // তারিখ - ০৫/১০/২০২৬ নোটিশের লটারী ফলাফল
   // {origin}/egp-notice/{id}
   if (isWinnerNotice) {
-    const displayTitle = (notice.title || officeName || "").trim();
+    const displayTitle = stripNoticeDepartmentTag(notice.title || officeName || "");
     const line1 =
       groupCount > 0
         ? `টেন্ডার নোটিশ । গ্রুপ ${toBengaliDigits(String(groupCount).padStart(2, "0"))}`
@@ -198,6 +199,9 @@ const buildWhatsAppMessage = (notice: NoticeItem) => {
     return winnerLines.join("\n");
   }
 
+  const cleanOfficeName = stripNoticeDepartmentTag(officeName);
+  const cleanNoticeTitle = stripNoticeDepartmentTag(notice.title);
+
   const lines: string[] = [];
 
   // Line 1: টেন্ডার নোটিশ । ৪ গ্রুপ
@@ -208,11 +212,11 @@ const buildWhatsAppMessage = (notice: NoticeItem) => {
   }
 
   // Line 2: অফিস নাম / শিরোনাম
-  if (officeName) {
-    lines.push(officeName);
+  if (cleanOfficeName) {
+    lines.push(cleanOfficeName);
   }
-  if (notice.title && normalizeStr(notice.title) !== normalizeStr(officeName)) {
-    lines.push(notice.title);
+  if (cleanNoticeTitle && normalizeStr(cleanNoticeTitle) !== normalizeStr(cleanOfficeName)) {
+    lines.push(cleanNoticeTitle);
   }
 
   // Rich Description content (if available)

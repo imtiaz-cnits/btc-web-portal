@@ -99,6 +99,21 @@ input, textarea, select, button, table, .font-bangla {
   color: #5aa469 !important;
 }
 
+/* Box/Button-style Navbar Menu Items */
+.nav-box-btn {
+  color: #1e293b !important;
+  font-family: var(--primary-font);
+}
+
+.nav-box-btn:hover {
+  color: #15803d !important;
+}
+
+.nav-box-btn.active,
+.nav-box-btn.active:hover {
+  color: #ffffff !important;
+}
+
 .white-text-important {
   color: #ffffff !important;
 }

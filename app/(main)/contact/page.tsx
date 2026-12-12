@@ -167,7 +167,7 @@ const ContactPage: React.FC = () => {
                       className="text-[var(--text-2)] hover:text-[var(--primary-color)] transition-colors"
                     >
                       {" "}
-                      <strong>Md. Imran Hossain</strong> +88 01711 010 929
+                      <strong>Md. Imran Hasan</strong> +88 01711 010 929
                     </a>
                   </div>
                 </div>

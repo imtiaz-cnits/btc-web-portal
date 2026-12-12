@@ -771,6 +771,7 @@ export default function NoticesTable({ notices, startIndex, now, activeFilter }:
     filter === "pending" ||
     filter === "winners" ||
     filter === "published";
+  const showWinnerDateColumn = filter === "winners";
   const nowDate = new Date(now);
   const [quickViewNotice, setQuickViewNotice] = useState<Notice | null>(null);
 
@@ -1410,6 +1411,41 @@ export default function NoticesTable({ notices, startIndex, now, activeFilter }:
     return dateStr;
   };
 
+  const formatWinnerDate = (notice: Notice) => {
+    if (notice.lotteryDate) {
+      const d = new Date(notice.lotteryDate);
+      if (!isNaN(d.getTime())) {
+        return new Intl.DateTimeFormat("en-GB", {
+          timeZone: "Asia/Dhaka",
+          day: "2-digit",
+          month: "2-digit",
+          year: "numeric",
+        })
+          .format(d)
+          .replace(/\//g, "-");
+      }
+    }
+
+    if (notice.tableData) {
+      try {
+        const v3 = parseNoticeTableData(notice.tableData);
+        const blockDate = (v3.tables?.[0]?.lotteryDateBlock || "").trim();
+        if (blockDate) {
+          const datePart = blockDate.split(/\s+/)[0].replace(/\//g, "-");
+          if (/^\d{4}-\d{2}-\d{2}$/.test(datePart)) {
+            const [y, m, day] = datePart.split("-");
+            return `${day}-${m}-${y}`;
+          }
+          return datePart;
+        }
+      } catch {
+        // ignore parse fallback
+      }
+    }
+
+    return "N/A";
+  };
+
   const getStatusBadge = (notice: Notice) => {
     if (notice.status !== "active") {
       return { label: "Draft", cls: "bg-amber-50 text-amber-600 border border-amber-100" };
@@ -1511,6 +1547,9 @@ export default function NoticesTable({ notices, startIndex, now, activeFilter }:
             {showLastDateColumn && (
               <th className="px-3 py-4 font-bold text-slate-500 uppercase tracking-wider text-xs whitespace-nowrap">Last Date</th>
             )}
+            {showWinnerDateColumn && (
+              <th className="px-3 py-4 font-bold text-slate-500 uppercase tracking-wider text-xs whitespace-nowrap">Winner Date</th>
+            )}
             <th className="px-3 py-4 font-bold text-slate-500 uppercase tracking-wider text-xs text-right">Actions</th>
           </tr>
         </thead>
@@ -1609,6 +1648,16 @@ export default function NoticesTable({ notices, startIndex, now, activeFilter }:
                   </td>
                 )}
 
+                {/* Winner Date (Winners tab only) */}
+                {showWinnerDateColumn && (
+                  <td className="px-3 py-4 text-xs font-semibold font-sans whitespace-nowrap">
+                    <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-emerald-50 text-emerald-700 border border-emerald-200/80 font-bold">
+                      <Calendar className="w-3.5 h-3.5 shrink-0 text-emerald-600" />
+                      <span>{formatWinnerDate(notice)}</span>
+                    </span>
+                  </td>
+                )}
+
                 {/* Actions */}
                 <td className="px-3 py-4 text-right">
                   <div className="flex justify-end gap-2 items-center">
@@ -1637,11 +1686,17 @@ export default function NoticesTable({ notices, startIndex, now, activeFilter }:
                         </button>
                       )}
 
-                    {/* Winner Selection Button for Uploaded PDF / FILE Notices (Hidden for STAFF & OTM) */}
+                    {/* Winner Selection Button for Uploaded PDF / FILE Pending Notices Only (Hidden for STAFF, OTM & already-Winner notices) */}
                     {!isStaffUser &&
-                      notice.type === "FILE" &&
+                      (filter === "pending" ||
+                        (notice.lastDate &&
+                          isNoticeExpired(notice.lastDate, nowDate) &&
+                          notice.category !== "LOTTERY_RESULT" &&
+                          notice.category !== "OTM")) &&
+                      notice.category !== "LOTTERY_RESULT" &&
+                      notice.category !== "OTM" &&
                       notice.status === "active" &&
-                      notice.category !== "OTM" && (
+                      notice.type === "FILE" && (
                         <button
                           type="button"
                           onClick={() => {
@@ -1649,11 +1704,7 @@ export default function NoticesTable({ notices, startIndex, now, activeFilter }:
                             initFileWinnersMode(notice);
                           }}
                           className="bg-amber-500 hover:bg-amber-600 text-white p-2 rounded-lg transition inline-flex items-center justify-center border-0 active:scale-95 shadow-sm cursor-pointer"
-                          title={
-                            notice.category === "LOTTERY_RESULT"
-                              ? "Update PDF Winner Result"
-                              : "Select PDF Winner & Publish Result"
-                          }
+                          title="Select PDF Winner & Publish Result"
                         >
                           <Trophy className="w-4 h-4 text-white" />
                         </button>
@@ -1688,7 +1739,7 @@ export default function NoticesTable({ notices, startIndex, now, activeFilter }:
 
           {notices.length === 0 && (
             <tr>
-              <td colSpan={showLastDateColumn ? 8 : 7} className="px-3 py-16 text-center text-slate-400 font-semibold text-sm">
+              <td colSpan={7 + (showLastDateColumn ? 1 : 0) + (showWinnerDateColumn ? 1 : 0)} className="px-3 py-16 text-center text-slate-400 font-semibold text-sm">
                 No procurement notices found. Create one to get started!
               </td>
             </tr>
@@ -2581,14 +2632,16 @@ export default function NoticesTable({ notices, startIndex, now, activeFilter }:
 
                     {!isStaffUser &&
                       quickViewNotice.type === "FILE" &&
+                      filter === "pending" &&
                       quickViewNotice.status === "active" &&
+                      quickViewNotice.category !== "LOTTERY_RESULT" &&
                       quickViewNotice.category !== "OTM" && (
                         <button
                           type="button"
                           onClick={() => initFileWinnersMode(quickViewNotice)}
                           className="bg-amber-500 hover:bg-amber-600 !text-white font-bold px-5 py-2 rounded-xl text-xs uppercase tracking-wider transition active:scale-95 flex items-center gap-1.5 border-0 cursor-pointer"
                         >
-                          🏆 {quickViewNotice.category === "LOTTERY_RESULT" ? "Update Winners" : "Select Winners"}
+                          🏆 Select Winners
                         </button>
                       )}
 

@@ -338,46 +338,56 @@ const Navbar: React.FC<NavbarProps> = ({ initialNotices = [] }) => {
               </Link>
 
               <div
-                className={`hidden lg:flex space-x-5 xl:space-x-6 items-center ${
+                className={`hidden lg:flex items-center gap-1.5 xl:gap-2 p-1.5 rounded-xl bg-white/85 backdrop-blur-sm border border-emerald-200/85 shadow-xs ${
                   isBn ? "font-bangla" : ""
                 }`}
               >
                 <Link
                   href="/"
-                  className={`nav-link-item transition duration-400 font-medium ${
-                    isLinkActive("/", "home") ? "active" : ""
+                  className={`nav-box-btn inline-flex items-center justify-center px-3.5 xl:px-4 py-1.5 rounded-lg border text-[13.5px] xl:text-[14px] font-bold tracking-wide whitespace-nowrap transition-all duration-200 ${
+                    isLinkActive("/", "home")
+                      ? "active bg-primary border-primary shadow-sm shadow-emerald-600/25"
+                      : "bg-emerald-50/45 border-emerald-200/75 hover:bg-emerald-50 hover:border-primary/70 hover:shadow-xs hover:-translate-y-[1px]"
                   }`}
                 >
                   {t("হোম", "HOME")}
                 </Link>
                 <Link
                   href="/egp-notice"
-                  className={`nav-link-item transition duration-400 font-medium ${
-                    pathname.includes("notice") ? "active" : ""
+                  className={`nav-box-btn inline-flex items-center justify-center px-3.5 xl:px-4 py-1.5 rounded-lg border text-[13.5px] xl:text-[14px] font-bold tracking-wide whitespace-nowrap transition-all duration-200 ${
+                    pathname.includes("notice")
+                      ? "active bg-primary border-primary shadow-sm shadow-emerald-600/25"
+                      : "bg-emerald-50/45 border-emerald-200/75 hover:bg-emerald-50 hover:border-primary/70 hover:shadow-xs hover:-translate-y-[1px]"
                   }`}
                 >
                   {t("ইজিপি নোটিশ", "EGP NOTICE")}
                 </Link>
                 <Link
                   href="/#services"
-                  className={`nav-link-item transition duration-400 font-medium ${
-                    isLinkActive("/#services", "services") ? "active" : ""
+                  className={`nav-box-btn inline-flex items-center justify-center px-3.5 xl:px-4 py-1.5 rounded-lg border text-[13.5px] xl:text-[14px] font-bold tracking-wide whitespace-nowrap transition-all duration-200 ${
+                    isLinkActive("/#services", "services")
+                      ? "active bg-primary border-primary shadow-sm shadow-emerald-600/25"
+                      : "bg-emerald-50/45 border-emerald-200/75 hover:bg-emerald-50 hover:border-primary/70 hover:shadow-xs hover:-translate-y-[1px]"
                   }`}
                 >
                   {t("সেবাসমূহ", "SERVICES")}
                 </Link>
                 <Link
                   href="/#projects"
-                  className={`nav-link-item transition duration-400 font-medium ${
-                    isLinkActive("/#projects", "projects") ? "active" : ""
+                  className={`nav-box-btn inline-flex items-center justify-center px-3.5 xl:px-4 py-1.5 rounded-lg border text-[13.5px] xl:text-[14px] font-bold tracking-wide whitespace-nowrap transition-all duration-200 ${
+                    isLinkActive("/#projects", "projects")
+                      ? "active bg-primary border-primary shadow-sm shadow-emerald-600/25"
+                      : "bg-emerald-50/45 border-emerald-200/75 hover:bg-emerald-50 hover:border-primary/70 hover:shadow-xs hover:-translate-y-[1px]"
                   }`}
                 >
                   {t("প্রজেক্ট", "PROJECTS")}
                 </Link>
                 <Link
                   href="/about"
-                  className={`nav-link-item transition duration-400 font-medium ${
-                    isLinkActive("/about") ? "active" : ""
+                  className={`nav-box-btn inline-flex items-center justify-center px-3.5 xl:px-4 py-1.5 rounded-lg border text-[13.5px] xl:text-[14px] font-bold tracking-wide whitespace-nowrap transition-all duration-200 ${
+                    isLinkActive("/about")
+                      ? "active bg-primary border-primary shadow-sm shadow-emerald-600/25"
+                      : "bg-emerald-50/45 border-emerald-200/75 hover:bg-emerald-50 hover:border-primary/70 hover:shadow-xs hover:-translate-y-[1px]"
                   }`}
                 >
                   {t("আমাদের সম্পর্কে", "ABOUT US")}
@@ -570,13 +580,13 @@ const Navbar: React.FC<NavbarProps> = ({ initialNotices = [] }) => {
           </div>
         </div>
 
-        <div className={`px-3 py-2 space-y-1 ${isBn ? "font-bangla" : ""}`}>
+        <div className={`px-3 py-2.5 space-y-2 ${isBn ? "font-bangla" : ""}`}>
           <Link
             href="/"
-            className={`block px-3 py-2 rounded-lg transition-all duration-300 ${
+            className={`nav-box-btn block px-3.5 py-2 rounded-lg border font-bold text-sm transition-all duration-200 ${
               isLinkActive("/", "home")
-                ? "text-primary bg-shade-1"
-                : "text-text-1 hover:text-primary hover:bg-shade-1"
+                ? "active bg-primary border-primary shadow-xs"
+                : "bg-emerald-50/40 border-emerald-200/75 hover:bg-emerald-50 hover:border-primary/70"
             }`}
             onClick={toggleMobileMenu}
           >
@@ -584,10 +594,10 @@ const Navbar: React.FC<NavbarProps> = ({ initialNotices = [] }) => {
           </Link>
           <Link
             href="/egp-notice"
-            className={`block px-3 py-2 rounded-lg transition-all duration-300 ${
+            className={`nav-box-btn block px-3.5 py-2 rounded-lg border font-bold text-sm transition-all duration-200 ${
               pathname.includes("notice")
-                ? "text-primary bg-shade-1"
-                : "text-text-1 hover:text-primary hover:bg-shade-1"
+                ? "active bg-primary border-primary shadow-xs"
+                : "bg-emerald-50/40 border-emerald-200/75 hover:bg-emerald-50 hover:border-primary/70"
             }`}
             onClick={toggleMobileMenu}
           >
@@ -595,10 +605,10 @@ const Navbar: React.FC<NavbarProps> = ({ initialNotices = [] }) => {
           </Link>
           <Link
             href="/#services"
-            className={`block px-3 py-2 rounded-lg transition-all duration-300 ${
+            className={`nav-box-btn block px-3.5 py-2 rounded-lg border font-bold text-sm transition-all duration-200 ${
               isLinkActive("/#services", "services")
-                ? "text-primary bg-shade-1"
-                : "text-text-1 hover:text-primary hover:bg-shade-1"
+                ? "active bg-primary border-primary shadow-xs"
+                : "bg-emerald-50/40 border-emerald-200/75 hover:bg-emerald-50 hover:border-primary/70"
             }`}
             onClick={toggleMobileMenu}
           >
@@ -606,10 +616,10 @@ const Navbar: React.FC<NavbarProps> = ({ initialNotices = [] }) => {
           </Link>
           <Link
             href="/#projects"
-            className={`block px-3 py-2 rounded-lg transition-all duration-300 ${
+            className={`nav-box-btn block px-3.5 py-2 rounded-lg border font-bold text-sm transition-all duration-200 ${
               isLinkActive("/#projects", "projects")
-                ? "text-primary bg-shade-1"
-                : "text-text-1 hover:text-primary hover:bg-shade-1"
+                ? "active bg-primary border-primary shadow-xs"
+                : "bg-emerald-50/40 border-emerald-200/75 hover:bg-emerald-50 hover:border-primary/70"
             }`}
             onClick={toggleMobileMenu}
           >
@@ -617,10 +627,10 @@ const Navbar: React.FC<NavbarProps> = ({ initialNotices = [] }) => {
           </Link>
           <Link
             href="/about"
-            className={`block px-3 py-2 rounded-lg transition-all duration-300 ${
+            className={`nav-box-btn block px-3.5 py-2 rounded-lg border font-bold text-sm transition-all duration-200 ${
               isLinkActive("/about")
-                ? "text-primary bg-shade-1"
-                : "text-text-1 hover:text-primary hover:bg-shade-1"
+                ? "active bg-primary border-primary shadow-xs"
+                : "bg-emerald-50/40 border-emerald-200/75 hover:bg-emerald-50 hover:border-primary/70"
             }`}
             onClick={toggleMobileMenu}
           >

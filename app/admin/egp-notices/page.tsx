@@ -27,6 +27,7 @@ export default async function AdminNoticesPage({
     lastDate: n.lastDate ? new Date(n.lastDate).toISOString() : null,
     lotteryDate: n.lotteryDate ? new Date(n.lotteryDate).toISOString() : null,
     createdAt: n.createdAt ? new Date(n.createdAt).toISOString() : null,
+    updatedAt: n.updatedAt ? new Date(n.updatedAt).toISOString() : null,
     type: n.type,
     content: n.content ?? null,
     filePath: n.filePath ?? null,

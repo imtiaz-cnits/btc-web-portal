@@ -32,6 +32,7 @@ export interface SerializedAdminNotice {
   lastDate?: string | null;
   lotteryDate?: string | null;
   createdAt?: string | null;
+  updatedAt?: string | null;
   type: string;
   content?: string | null;
   filePath?: string | null;

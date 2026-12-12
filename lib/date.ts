@@ -280,18 +280,32 @@ function getTimeSafe(dateInput: Date | string | null | undefined): number {
   return d && !isNaN(d.getTime()) ? d.getTime() : 0;
 }
 
+function getSortBucket(category: string): number {
+  if (category === "LOTTERY_RESULT") return 3;
+  if (category === "LOTTERY_PENDING") return 2;
+  return 1;
+}
+
 export function sortNoticesByDates<
   T extends {
     publishDate?: Date | string | null;
     lastDate?: Date | string | null;
     lotteryDate?: Date | string | null;
     createdAt?: Date | string | null;
+    updatedAt?: Date | string | null;
     category?: string | null;
   },
 >(notices: T[], getCategory?: (item: T) => string): T[] {
   return [...notices].sort((a, b) => {
     const catA = (getCategory ? getCategory(a) : a.category || "").toUpperCase();
     const catB = (getCategory ? getCategory(b) : b.category || "").toUpperCase();
+
+    // Ensure strict weak ordering across mixed categories so TimSort never corrupts Winner order
+    const bucketA = getSortBucket(catA);
+    const bucketB = getSortBucket(catB);
+    if (bucketA !== bucketB) {
+      return bucketA - bucketB;
+    }
 
     const pubDayA = getDhakaDayKey(a.publishDate || a.createdAt);
     const pubDayB = getDhakaDayKey(b.publishDate || b.createdAt);
@@ -300,12 +314,22 @@ export function sortNoticesByDates<
     const lotDayA = getDhakaDayKey(a.lotteryDate);
     const lotDayB = getDhakaDayKey(b.lotteryDate);
 
-    // Lottery Result: newest lotteryDate first, then newest lastDate, then newest publishDate
+    // Lottery Result ONLY: newest/current winner notices always on top
+    // (latest lotteryDate day first, then most recently published/updated winner first)
     if (catA === "LOTTERY_RESULT" && catB === "LOTTERY_RESULT") {
-      if (lotDayA !== lotDayB) return lotDayB.localeCompare(lotDayA);
+      const effectiveLotDayA = lotDayA || getDhakaDayKey(a.updatedAt || a.createdAt);
+      const effectiveLotDayB = lotDayB || getDhakaDayKey(b.updatedAt || b.createdAt);
+      if (effectiveLotDayA !== effectiveLotDayB) {
+        return effectiveLotDayB.localeCompare(effectiveLotDayA);
+      }
+      const updatedTimeA = getTimeSafe(a.updatedAt || a.createdAt);
+      const updatedTimeB = getTimeSafe(b.updatedAt || b.createdAt);
+      if (updatedTimeB !== updatedTimeA) return updatedTimeB - updatedTimeA;
+      const createdTimeA = getTimeSafe(a.createdAt);
+      const createdTimeB = getTimeSafe(b.createdAt);
+      if (createdTimeB !== createdTimeA) return createdTimeB - createdTimeA;
       if (lastDayA !== lastDayB) return lastDayB.localeCompare(lastDayA);
-      if (pubDayA !== pubDayB) return pubDayB.localeCompare(pubDayA);
-      return getTimeSafe(b.createdAt) - getTimeSafe(a.createdAt);
+      return pubDayB.localeCompare(pubDayA);
     }
 
     // Lottery Pending: most recently expired lastDate first, then newest publishDate

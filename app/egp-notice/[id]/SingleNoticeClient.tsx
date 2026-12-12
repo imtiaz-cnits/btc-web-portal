@@ -73,6 +73,12 @@ const formatDisplayDate = (dateStr: any) => {
   return str;
 };
 
+const formatDateOnlyDisplay = (dateStr: any) => {
+  const formatted = formatDisplayDate(dateStr);
+  if (!formatted) return "";
+  return formatted.split(/\s+/)[0] || formatted;
+};
+
 const bengaliDigits = ["০", "১", "২", "৩", "৪", "৫", "৬", "৭", "৮", "৯"];
 const toBengaliDigits = (numStr: string | number) =>
   numStr.toString().replace(/\d/g, (d) => bengaliDigits[parseInt(d)]);
@@ -379,6 +385,92 @@ export default function SingleNoticeClient({
   );
   const printAreaRef = useRef<HTMLDivElement>(null);
   const [pdfDownloading, setPdfDownloading] = React.useState(false);
+  const [quickViewMeta, setQuickViewMeta] = React.useState<{
+    printTime: string;
+    totalPages: number;
+  }>({
+    printTime: "",
+    totalPages: 1,
+  });
+
+  useEffect(() => {
+    const computeQuickViewMeta = () => {
+      const printTime = getFormattedPrintDateTime();
+      let estimatedPages = 1;
+      const root = printAreaRef.current;
+      if (root) {
+        const blocks = Array.from(root.querySelectorAll(".pwd-table-block"));
+        if (blocks.length > 0) {
+          const maxPageH = 740 + 45;
+          let pagesCount = 0;
+          blocks.forEach((block) => {
+            const table = block.querySelector("table") as HTMLElement | null;
+            const thead = table?.querySelector("thead") as HTMLElement | null;
+            const tbody = table?.querySelector("tbody") as HTMLElement | null;
+            const footers = Array.from(
+              block.querySelectorAll(".details-footer-block, .warning-footer-block")
+            ) as HTMLElement[];
+
+            const theadHeight = thead ? thead.offsetHeight : 95;
+            const tableWidth = table ? table.offsetWidth : 1094;
+            const wrapScale =
+              tableWidth > 1120
+                ? Math.min(1.45, tableWidth / 1094)
+                : tableWidth > 0 && tableWidth < 960
+                  ? Math.max(0.75, tableWidth / 1094)
+                  : 1;
+
+            const rows = Array.from(tbody?.children || []).filter(
+              (el) =>
+                el.tagName === "TR" &&
+                !el.querySelector(".print-office-name, .print-subtitle, .date-block-th, th")
+            ) as HTMLElement[];
+
+            pagesCount += 1;
+            let currentH = 26 + theadHeight;
+            let rowsOnCurrentPage = 0;
+
+            rows.forEach((row) => {
+              const isTotals = row.classList.contains("total-amount-row");
+              const rowH = isTotals
+                ? row.offsetHeight || 36
+                : Math.max(28, (row.offsetHeight || 36) * wrapScale);
+              if (rowsOnCurrentPage >= 1 && currentH + rowH > maxPageH) {
+                pagesCount += 1;
+                currentH = 26 + theadHeight + rowH;
+                rowsOnCurrentPage = 1;
+              } else {
+                currentH += rowH;
+                rowsOnCurrentPage += 1;
+              }
+            });
+
+            footers.forEach((f) => {
+              const fh = f.offsetHeight || 55;
+              if (currentH + fh > maxPageH) {
+                pagesCount += 1;
+                currentH = 26 + fh;
+              } else {
+                currentH += fh;
+              }
+            });
+          });
+          estimatedPages = Math.max(1, pagesCount);
+        }
+      }
+      setQuickViewMeta({ printTime, totalPages: estimatedPages });
+    };
+
+    const timer = setTimeout(computeQuickViewMeta, 120);
+    if (typeof document !== "undefined" && (document as any).fonts?.ready) {
+      (document as any).fonts.ready.then(computeQuickViewMeta).catch(() => {});
+    }
+    window.addEventListener("resize", computeQuickViewMeta);
+    return () => {
+      clearTimeout(timer);
+      window.removeEventListener("resize", computeQuickViewMeta);
+    };
+  }, [notice.id, notice.tableData]);
 
   const handleDownloadPdf = async () => {
     if (!printAreaRef.current || pdfDownloading) return;
@@ -489,6 +581,9 @@ export default function SingleNoticeClient({
           line-height: 1 !important;
           border: none !important;
           border-bottom: none !important;
+        }
+        .pdf-page-box .pdf-company-title {
+          color: #dc2626 !important;
         }
         .pdf-page-box .pwd-scroll-wrapper {
           width: 100% !important;
@@ -862,7 +957,7 @@ export default function SingleNoticeClient({
         topBar.style.cssText = "display: flex; justify-content: space-between; align-items: center; width: 100%; padding: 0; margin-top: 0; margin-bottom: 4px; line-height: 1; font-family: 'Space Grotesk', 'Tiro Bangla', 'SutonnyOMJ', 'Albert Sans', Arial, sans-serif; border: none !important; border-bottom: none !important;";
         topBar.innerHTML = `
           <div class="pdf-page-num" style="width: 30%; text-align: left; font-size: 11px; font-weight: bold; color: #000000; line-height: 1;">Page 1</div>
-          <div style="width: 40%; text-align: center; font-size: 11px; font-weight: bold; color: #000000; line-height: 1;">S. Alom EGP Tender & Consultant</div>
+          <div class="pdf-company-title" style="width: 40%; text-align: center; font-size: 11px; font-weight: bold; color: #dc2626; line-height: 1;">S. Alom EGP Tender & Consultant</div>
           <div style="width: 30%; text-align: right; font-size: 11px; color: #000000; font-weight: bold; line-height: 1;">Print: ${getFormattedPrintDateTime()}</div>
         `;
         pageDiv.appendChild(topBar);
@@ -997,7 +1092,11 @@ export default function SingleNoticeClient({
         pageEl.style.minHeight = `${maxPageContentHeight + 40}px`;
         const pageNumEl = pageEl.querySelector(".pdf-page-num");
         if (pageNumEl) {
-          pageNumEl.textContent = `Page ${i + 1}`;
+          if (i === 0) {
+            pageNumEl.innerHTML = `Page 1 <span style="font-size: 9px; font-weight: 600; color: #334155; margin-left: 4px;">(Total Page: ${pages.length})</span>`;
+          } else {
+            pageNumEl.textContent = `Page ${i + 1}`;
+          }
         }
 
         // Measure table width and synchronize scroll-wrapper, footers and page width
@@ -1220,6 +1319,9 @@ export default function SingleNoticeClient({
     if (printAreaRef.current) {
       const clonedPrintArea = printAreaRef.current.cloneNode(true) as HTMLElement;
       clonedPrintArea
+        .querySelectorAll(".quick-view-running-header")
+        .forEach((el) => el.remove());
+      clonedPrintArea
         .querySelectorAll(
           "th:not(.print-office-name):not(.print-subtitle):not(.date-block-th), .date-block-badge, .details-footer-label"
         )
@@ -1312,7 +1414,7 @@ export default function SingleNoticeClient({
                   content: "S. Alom EGP Tender & Consultant";
                   font-size: 11px;
                   font-weight: bold;
-                  color: #000000;
+                  color: #dc2626;
                   font-family: 'Space Grotesk', 'Tiro Bangla', 'SutonnyOMJ', 'Albert Sans', Arial, sans-serif;
                 }
                 @top-right {
@@ -1320,6 +1422,22 @@ export default function SingleNoticeClient({
                   font-size: 11px;
                   font-weight: bold;
                   color: #000000;
+                  font-family: 'Space Grotesk', 'Tiro Bangla', 'SutonnyOMJ', 'Albert Sans', Arial, sans-serif;
+                }
+              }
+              @page :first {
+                @top-left {
+                  content: "Page " counter(page) "  (Total Page: " counter(pages) ")";
+                  font-size: 10.5px;
+                  font-weight: bold;
+                  color: #000000;
+                  font-family: 'Space Grotesk', 'Tiro Bangla', 'SutonnyOMJ', 'Albert Sans', Arial, sans-serif;
+                }
+                @top-center {
+                  content: "S. Alom EGP Tender & Consultant";
+                  font-size: 11px;
+                  font-weight: bold;
+                  color: #dc2626;
                   font-family: 'Space Grotesk', 'Tiro Bangla', 'SutonnyOMJ', 'Albert Sans', Arial, sans-serif;
                 }
               }
@@ -2097,8 +2215,28 @@ export default function SingleNoticeClient({
         {/* Fullscreen Table Content Wrapper */}
         <div
           ref={printAreaRef}
-          className="print-wrapper-box w-full max-w-full px-2 sm:px-3 md:px-12 py-8 bg-transparent space-y-8 relative z-10"
+          className="print-wrapper-box w-full max-w-full px-2 sm:px-3 md:px-12 py-8 bg-transparent relative z-10"
         >
+          {/* Quick View Running Header (matches Print & PDF header) */}
+          <div className="quick-view-running-header no-print print:hidden flex items-center justify-between w-full mb-1.5 px-0.5 leading-none">
+            <div className="w-[30%] text-left text-[11px] sm:text-[12px] font-bold text-black">
+              Page 1{" "}
+              <span className="text-[9.5px] sm:text-[10px] font-semibold text-slate-600 ml-1">
+                (Total Page: {quickViewMeta.totalPages})
+              </span>
+            </div>
+            <div
+              className="w-[40%] text-center text-[11px] sm:text-[12.5px] font-bold"
+              style={{ color: "#dc2626" }}
+            >
+              S. Alom EGP Tender & Consultant
+            </div>
+            <div className="w-[30%] text-right text-[11px] sm:text-[12px] font-bold text-black">
+              {quickViewMeta.printTime ? `Print: ${quickViewMeta.printTime}` : ""}
+            </div>
+          </div>
+
+          <div className="space-y-8">
           {parsedTables.map((table, tIdx) => {
             const defaultHeaderBg =
               notice.category === "OTM"
@@ -2341,40 +2479,64 @@ export default function SingleNoticeClient({
                             }}
                           >
                             <div className="flex justify-between items-center w-full m-0 p-0">
-                              {resolvedLotteryDate ? (
-                                <div
-                                  className="date-block-badge date-block-badge-left font-bold text-xs md:text-sm text-left whitespace-nowrap"
-                                  style={{
-                                    backgroundColor: resolvedHeaderBg,
-                                    color: "#000000",
-                                    padding: "3px 10px",
-                                    borderRight: "1px solid #000000",
-                                    WebkitPrintColorAdjust: "exact",
-                                    printColorAdjust: "exact",
-                                  }}
-                                >
-                                  Lottery Date :{" "}
-                                  {formatDisplayDate(resolvedLotteryDate)}
-                                </div>
+                              {isLotteryResult ? (
+                                <>
+                                  {table.noticeDateBlock ? (
+                                    <div
+                                      className="date-block-badge date-block-badge-left font-bold text-xs md:text-sm text-left whitespace-nowrap"
+                                      style={{
+                                        backgroundColor: resolvedHeaderBg,
+                                        color: "#000000",
+                                        padding: "3px 10px",
+                                        borderRight: "1px solid #000000",
+                                        WebkitPrintColorAdjust: "exact",
+                                        printColorAdjust: "exact",
+                                      }}
+                                    >
+                                      Egp Published Date :{" "}
+                                      {formatDisplayDate(table.noticeDateBlock)}
+                                    </div>
+                                  ) : (
+                                    <div />
+                                  )}
+                                  {resolvedLotteryDate ? (
+                                    <div
+                                      className="date-block-badge font-bold text-xs md:text-sm text-right whitespace-nowrap"
+                                      style={{
+                                        backgroundColor: resolvedHeaderBg,
+                                        color: "#000000",
+                                        padding: "3px 10px",
+                                        borderLeft: "1px solid #000000",
+                                        WebkitPrintColorAdjust: "exact",
+                                        printColorAdjust: "exact",
+                                      }}
+                                    >
+                                      Lottery Date :{" "}
+                                      {formatDateOnlyDisplay(resolvedLotteryDate)}
+                                    </div>
+                                  ) : null}
+                                </>
                               ) : (
-                                <div />
+                                <>
+                                  <div />
+                                  {table.noticeDateBlock ? (
+                                    <div
+                                      className="date-block-badge font-bold text-xs md:text-sm text-right whitespace-nowrap"
+                                      style={{
+                                        backgroundColor: resolvedHeaderBg,
+                                        color: "#000000",
+                                        padding: "3px 10px",
+                                        borderLeft: "1px solid #000000",
+                                        WebkitPrintColorAdjust: "exact",
+                                        printColorAdjust: "exact",
+                                      }}
+                                    >
+                                      Egp Published Date :{" "}
+                                      {formatDisplayDate(table.noticeDateBlock)}
+                                    </div>
+                                  ) : null}
+                                </>
                               )}
-                              {table.noticeDateBlock ? (
-                                <div
-                                  className="date-block-badge font-bold text-xs md:text-sm text-right whitespace-nowrap"
-                                  style={{
-                                    backgroundColor: resolvedHeaderBg,
-                                    color: "#000000",
-                                    padding: "3px 10px",
-                                    borderLeft: "1px solid #000000",
-                                    WebkitPrintColorAdjust: "exact",
-                                    printColorAdjust: "exact",
-                                  }}
-                                >
-                                  Egp Published Date :{" "}
-                                  {formatDisplayDate(table.noticeDateBlock)}
-                                </div>
-                              ) : null}
                             </div>
                           </th>
                         </tr>
@@ -2826,6 +2988,7 @@ export default function SingleNoticeClient({
               </div>
             );
           })}
+          </div>
         </div>
       </div>
     );
@@ -3063,6 +3226,24 @@ export default function SingleNoticeClient({
                       <span>বিজয়ী তালিকা (Lottery Winner Result)</span>
                     </div>
                   )}
+                {/* Quick View Running Header (matches Print & PDF header) */}
+                <div className="quick-view-running-header no-print print:hidden flex items-center justify-between w-full !mb-1.5 px-0.5 leading-none">
+                  <div className="w-[30%] text-left text-[11px] sm:text-[12px] font-bold text-black">
+                    Page 1{" "}
+                    <span className="text-[9.5px] sm:text-[10px] font-semibold text-slate-600 ml-1">
+                      (Total Page: {quickViewMeta.totalPages})
+                    </span>
+                  </div>
+                  <div
+                    className="w-[40%] text-center text-[11px] sm:text-[12.5px] font-bold"
+                    style={{ color: "#dc2626" }}
+                  >
+                    S. Alom EGP Tender & Consultant
+                  </div>
+                  <div className="w-[30%] text-right text-[11px] sm:text-[12px] font-bold text-black">
+                    {quickViewMeta.printTime ? `Print: ${quickViewMeta.printTime}` : ""}
+                  </div>
+                </div>
                 {parsedTables.map((table, tIdx) => {
                   const defaultHeaderBg =
                     notice.category === "OTM"
@@ -3298,40 +3479,64 @@ export default function SingleNoticeClient({
                                   }}
                                 >
                                   <div className="flex justify-between items-center w-full m-0 p-0">
-                                    {resolvedLotteryDate ? (
-                                      <div
-                                        className="date-block-badge date-block-badge-left font-bold text-xs md:text-sm text-left whitespace-nowrap"
-                                        style={{
-                                          backgroundColor: resolvedHeaderBg,
-                                          color: "#000000",
-                                          padding: "3px 10px",
-                                          borderRight: "1px solid #000000",
-                                          WebkitPrintColorAdjust: "exact",
-                                          printColorAdjust: "exact",
-                                        }}
-                                      >
-                                        Lottery Date :{" "}
-                                        {formatDisplayDate(resolvedLotteryDate)}
-                                      </div>
+                                    {isLotteryResult ? (
+                                      <>
+                                        {table.noticeDateBlock ? (
+                                          <div
+                                            className="date-block-badge date-block-badge-left font-bold text-xs md:text-sm text-left whitespace-nowrap"
+                                            style={{
+                                              backgroundColor: resolvedHeaderBg,
+                                              color: "#000000",
+                                              padding: "3px 10px",
+                                              borderRight: "1px solid #000000",
+                                              WebkitPrintColorAdjust: "exact",
+                                              printColorAdjust: "exact",
+                                            }}
+                                          >
+                                            Egp Published Date :{" "}
+                                            {formatDisplayDate(table.noticeDateBlock)}
+                                          </div>
+                                        ) : (
+                                          <div />
+                                        )}
+                                        {resolvedLotteryDate ? (
+                                          <div
+                                            className="date-block-badge font-bold text-xs md:text-sm text-right whitespace-nowrap"
+                                            style={{
+                                              backgroundColor: resolvedHeaderBg,
+                                              color: "#000000",
+                                              padding: "3px 10px",
+                                              borderLeft: "1px solid #000000",
+                                              WebkitPrintColorAdjust: "exact",
+                                              printColorAdjust: "exact",
+                                            }}
+                                          >
+                                            Lottery Date :{" "}
+                                            {formatDateOnlyDisplay(resolvedLotteryDate)}
+                                          </div>
+                                        ) : null}
+                                      </>
                                     ) : (
-                                      <div />
+                                      <>
+                                        <div />
+                                        {table.noticeDateBlock ? (
+                                          <div
+                                            className="date-block-badge font-bold text-xs md:text-sm text-right whitespace-nowrap"
+                                            style={{
+                                              backgroundColor: resolvedHeaderBg,
+                                              color: "#000000",
+                                              padding: "3px 10px",
+                                              borderLeft: "1px solid #000000",
+                                              WebkitPrintColorAdjust: "exact",
+                                              printColorAdjust: "exact",
+                                            }}
+                                          >
+                                            Egp Published Date :{" "}
+                                            {formatDisplayDate(table.noticeDateBlock)}
+                                          </div>
+                                        ) : null}
+                                      </>
                                     )}
-                                    {table.noticeDateBlock ? (
-                                      <div
-                                        className="date-block-badge font-bold text-xs md:text-sm text-right whitespace-nowrap"
-                                        style={{
-                                          backgroundColor: resolvedHeaderBg,
-                                          color: "#000000",
-                                          padding: "3px 10px",
-                                          borderLeft: "1px solid #000000",
-                                          WebkitPrintColorAdjust: "exact",
-                                          printColorAdjust: "exact",
-                                        }}
-                                      >
-                                        Egp Published Date :{" "}
-                                        {formatDisplayDate(table.noticeDateBlock)}
-                                      </div>
-                                    ) : null}
                                   </div>
                                 </th>
                               </tr>

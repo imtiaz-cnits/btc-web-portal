@@ -40,21 +40,20 @@ export const WINNER_ROW_BG_PRESETS = [
 ];
 
 /**
- * Formats a winner contractor name with at most 2 words per line.
- * Example: "khandaker rocky hossain" -> "khandaker rocky\nhossain"
+ * Formats a winner contractor name with 1 word per line so long names stay compact and centered.
+ * Example: "M/S. Five Brothers Construction" -> "M/S.\nFive\nBrothers\nConstruction"
  */
-export function formatWinnerNameTwoWordsPerLine(rawName: string): string {
+export function formatWinnerNameOneWordPerLine(rawName: string): string {
   const words = String(rawName || "")
     .trim()
     .split(/\s+/)
     .filter(Boolean);
-  if (words.length <= 2) return words.join(" ");
-  const lines: string[] = [];
-  for (let i = 0; i < words.length; i += 2) {
-    lines.push(words.slice(i, i + 2).join(" "));
-  }
-  return lines.join("\n");
+  if (words.length <= 1) return words.join("");
+  return words.join("\n");
 }
+
+// Backward-compatible export used across Quick View, Print, and PDF renderers
+export const formatWinnerNameTwoWordsPerLine = formatWinnerNameOneWordPerLine;
 
 function parseColorToRgb(colorStr: string): { r: number; g: number; b: number } | null {
   const clean = colorStr.trim();

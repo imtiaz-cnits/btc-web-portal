@@ -91,6 +91,12 @@ const formatDisplayDate = (dateStr: any) => {
   return str;
 };
 
+const formatDateOnlyDisplay = (dateStr: any) => {
+  const formatted = formatDisplayDate(dateStr);
+  if (!formatted) return "";
+  return formatted.split(/\s+/)[0] || formatted;
+};
+
 const isCurrencyColumn = (hdr: string) => {
   if (!hdr) return false;
   const lower = hdr.toLowerCase();
@@ -621,34 +627,55 @@ function TablePdfPreview({
                           }}
                         >
                           <div className="flex justify-between items-center w-full m-0 p-0">
-                            {resolvedLotteryDate ? (
-                              <div
-                                className="date-block-badge date-block-badge-left font-bold text-xs md:text-sm text-left whitespace-nowrap"
-                                style={{
-                                  backgroundColor: resolvedHeaderBg,
-                                  color: "#000000",
-                                  padding: "3px 10px",
-                                  borderRight: "1px solid #000000",
-                                }}
-                              >
-                                Lottery Date : {formatDisplayDate(resolvedLotteryDate)}
-                              </div>
+                            {isLotteryResult ? (
+                              <>
+                                {table.noticeDateBlock ? (
+                                  <div
+                                    className="date-block-badge date-block-badge-left font-bold text-xs md:text-sm text-left whitespace-nowrap"
+                                    style={{
+                                      backgroundColor: resolvedHeaderBg,
+                                      color: "#000000",
+                                      padding: "3px 10px",
+                                      borderRight: "1px solid #000000",
+                                    }}
+                                  >
+                                    Egp Published Date : {formatDisplayDate(table.noticeDateBlock)}
+                                  </div>
+                                ) : (
+                                  <div />
+                                )}
+                                {resolvedLotteryDate ? (
+                                  <div
+                                    className="date-block-badge font-bold text-xs md:text-sm text-right whitespace-nowrap"
+                                    style={{
+                                      backgroundColor: resolvedHeaderBg,
+                                      color: "#000000",
+                                      padding: "3px 10px",
+                                      borderLeft: "1px solid #000000",
+                                    }}
+                                  >
+                                    Lottery Date : {formatDateOnlyDisplay(resolvedLotteryDate)}
+                                  </div>
+                                ) : null}
+                              </>
                             ) : (
-                              <div />
+                              <>
+                                <div />
+                                {table.noticeDateBlock ? (
+                                  <div
+                                    className="date-block-badge font-bold text-xs md:text-sm text-right whitespace-nowrap"
+                                    style={{
+                                      backgroundColor: resolvedHeaderBg,
+                                      color: "#000000",
+                                      padding: "3px 10px",
+                                      borderLeft: "1px solid #000000",
+                                    }}
+                                  >
+                                    Egp Published Date : {formatDisplayDate(table.noticeDateBlock)}
+                                  </div>
+                                ) : null}
+                              </>
                             )}
-                            {table.noticeDateBlock ? (
-                              <div
-                                className="date-block-badge font-bold text-xs md:text-sm text-right whitespace-nowrap"
-                                style={{
-                                  backgroundColor: resolvedHeaderBg,
-                                  color: "#000000",
-                                  padding: "3px 10px",
-                                  borderLeft: "1px solid #000000",
-                                }}
-                              >
-                                Egp Published Date : {formatDisplayDate(table.noticeDateBlock)}
-                              </div>
-                            ) : null}
                           </div>
                         </th>
                       </tr>
@@ -1213,6 +1240,9 @@ function TableDownloadButton({
           border: none !important;
           border-bottom: none !important;
         }
+        .pdf-page-box .pdf-company-title {
+          color: #dc2626 !important;
+        }
         .pdf-page-box .pwd-scroll-wrapper {
           width: 100% !important;
           min-width: 100% !important;
@@ -1585,7 +1615,7 @@ function TableDownloadButton({
         topBar.style.cssText = "display: flex; justify-content: space-between; align-items: center; width: 100%; padding: 0; margin-top: 0; margin-bottom: 4px; line-height: 1; font-family: 'Space Grotesk', 'Tiro Bangla', 'SutonnyOMJ', 'Albert Sans', Arial, sans-serif; border: none !important; border-bottom: none !important;";
         topBar.innerHTML = `
           <div class="pdf-page-num" style="width: 30%; text-align: left; font-size: 11px; font-weight: bold; color: #000000; line-height: 1;">Page 1</div>
-          <div style="width: 40%; text-align: center; font-size: 11px; font-weight: bold; color: #000000; line-height: 1;">S. Alom EGP Tender & Consultant</div>
+          <div class="pdf-company-title" style="width: 40%; text-align: center; font-size: 11px; font-weight: bold; color: #dc2626; line-height: 1;">S. Alom EGP Tender & Consultant</div>
           <div style="width: 30%; text-align: right; font-size: 11px; color: #000000; font-weight: bold; line-height: 1;">Print: ${getFormattedPrintDateTime()}</div>
         `;
         pageDiv.appendChild(topBar);
@@ -1723,7 +1753,11 @@ function TableDownloadButton({
         pageEl.style.minHeight = `${maxPageContentHeight + 40}px`;
         const pageNumEl = pageEl.querySelector(".pdf-page-num");
         if (pageNumEl) {
-          pageNumEl.textContent = `Page ${i + 1}`;
+          if (i === 0) {
+            pageNumEl.innerHTML = `Page 1 <span style="font-size: 9px; font-weight: 600; color: #334155; margin-left: 4px;">(Total Page: ${pages.length})</span>`;
+          } else {
+            pageNumEl.textContent = `Page ${i + 1}`;
+          }
         }
 
         const tableEl = pageEl.querySelector("table");
@@ -1958,23 +1992,13 @@ const NoticeTable: React.FC<NoticeTableProps> = ({ notices, category }) => {
     );
   };
 
-  const titleColWidthClass = "w-auto";
+  const titleColWidthClass = "w-full min-w-[260px]";
 
-  const deptColWidthClass = "w-[148px] lg:w-[165px]";
+  const deptColWidthClass = "w-[1%] min-w-[130px] whitespace-nowrap";
 
-  const dateColWidthClass =
-    showPublishDate && isLotteryResult
-      ? "w-[126px] lg:w-[136px]"
-      : showPublishDate || isLotteryResult
-        ? "w-[136px] lg:w-[148px]"
-        : "w-[155px] lg:w-[170px]";
+  const dateColWidthClass = "w-[1%] min-w-[118px] whitespace-nowrap";
 
-  const actionColWidthClass =
-    showPublishDate && isLotteryResult
-      ? "w-[164px] lg:w-[176px]"
-      : showPublishDate || isLotteryResult
-        ? "w-[175px] lg:w-[190px]"
-        : "w-[180px] lg:w-[195px]";
+  const actionColWidthClass = "w-[1%] min-w-[152px] whitespace-nowrap";
 
   const desktopEmptyColSpan =
     5 + (showPublishDate ? 1 : 0) + (isLotteryResult ? 1 : 0);
@@ -1983,28 +2007,28 @@ const NoticeTable: React.FC<NoticeTableProps> = ({ notices, category }) => {
     <div className="rounded-2xl border border-emerald-200/90 shadow-md shadow-emerald-950/5 bg-white/88 backdrop-blur-xs overflow-hidden">
       {/* Desktop View: Compact Standard Table (15 rows visible on screen + vertical column borders) */}
       <div className="hidden md:block overflow-x-auto">
-        <table className="w-full min-w-[980px] text-left border-collapse table-fixed">
+        <table className="w-full min-w-[980px] text-left border-collapse table-auto">
           <thead>
             <tr className="bg-shade-1/95 border-b border-emerald-200/90">
-              <th className="py-[7px] px-3 font-bold text-[14.5px] uppercase w-[68px] text-center border-r border-emerald-200/80">
+              <th className="py-[7px] px-3 font-bold text-[14.5px] uppercase w-[1%] min-w-[54px] whitespace-nowrap text-center border-r border-emerald-200/80">
                 #
               </th>
               <th className={`py-[7px] px-3 font-bold text-[14.5px] border-r border-emerald-200/80 ${titleColWidthClass} ${isBn ? "font-bangla" : "uppercase"}`}>
                 {isBn ? "প্রতিষ্ঠান / নোটিশের শিরোনাম" : "Procuring Entity / Title"}
               </th>
-              <th className={`py-[7px] px-2 font-bold text-[14.5px] text-center border-r border-emerald-200/80 whitespace-nowrap ${deptColWidthClass} ${isBn ? "font-bangla" : "uppercase"}`}>
+              <th className={`py-[7px] px-3 font-bold text-[14.5px] text-center border-r border-emerald-200/80 ${deptColWidthClass} ${isBn ? "font-bangla" : "uppercase"}`}>
                 {isBn ? "দপ্তর" : "Department"}
               </th>
               {showPublishDate && (
-                <th className={`py-[7px] px-2 font-bold text-[14.5px] text-center border-r border-emerald-200/80 whitespace-nowrap ${dateColWidthClass} ${isBn ? "font-bangla" : "uppercase"}`}>
+                <th className={`py-[7px] px-2.5 font-bold text-[14.5px] text-center border-r border-emerald-200/80 ${dateColWidthClass} ${isBn ? "font-bangla" : "uppercase"}`}>
                   {isBn ? "প্রকাশের তারিখ" : "Publish Date"}
                 </th>
               )}
-              <th className={`py-[7px] px-2 font-bold text-[14.5px] text-center border-r border-emerald-200/80 whitespace-nowrap ${dateColWidthClass} ${isBn ? "font-bangla" : "uppercase"}`}>
+              <th className={`py-[7px] px-2.5 font-bold text-[14.5px] text-center border-r border-emerald-200/80 ${dateColWidthClass} ${isBn ? "font-bangla" : "uppercase"}`}>
                 {isBn ? "শেষ তারিখ" : "Last Date"}
               </th>
               {isLotteryResult && (
-                <th className={`py-[7px] px-2 font-bold text-[14.5px] text-center border-r border-emerald-200/80 whitespace-nowrap ${dateColWidthClass} ${isBn ? "font-bangla" : "uppercase"}`}>
+                <th className={`py-[7px] px-2.5 font-bold text-[14.5px] text-center border-r border-emerald-200/80 ${dateColWidthClass} ${isBn ? "font-bangla" : "uppercase"}`}>
                   {isBn ? "লটারীর তারিখ" : "Lottery Date"}
                 </th>
               )}
@@ -2029,7 +2053,7 @@ const NoticeTable: React.FC<NoticeTableProps> = ({ notices, category }) => {
                     index % 2 === 0 ? "bg-white/90" : "bg-slate-50/85"
                   }`}
                 >
-                  <td className="py-[4.5px] px-3 text-text-2 font-semibold text-[14.5px] text-center border-r border-emerald-200/70">{index + 1}</td>
+                  <td className="py-[4.5px] px-3 text-text-2 font-semibold text-[14.5px] text-center whitespace-nowrap border-r border-emerald-200/70">{index + 1}</td>
                   <td className="py-[4.5px] px-3 border-r border-emerald-200/70">
                     <h4 className="text-text-1 font-semibold leading-tight font-bangla text-[17px] lg:text-[18.5px] flex items-center flex-wrap gap-1.5">
                       <span>{cleanTitle}</span>
@@ -2046,31 +2070,31 @@ const NoticeTable: React.FC<NoticeTableProps> = ({ notices, category }) => {
                       })()}
                     </h4>
                   </td>
-                  <td className="py-[4.5px] px-2 text-center border-r border-emerald-200/70">
+                  <td className="py-[4.5px] px-3 text-center whitespace-nowrap border-r border-emerald-200/70">
                     <span className="inline-flex items-center justify-center px-2.5 py-[2px] rounded-md bg-emerald-50/95 border border-emerald-200/90 text-emerald-900 font-bold text-[12.5px] lg:text-[13px] whitespace-nowrap leading-snug tracking-wide font-bangla">
                       {deptLabel}
                     </span>
                   </td>
                   {showPublishDate && (
-                    <td className="py-[4.5px] px-2 text-center border-r border-emerald-200/70">
+                    <td className="py-[4.5px] px-2.5 text-center whitespace-nowrap border-r border-emerald-200/70">
                       <div className="inline-block bg-shade-1 px-3 py-[2px] rounded-full border border-primary/25 text-text-2 text-[13.5px] lg:text-[14px] font-bold whitespace-nowrap leading-snug">
                         {notice.publishDate || "N/A"}
                       </div>
                     </td>
                   )}
-                  <td className="py-[4.5px] px-2 text-center border-r border-emerald-200/70">
+                  <td className="py-[4.5px] px-2.5 text-center whitespace-nowrap border-r border-emerald-200/70">
                     <div className="inline-block bg-shade-1 px-3 py-[2px] rounded-full border border-primary/25 text-text-2 text-[13.5px] lg:text-[14px] font-bold whitespace-nowrap leading-snug">
                       {notice.date}
                     </div>
                   </td>
                   {isLotteryResult && (
-                    <td className="py-[4.5px] px-2 text-center border-r border-emerald-200/70">
+                    <td className="py-[4.5px] px-2.5 text-center whitespace-nowrap border-r border-emerald-200/70">
                       <div className="inline-block bg-shade-1 px-3 py-[2px] rounded-full border border-primary/25 text-emerald-700 text-[13.5px] lg:text-[14px] font-bold bg-green-50/70 whitespace-nowrap leading-snug">
                         {notice.lotteryDate || "N/A"}
                       </div>
                     </td>
                   )}
-                  <td className="py-[4.5px] px-3">
+                  <td className="py-[4.5px] px-3 whitespace-nowrap">
                     <div className="flex items-center justify-center gap-2">
                       <Link
                         href={`/egp-notice/${notice.id}`}

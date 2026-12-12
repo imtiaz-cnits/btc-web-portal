@@ -21,6 +21,8 @@ import {
   DEFAULT_LIGHT_OTM_HEADER_BG,
   LIGHT_TOTAL_ROW_BG,
   LIGHT_INFO_LABEL_BG,
+  DATE_BADGE_MAROON_BG,
+  DATE_BADGE_GREEN_BG,
   formatWinnerNameTwoWordsPerLine,
   softenTableColor,
 } from "@/lib/tableColors";
@@ -631,9 +633,9 @@ function TablePdfPreview({
                               <>
                                 {table.noticeDateBlock ? (
                                   <div
-                                    className="date-block-badge date-block-badge-left font-bold text-xs md:text-sm text-left whitespace-nowrap"
+                                    className="date-block-badge date-block-badge-left date-block-badge-maroon font-bold text-xs md:text-sm text-left whitespace-nowrap"
                                     style={{
-                                      backgroundColor: resolvedHeaderBg,
+                                      backgroundColor: DATE_BADGE_MAROON_BG,
                                       color: "#000000",
                                       padding: "3px 10px",
                                       borderRight: "1px solid #000000",
@@ -646,9 +648,9 @@ function TablePdfPreview({
                                 )}
                                 {resolvedLotteryDate ? (
                                   <div
-                                    className="date-block-badge font-bold text-xs md:text-sm text-right whitespace-nowrap"
+                                    className="date-block-badge date-block-badge-green font-bold text-xs md:text-sm text-right whitespace-nowrap"
                                     style={{
-                                      backgroundColor: resolvedHeaderBg,
+                                      backgroundColor: DATE_BADGE_GREEN_BG,
                                       color: "#000000",
                                       padding: "3px 10px",
                                       borderLeft: "1px solid #000000",
@@ -663,9 +665,9 @@ function TablePdfPreview({
                                 <div />
                                 {table.noticeDateBlock ? (
                                   <div
-                                    className="date-block-badge font-bold text-xs md:text-sm text-right whitespace-nowrap"
+                                    className="date-block-badge date-block-badge-maroon font-bold text-xs md:text-sm text-right whitespace-nowrap"
                                     style={{
-                                      backgroundColor: resolvedHeaderBg,
+                                      backgroundColor: DATE_BADGE_MAROON_BG,
                                       color: "#000000",
                                       padding: "3px 10px",
                                       borderLeft: "1px solid #000000",
@@ -1406,8 +1408,8 @@ function TableDownloadButton({
           background-color: #ffffff !important;
           filter: none !important;
         }
-        .pdf-page-box .date-block-badge,
-        .pdf-page-box .date-block-badge * {
+        .pdf-page-box .date-block-th .date-block-badge,
+        .pdf-page-box .date-block-th .date-block-badge * {
           color: #000000 !important;
         }
         .pdf-page-box .date-block-badge {
@@ -1421,6 +1423,14 @@ function TableDownloadButton({
           border-top: none !important;
           border-right: none !important;
           border-bottom: none !important;
+        }
+        .pdf-page-box .date-block-badge-maroon {
+          background-color: ${DATE_BADGE_MAROON_BG} !important;
+          color: #000000 !important;
+        }
+        .pdf-page-box .date-block-badge-green {
+          background-color: ${DATE_BADGE_GREEN_BG} !important;
+          color: #000000 !important;
         }
         .pdf-page-box .date-block-badge-left {
           border-left: none !important;
@@ -1816,7 +1826,7 @@ function TableDownloadButton({
         });
         pageEl
           .querySelectorAll(
-            "thead th, thead th *, .date-block-badge, .date-block-badge *, .details-footer-label, .details-footer-label *, .warning-footer-label, .warning-footer-label *"
+            "thead th:not(.date-block-th), thead th:not(.date-block-th) *, .details-footer-label, .details-footer-label *, .warning-footer-label, .warning-footer-label *"
           )
           .forEach((el: any) => {
             if (el.style) {
@@ -1827,6 +1837,13 @@ function TableDownloadButton({
               if (el.style) {
                 el.style.setProperty("stroke", "#000000", "important");
               }
+            }
+          });
+        pageEl
+          .querySelectorAll(".date-block-badge, .date-block-badge *")
+          .forEach((el: any) => {
+            if (el.style) {
+              el.style.setProperty("color", "#000000", "important");
             }
           });
 

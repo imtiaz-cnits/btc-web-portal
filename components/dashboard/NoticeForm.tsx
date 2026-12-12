@@ -2803,7 +2803,11 @@ export default function NoticeForm({ notice }: NoticeFormProps) {
           ? "inactive"
           : requestedStatus;
       formData.append("year", year);
-      formData.append("category", category);
+      const effectiveCategory =
+        enableText && !enableFile && !enableTables && category === "OTM"
+          ? "LTM"
+          : category;
+      formData.append("category", effectiveCategory);
       formData.append("status", effectiveStatus);
 
       // Save combinable attachments or fallbacks
@@ -3665,6 +3669,7 @@ export default function NoticeForm({ notice }: NoticeFormProps) {
                   if (val) {
                     setEnableFile(false);
                     setEnableTables(false);
+                    setCategory("LTM");
                   }
                 }}
                 className="w-4.5 h-4.5 rounded text-green-600 focus:ring-green-500 border-slate-300 cursor-pointer accent-green-600"

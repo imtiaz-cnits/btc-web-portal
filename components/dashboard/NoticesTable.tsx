@@ -1614,7 +1614,7 @@ export default function NoticesTable({ notices, startIndex, now, activeFilter }:
                 {/* Category */}
                 <td className="px-3 py-4">
                   <span className="px-2.5 py-1 bg-green-50 text-green-700 text-xs rounded-full font-bold uppercase tracking-wider">
-                    {notice.category.replace("_", " ")}
+                    {notice.type === "TEXT" ? "LTM" : notice.category.replace("_", " ")}
                   </span>
                 </td>
 

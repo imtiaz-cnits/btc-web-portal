@@ -46,6 +46,7 @@ export default async function PublicEgpNoticePage() {
   );
 
   const sortedNotices = sortNoticesByDates(visibleNotices, (notice) => {
+    if (notice.type === "TEXT") return "LTM";
     const isExpired = isNoticeExpired(notice.lastDate);
     return isExpired &&
       notice.category !== "LOTTERY_RESULT" &&
@@ -73,12 +74,13 @@ export default async function PublicEgpNoticePage() {
 
     const isExpired = isNoticeExpired(notice.lastDate);
     const finalCategory =
-      isExpired &&
-      notice.category !== "LOTTERY_RESULT" &&
-      notice.category !== "OTM" &&
-      notice.type !== "TEXT"
-        ? "LOTTERY_PENDING"
-        : notice.category;
+      notice.type === "TEXT"
+        ? "LTM"
+        : isExpired &&
+            notice.category !== "LOTTERY_RESULT" &&
+            notice.category !== "OTM"
+          ? "LOTTERY_PENDING"
+          : notice.category;
 
     return {
       id: notice.id,

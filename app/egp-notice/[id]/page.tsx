@@ -134,12 +134,13 @@ export default async function PublicSingleNoticePage({
 
   const isExpired = isNoticeExpired(notice.lastDate);
   const finalCategory =
-    isExpired &&
-    notice.category !== "LOTTERY_RESULT" &&
-    notice.category !== "OTM" &&
-    notice.type !== "TEXT"
-      ? "LOTTERY_PENDING"
-      : notice.category;
+    notice.type === "TEXT"
+      ? "LTM"
+      : isExpired &&
+          notice.category !== "LOTTERY_RESULT" &&
+          notice.category !== "OTM"
+        ? "LOTTERY_PENDING"
+        : notice.category;
 
   // Hide unpublished draft winner table on FILE notices until published as LOTTERY_RESULT
   const publicTableData =

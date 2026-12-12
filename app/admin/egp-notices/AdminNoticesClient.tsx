@@ -305,11 +305,11 @@ export default function AdminNoticesClient({
       liveLtm: baseFiltered.filter(
         (n) =>
           isPublishedNow(n) &&
-          n.category === "LTM" &&
+          (n.category === "LTM" || n.type === "TEXT") &&
           (!n.lastDate || !isNoticeExpired(n.lastDate, nowDate))
       ).length,
       liveOtm: baseFiltered.filter(
-        (n) => isPublishedNow(n) && n.category === "OTM"
+        (n) => isPublishedNow(n) && n.category === "OTM" && n.type !== "TEXT"
       ).length,
       richDescription: baseFiltered.filter(
         (n) => isPublishedNow(n) && n.type === "TEXT"
@@ -347,12 +347,12 @@ export default function AdminNoticesClient({
       list = baseFiltered.filter(
         (n) =>
           isPublishedNow(n) &&
-          n.category === "LTM" &&
+          (n.category === "LTM" || n.type === "TEXT") &&
           (!n.lastDate || !isNoticeExpired(n.lastDate, nowDate))
       );
     } else if (filter === "live-otm") {
       list = baseFiltered.filter(
-        (n) => isPublishedNow(n) && n.category === "OTM"
+        (n) => isPublishedNow(n) && n.category === "OTM" && n.type !== "TEXT"
       );
     } else if (filter === "rich-description") {
       list = baseFiltered.filter(

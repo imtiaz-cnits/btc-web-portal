@@ -18,6 +18,8 @@ import {
   DEFAULT_LIGHT_OTM_HEADER_BG,
   LIGHT_TOTAL_ROW_BG,
   LIGHT_INFO_LABEL_BG,
+  DATE_BADGE_MAROON_BG,
+  DATE_BADGE_GREEN_BG,
   formatWinnerNameTwoWordsPerLine,
   softenTableColor,
 } from "@/lib/tableColors";
@@ -748,8 +750,8 @@ export default function SingleNoticeClient({
           background-color: #ffffff !important;
           filter: none !important;
         }
-        .pdf-page-box .date-block-badge,
-        .pdf-page-box .date-block-badge * {
+        .pdf-page-box .date-block-th .date-block-badge,
+        .pdf-page-box .date-block-th .date-block-badge * {
           color: #000000 !important;
         }
         .pdf-page-box .date-block-badge {
@@ -763,6 +765,14 @@ export default function SingleNoticeClient({
           border-top: none !important;
           border-right: none !important;
           border-bottom: none !important;
+        }
+        .pdf-page-box .date-block-badge-maroon {
+          background-color: ${DATE_BADGE_MAROON_BG} !important;
+          color: #000000 !important;
+        }
+        .pdf-page-box .date-block-badge-green {
+          background-color: ${DATE_BADGE_GREEN_BG} !important;
+          color: #000000 !important;
         }
         .pdf-page-box .date-block-badge-left {
           border-left: none !important;
@@ -1156,7 +1166,7 @@ export default function SingleNoticeClient({
         });
         pageEl
           .querySelectorAll(
-            "thead th, thead th *, .date-block-badge, .date-block-badge *, .details-footer-label, .details-footer-label *, .warning-footer-label, .warning-footer-label *"
+            "thead th:not(.date-block-th), thead th:not(.date-block-th) *, .details-footer-label, .details-footer-label *, .warning-footer-label, .warning-footer-label *"
           )
           .forEach((el: any) => {
             if (el.style) {
@@ -1167,6 +1177,13 @@ export default function SingleNoticeClient({
               if (el.style) {
                 el.style.setProperty("stroke", "#000000", "important");
               }
+            }
+          });
+        pageEl
+          .querySelectorAll(".date-block-badge, .date-block-badge *")
+          .forEach((el: any) => {
+            if (el.style) {
+              el.style.setProperty("color", "#000000", "important");
             }
           });
         const canvas = await (html2canvas as any)(pageEl, {
@@ -1323,7 +1340,7 @@ export default function SingleNoticeClient({
         .forEach((el) => el.remove());
       clonedPrintArea
         .querySelectorAll(
-          "th:not(.print-office-name):not(.print-subtitle):not(.date-block-th), .date-block-badge, .details-footer-label"
+          "th:not(.print-office-name):not(.print-subtitle):not(.date-block-th), .details-footer-label"
         )
         .forEach((el: any) => {
           if (el.style && el.style.backgroundColor) {
@@ -1634,7 +1651,8 @@ export default function SingleNoticeClient({
                 padding: 0 !important;
                 background-color: #ffffff !important;
               }
-              .date-block-badge, .date-block-badge * {
+              .date-block-th .date-block-badge, .date-block-th .date-block-badge *,
+              .print-container th.date-block-th .date-block-badge, .print-container th.date-block-th .date-block-badge * {
                 color: #000000 !important;
               }
               .date-block-badge {
@@ -1650,6 +1668,14 @@ export default function SingleNoticeClient({
                 border-bottom: none !important;
                 -webkit-print-color-adjust: exact !important;
                 print-color-adjust: exact !important;
+              }
+              .date-block-badge-maroon {
+                background-color: ${DATE_BADGE_MAROON_BG} !important;
+                color: #000000 !important;
+              }
+              .date-block-badge-green {
+                background-color: ${DATE_BADGE_GREEN_BG} !important;
+                color: #000000 !important;
               }
               .date-block-badge-left {
                 border-left: none !important;
@@ -2122,8 +2148,10 @@ export default function SingleNoticeClient({
           .pwd-table-block .details-footer-col:first-child {
             border-right: 1px solid #000000 !important;
           }
-          .pwd-table-block thead th,
-          .pwd-table-block thead th *,
+          .pwd-table-block thead th:not(.date-block-th),
+          .pwd-table-block thead th:not(.date-block-th) * {
+            color: #000000 !important;
+          }
           .pwd-table-block .date-block-badge,
           .pwd-table-block .date-block-badge * {
             color: #000000 !important;
@@ -2483,9 +2511,9 @@ export default function SingleNoticeClient({
                                 <>
                                   {table.noticeDateBlock ? (
                                     <div
-                                      className="date-block-badge date-block-badge-left font-bold text-xs md:text-sm text-left whitespace-nowrap"
+                                      className="date-block-badge date-block-badge-left date-block-badge-maroon font-bold text-xs md:text-sm text-left whitespace-nowrap"
                                       style={{
-                                        backgroundColor: resolvedHeaderBg,
+                                        backgroundColor: DATE_BADGE_MAROON_BG,
                                         color: "#000000",
                                         padding: "3px 10px",
                                         borderRight: "1px solid #000000",
@@ -2501,9 +2529,9 @@ export default function SingleNoticeClient({
                                   )}
                                   {resolvedLotteryDate ? (
                                     <div
-                                      className="date-block-badge font-bold text-xs md:text-sm text-right whitespace-nowrap"
+                                      className="date-block-badge date-block-badge-green font-bold text-xs md:text-sm text-right whitespace-nowrap"
                                       style={{
-                                        backgroundColor: resolvedHeaderBg,
+                                        backgroundColor: DATE_BADGE_GREEN_BG,
                                         color: "#000000",
                                         padding: "3px 10px",
                                         borderLeft: "1px solid #000000",
@@ -2521,9 +2549,9 @@ export default function SingleNoticeClient({
                                   <div />
                                   {table.noticeDateBlock ? (
                                     <div
-                                      className="date-block-badge font-bold text-xs md:text-sm text-right whitespace-nowrap"
+                                      className="date-block-badge date-block-badge-maroon font-bold text-xs md:text-sm text-right whitespace-nowrap"
                                       style={{
-                                        backgroundColor: resolvedHeaderBg,
+                                        backgroundColor: DATE_BADGE_MAROON_BG,
                                         color: "#000000",
                                         padding: "3px 10px",
                                         borderLeft: "1px solid #000000",
@@ -3050,8 +3078,10 @@ export default function SingleNoticeClient({
         .single_notice_page .pwd-table-block .details-footer-col:first-child {
           border-right: 1px solid #000000 !important;
         }
-        .single_notice_page .pwd-table-block thead th,
-        .single_notice_page .pwd-table-block thead th *,
+        .single_notice_page .pwd-table-block thead th:not(.date-block-th),
+        .single_notice_page .pwd-table-block thead th:not(.date-block-th) * {
+          color: #000000 !important;
+        }
         .single_notice_page .pwd-table-block .date-block-badge,
         .single_notice_page .pwd-table-block .date-block-badge * {
           color: #000000 !important;
@@ -3483,9 +3513,9 @@ export default function SingleNoticeClient({
                                       <>
                                         {table.noticeDateBlock ? (
                                           <div
-                                            className="date-block-badge date-block-badge-left font-bold text-xs md:text-sm text-left whitespace-nowrap"
+                                            className="date-block-badge date-block-badge-left date-block-badge-maroon font-bold text-xs md:text-sm text-left whitespace-nowrap"
                                             style={{
-                                              backgroundColor: resolvedHeaderBg,
+                                              backgroundColor: DATE_BADGE_MAROON_BG,
                                               color: "#000000",
                                               padding: "3px 10px",
                                               borderRight: "1px solid #000000",
@@ -3501,9 +3531,9 @@ export default function SingleNoticeClient({
                                         )}
                                         {resolvedLotteryDate ? (
                                           <div
-                                            className="date-block-badge font-bold text-xs md:text-sm text-right whitespace-nowrap"
+                                            className="date-block-badge date-block-badge-green font-bold text-xs md:text-sm text-right whitespace-nowrap"
                                             style={{
-                                              backgroundColor: resolvedHeaderBg,
+                                              backgroundColor: DATE_BADGE_GREEN_BG,
                                               color: "#000000",
                                               padding: "3px 10px",
                                               borderLeft: "1px solid #000000",
@@ -3521,9 +3551,9 @@ export default function SingleNoticeClient({
                                         <div />
                                         {table.noticeDateBlock ? (
                                           <div
-                                            className="date-block-badge font-bold text-xs md:text-sm text-right whitespace-nowrap"
+                                            className="date-block-badge date-block-badge-maroon font-bold text-xs md:text-sm text-right whitespace-nowrap"
                                             style={{
-                                              backgroundColor: resolvedHeaderBg,
+                                              backgroundColor: DATE_BADGE_MAROON_BG,
                                               color: "#000000",
                                               padding: "3px 10px",
                                               borderLeft: "1px solid #000000",

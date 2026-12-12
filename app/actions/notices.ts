@@ -107,9 +107,10 @@ export async function createNotice(formData: FormData) {
 
   const title = formData.get("title") as string;
   const content = formData.get("content") as string;
-  const category = formData.get("category") as any;
+  const rawCategory = formData.get("category") as any;
   const status = formData.get("status") as any;
   const type = formData.get("type") as any;
+  const category = type === "TEXT" && rawCategory === "OTM" ? "LTM" : rawCategory;
   const tableData = formData.get("tableData") as string;
   const year = formData.get("year") as string;
   const publishDate = formData.get("publishDate") as string;
@@ -212,9 +213,10 @@ export async function updateNotice(id: string, formData: FormData) {
 
   const title = formData.get("title") as string;
   const content = formData.get("content") as string;
-  const category = formData.get("category") as any;
+  const rawCategory = formData.get("category") as any;
   const status = formData.get("status") as any;
   const type = formData.get("type") as any;
+  const category = type === "TEXT" && rawCategory === "OTM" ? "LTM" : rawCategory;
   const tableData = formData.get("tableData") as string;
   const year = formData.get("year") as string;
   const publishDate = formData.get("publishDate") as string;

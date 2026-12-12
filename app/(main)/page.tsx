@@ -51,6 +51,7 @@ export default async function HomePage() {
   );
 
   const sortedActiveNotices = sortNoticesByDates(visibleActiveNotices, (notice) => {
+    if (notice.type === "TEXT") return "LTM";
     const isExpired = isNoticeExpired(notice.lastDate);
     return isExpired &&
       notice.category !== "LOTTERY_RESULT" &&
@@ -77,12 +78,13 @@ export default async function HomePage() {
 
     const isExpired = isNoticeExpired(notice.lastDate);
     const finalCategory =
-      isExpired &&
-      notice.category !== "LOTTERY_RESULT" &&
-      notice.category !== "OTM" &&
-      notice.type !== "TEXT"
-        ? "LOTTERY_PENDING"
-        : notice.category;
+      notice.type === "TEXT"
+        ? "LTM"
+        : isExpired &&
+            notice.category !== "LOTTERY_RESULT" &&
+            notice.category !== "OTM"
+          ? "LOTTERY_PENDING"
+          : notice.category;
 
     return {
       id: notice.id,

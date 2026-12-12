@@ -8,6 +8,8 @@ export const DEFAULT_LIGHT_OTM_HEADER_BG = "#dcfce7";
 export const LIGHT_TOTAL_ROW_BG = "#fef9c3";
 export const LIGHT_INFO_LABEL_BG = "#fee2e2";
 export const LIGHT_WINNER_CELL_BG = "#fef9c3";
+export const DATE_BADGE_MAROON_BG = "#f3ccd4";
+export const DATE_BADGE_GREEN_BG = "#bbf7d0";
 
 export const LIGHT_HEADER_BG_PRESETS = [
   { hex: "#dcf4f8", name: "Light Cyan" },
@@ -40,8 +42,14 @@ export const WINNER_ROW_BG_PRESETS = [
 ];
 
 /**
- * Formats a winner contractor name with 1 word per line so long names stay compact and centered.
- * Example: "M/S. Five Brothers Construction" -> "M/S.\nFive\nBrothers\nConstruction"
+ * Formats a winner contractor name with 1 word per line while keeping short initials together
+ * (using non-breaking spaces so e.g. "S A" or "K R" stay on one line and never wrap).
+ * Examples:
+ *  - "M/S. Five Brothers Construction" -> "M/S.\nFive\nBrothers\nConstruction"
+ *  - "S A Enterprise" -> "S\u00A0A\nEnterprise"
+ *  - "K R Enterprise" -> "K\u00A0R\nEnterprise"
+ *  - "M/S. S. A. Traders" -> "M/S.\nS.\u00A0A.\nTraders"
+ *  - "A & B Construction" -> "A\u00A0&\u00A0B\nConstruction"
  */
 export function formatWinnerNameOneWordPerLine(rawName: string): string {
   const words = String(rawName || "")
@@ -49,7 +57,54 @@ export function formatWinnerNameOneWordPerLine(rawName: string): string {
     .split(/\s+/)
     .filter(Boolean);
   if (words.length <= 1) return words.join("");
-  return words.join("\n");
+
+  const isSingleInitial = (token: string) => /^[A-Za-z]\.?$/.test(token);
+  const isInitialConnector = (token: string) => token === "&" || token === "/";
+
+  const lines: string[] = [];
+  let i = 0;
+
+  while (i < words.length) {
+    if (isSingleInitial(words[i])) {
+      const group: string[] = [words[i]];
+      let j = i + 1;
+
+      while (j < words.length) {
+        if (isSingleInitial(words[j])) {
+          group.push(words[j]);
+          j += 1;
+        } else if (
+          isInitialConnector(words[j]) &&
+          j + 1 < words.length &&
+          isSingleInitial(words[j + 1])
+        ) {
+          group.push(words[j], words[j + 1]);
+          j += 2;
+        } else {
+          break;
+        }
+      }
+
+      // If only a lone 1-letter initial precedes a short word (e.g. "A Rahman"), keep them together
+      if (
+        group.length === 1 &&
+        j < words.length &&
+        group[0].length + 1 + words[j].length <= 14
+      ) {
+        group.push(words[j]);
+        j += 1;
+      }
+
+      // Join with non-breaking space (\u00A0) so the visible space never wraps across lines
+      lines.push(group.join("\u00A0"));
+      i = j;
+    } else {
+      lines.push(words[i]);
+      i += 1;
+    }
+  }
+
+  return lines.join("\n");
 }
 
 // Backward-compatible export used across Quick View, Print, and PDF renderers

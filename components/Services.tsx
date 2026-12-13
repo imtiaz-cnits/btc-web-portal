@@ -273,7 +273,7 @@ const Services: React.FC = () => {
                     return (
                       <div
                         key={service.no}
-                        className="group flex items-start gap-3.5 p-3.5 rounded-2xl bg-shade-1/50 hover:bg-emerald-50/90 border border-emerald-100 hover:border-primary/40 transition-all duration-300"
+                        className="group flex items-start gap-3.5 p-3.5 rounded-2xl bg-shade-1/25 hover:bg-emerald-50/85 border border-emerald-100 hover:border-primary/40 transition-all duration-300"
                       >
                         <div className="w-11 h-11 rounded-xl bg-primary/12 group-hover:bg-primary text-primary group-hover:text-white flex items-center justify-center shrink-0 transition-colors duration-300 shadow-xs">
                           <Icon className="w-5 h-5" />
@@ -364,7 +364,7 @@ const Services: React.FC = () => {
                     return (
                       <div
                         key={service.no}
-                        className="group flex items-start gap-3.5 p-3.5 rounded-2xl bg-shade-1/50 hover:bg-emerald-50/90 border border-emerald-100 hover:border-primary/40 transition-all duration-300"
+                        className="group flex items-start gap-3.5 p-3.5 rounded-2xl bg-shade-1/25 hover:bg-emerald-50/85 border border-emerald-100 hover:border-primary/40 transition-all duration-300"
                       >
                         <div className="w-11 h-11 rounded-xl bg-primary/12 group-hover:bg-primary text-primary group-hover:text-white flex items-center justify-center shrink-0 transition-colors duration-300 shadow-xs">
                           <Icon className="w-5 h-5" />

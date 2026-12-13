@@ -14,6 +14,7 @@ import {
   BlueprintCornerFrame,
   BuildingConstructionWatermark,
   EgpCardWatermark,
+  EgpWatermarkLogo,
 } from "@/components/ServiceCardWatermarks";
 import {
   ShieldCheck,
@@ -226,16 +227,19 @@ export default function EgpNoticeClient({
               <div className="text-center mb-3.5">
                 <BlueprintCornerFrame>
                   <div className="flex flex-col items-center text-center gap-1.5">
-                    <h2
-                      className={`hero-outline-text text-[24px] sm:text-[32px] lg:text-[38px] font-extrabold uppercase text-[#dc2626] mb-0 leading-[1.2] tracking-tight ${
-                        isBn ? "font-bangla" : "font-primary"
-                      }`}
-                    >
-                      {t(
-                        "এস. আলম ইজিপি-টেন্ডার কনসালটেন্ট",
-                        "S. ALOM E-GP TENDER CONSULTANT"
-                      )}
-                    </h2>
+                    <div className="inline-flex items-center justify-center gap-2 sm:gap-3 max-w-full">
+                      <EgpWatermarkLogo className="h-[28px] sm:h-[36px] lg:h-[42px] w-auto object-contain shrink-0 drop-shadow-xs" />
+                      <h2
+                        className={`hero-outline-text text-[24px] sm:text-[32px] lg:text-[38px] font-extrabold uppercase text-[#dc2626] mb-0 leading-[1.2] tracking-tight ${
+                          isBn ? "font-bangla" : "font-primary"
+                        }`}
+                      >
+                        {t(
+                          "এস. আলম ইজিপি-টেন্ডার কনসালটেন্ট",
+                          "S. ALOM E-GP TENDER CONSULTANT"
+                        )}
+                      </h2>
+                    </div>
                     <h1
                       className={`hero-outline-text text-[23px] sm:text-[30px] lg:text-[35px] font-extrabold uppercase text-[#7e22ce] mb-0 leading-[1.2] tracking-tight ${
                         isBn ? "font-bangla" : "font-primary"
@@ -395,7 +399,7 @@ export default function EgpNoticeClient({
                         return (
                           <div
                             key={service.no}
-                            className="group flex-1 flex items-center gap-3.5 p-3.5 sm:p-4 rounded-2xl bg-shade-1/50 hover:bg-emerald-50/90 border border-emerald-100 hover:border-primary/40 transition-all duration-300"
+                            className="group flex-1 flex items-center gap-3.5 p-3.5 sm:p-4 rounded-2xl bg-shade-1/25 hover:bg-emerald-50/85 border border-emerald-100 hover:border-primary/40 transition-all duration-300"
                           >
                             <div className="w-11 h-11 rounded-xl bg-primary/12 group-hover:bg-primary text-primary group-hover:text-white flex items-center justify-center shrink-0 transition-colors duration-300 shadow-xs">
                               <Icon className="w-5 h-5" />
@@ -477,7 +481,7 @@ export default function EgpNoticeClient({
                       {newLicenseDepartments.map((dept) => (
                         <div
                           key={dept.no}
-                          className="group flex-1 flex items-center justify-between gap-3 px-3.5 py-2 rounded-xl bg-shade-1/50 hover:bg-emerald-50/95 border border-emerald-100 hover:border-primary/45 transition-all duration-200"
+                          className="group flex-1 flex items-center justify-between gap-3 px-3.5 py-2 rounded-xl bg-shade-1/25 hover:bg-emerald-50/90 border border-emerald-100 hover:border-primary/45 transition-all duration-200"
                         >
                           <div className="flex items-center gap-2.5 min-w-0">
                             <span className="inline-flex items-center justify-center w-6 h-6 rounded-lg bg-primary/15 group-hover:bg-primary text-primary group-hover:text-white text-[11.5px] font-extrabold font-bangla shrink-0 transition-colors">

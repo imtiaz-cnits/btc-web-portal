@@ -53,72 +53,141 @@ export const BlueprintCornerFrame: React.FC<BlueprintCornerFrameProps> = ({
 };
 
 /**
- * Subtle architectural building & construction crane watermark
- * for the left card of WHAT WE OFFER sections.
+ * Colorful architectural building & construction crane emblem SVG.
+ * Reused both as the colorful background watermark in "আমাদের সেবাসমূহ"
+ * and as the crisp hero title logo beside "বিল্ডিং টেকনোলজি এন্ড কন্সালটেন্ট".
  */
-export const BuildingConstructionWatermark: React.FC = () => (
-  <div
-    aria-hidden="true"
-    className="pointer-events-none select-none absolute inset-0 flex items-center justify-center overflow-hidden z-0 opacity-[0.075]"
-  >
+export const BuildingConstructionLogoSvg: React.FC<{ className?: string }> = ({
+  className = "w-full h-auto",
+}) => {
+  const uid = React.useId().replace(/:/g, "");
+  const crestBgId = `btcCrestBg-${uid}`;
+  const mainTowerId = `btcMainTower-${uid}`;
+  const rightTowerId = `btcRightTower-${uid}`;
+  const leftWingId = `btcLeftWing-${uid}`;
+  const craneGoldId = `btcCraneGold-${uid}`;
+
+  return (
     <svg
       viewBox="0 0 420 420"
       fill="none"
       xmlns="http://www.w3.org/2000/svg"
-      className="w-[82%] max-w-[360px] h-auto text-emerald-900"
+      className={className}
     >
-      {/* Blueprint circular crest */}
-      <circle cx="210" cy="210" r="185" stroke="currentColor" strokeWidth="3" strokeDasharray="8 6" />
-      <circle cx="210" cy="210" r="168" stroke="currentColor" strokeWidth="1.5" />
+      <defs>
+        <radialGradient id={crestBgId} cx="50%" cy="45%" r="55%">
+          <stop offset="0%" stopColor="#e0f2fe" stopOpacity="0.9" />
+          <stop offset="65%" stopColor="#dcfce7" stopOpacity="0.7" />
+          <stop offset="100%" stopColor="#fef9c3" stopOpacity="0.45" />
+        </radialGradient>
+        <linearGradient id={mainTowerId} x1="160" y1="120" x2="256" y2="325" gradientUnits="userSpaceOnUse">
+          <stop offset="0%" stopColor="#2563eb" />
+          <stop offset="100%" stopColor="#1e3a8a" />
+        </linearGradient>
+        <linearGradient id={rightTowerId} x1="262" y1="196" x2="338" y2="325" gradientUnits="userSpaceOnUse">
+          <stop offset="0%" stopColor="#10b981" />
+          <stop offset="100%" stopColor="#047857" />
+        </linearGradient>
+        <linearGradient id={leftWingId} x1="86" y1="246" x2="154" y2="325" gradientUnits="userSpaceOnUse">
+          <stop offset="0%" stopColor="#ef4444" />
+          <stop offset="100%" stopColor="#b91c1c" />
+        </linearGradient>
+        <linearGradient id={craneGoldId} x1="62" y1="62" x2="330" y2="325" gradientUnits="userSpaceOnUse">
+          <stop offset="0%" stopColor="#f59e0b" />
+          <stop offset="100%" stopColor="#d97706" />
+        </linearGradient>
+      </defs>
 
-      {/* Construction Tower Crane */}
-      <path d="M106 325V95H124V325" stroke="currentColor" strokeWidth="4" />
-      <path d="M106 125L124 145M124 125L106 145M106 165L124 185M124 165L106 185M106 205L124 225M124 205L106 225M106 245L124 265M124 245L106 265M106 285L124 305M124 285L106 305" stroke="currentColor" strokeWidth="2.5" />
+      {/* Colorful Architectural Circular Crest */}
+      <circle cx="210" cy="210" r="192" fill={`url(#${crestBgId})`} />
+      <circle cx="210" cy="210" r="186" stroke="#16a34a" strokeWidth="5" strokeDasharray="10 6" />
+      <circle cx="210" cy="210" r="170" stroke="#0d9488" strokeWidth="2.5" />
+
+      {/* Construction Tower Crane (Vivid Amber/Gold) */}
+      <path d="M106 325V95H124V325" stroke={`url(#${craneGoldId})`} strokeWidth="5" fill="#fef3c7" fillOpacity="0.65" />
+      <path
+        d="M106 125L124 145M124 125L106 145M106 165L124 185M124 165L106 185M106 205L124 225M124 205L106 225M106 245L124 265M124 245L106 265M106 285L124 305M124 285L106 305"
+        stroke="#d97706"
+        strokeWidth="3"
+      />
       {/* Crane Boom Arm */}
-      <path d="M62 112H330L318 96H78L62 112Z" stroke="currentColor" strokeWidth="3.5" fill="currentColor" fillOpacity="0.08" />
-      <path d="M115 95L115 62L305 96M115 62L75 96" stroke="currentColor" strokeWidth="3" />
+      <path d="M62 112H332L318 95H78L62 112Z" stroke="#d97706" strokeWidth="4" fill="#fbbf24" fillOpacity="0.55" />
+      <path d="M115 95L115 60L308 95M115 60L75 95" stroke="#b45309" strokeWidth="3.5" />
       {/* Counterweight */}
-      <rect x="64" y="112" width="24" height="18" rx="2" fill="currentColor" />
+      <rect x="62" y="112" width="26" height="19" rx="3" fill="#b45309" />
       {/* Hanging Hook & Cable */}
-      <path d="M292 112V165" stroke="currentColor" strokeWidth="2.5" strokeDasharray="4 3" />
-      <path d="M286 165H298L292 178L286 165Z" fill="currentColor" />
-      <path d="M292 178C292 184 285 186 285 180" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" />
+      <path d="M292 112V165" stroke="#334155" strokeWidth="3" strokeDasharray="5 3" />
+      <path d="M284 165H300L292 180L284 165Z" fill="#dc2626" />
+      <path d="M292 180C292 188 283 190 283 182" stroke="#1e293b" strokeWidth="3.2" strokeLinecap="round" />
 
-      {/* Main High-Rise Building (Center) */}
-      <rect x="160" y="138" width="96" height="187" rx="3" stroke="currentColor" strokeWidth="4.5" fill="currentColor" fillOpacity="0.07" />
-      <path d="M174 138V122H242V138" stroke="currentColor" strokeWidth="3.5" />
-      <path d="M196 122V108H220V122" stroke="currentColor" strokeWidth="3" />
+      {/* Main High-Rise Building (Royal Blue with Golden Lit Windows) */}
+      <rect x="160" y="138" width="96" height="187" rx="4" stroke="#1e3a8a" strokeWidth="4.5" fill={`url(#${mainTowerId})`} />
+      <path d="M174 138V121H242V138" stroke="#1e3a8a" strokeWidth="3.5" fill="#38bdf8" />
+      <path d="M196 121V106H220V121" stroke="#1e3a8a" strokeWidth="3" fill="#fbbf24" />
       {/* Windows Grid */}
       {[156, 182, 208, 234, 260, 286].map((y) => (
         <g key={y}>
-          <rect x="174" y={y} width="16" height="14" rx="1.5" fill="currentColor" />
-          <rect x="200" y={y} width="16" height="14" rx="1.5" fill="currentColor" />
-          <rect x="226" y={y} width="16" height="14" rx="1.5" fill="currentColor" />
+          <rect x="174" y={y} width="16" height="14" rx="2" fill="#fde047" />
+          <rect x="200" y={y} width="16" height="14" rx="2" fill="#e0f2fe" />
+          <rect x="226" y={y} width="16" height="14" rx="2" fill="#fde047" />
         </g>
       ))}
 
-      {/* Right Mid-Rise Modern Building */}
-      <rect x="262" y="196" width="76" height="129" rx="3" stroke="currentColor" strokeWidth="4" fill="currentColor" fillOpacity="0.06" />
+      {/* Right Mid-Rise Modern Building (Emerald Green with Sky Glass Windows) */}
+      <rect x="262" y="196" width="76" height="129" rx="4" stroke="#065f46" strokeWidth="4" fill={`url(#${rightTowerId})`} />
       {[214, 238, 262, 286].map((y) => (
         <g key={y}>
-          <rect x="276" y={y} width="18" height="12" rx="1.5" fill="currentColor" />
-          <rect x="306" y={y} width="18" height="12" rx="1.5" fill="currentColor" />
+          <rect x="276" y={y} width="18" height="12" rx="2" fill="#e0f2fe" />
+          <rect x="306" y={y} width="18" height="12" rx="2" fill="#fef08a" />
         </g>
       ))}
 
-      {/* Left Low-Rise Wing */}
-      <rect x="86" y="246" width="68" height="79" rx="3" stroke="currentColor" strokeWidth="3.5" fill="currentColor" fillOpacity="0.06" />
+      {/* Left Low-Rise Wing (Crimson/Terracotta with Warm Cream Windows) */}
+      <rect x="86" y="246" width="68" height="79" rx="4" stroke="#991b1b" strokeWidth="4" fill={`url(#${leftWingId})`} />
       {[262, 286].map((y) => (
         <g key={y}>
-          <rect x="98" y={y} width="18" height="12" rx="1.5" fill="currentColor" />
-          <rect x="124" y={y} width="18" height="12" rx="1.5" fill="currentColor" />
+          <rect x="98" y={y} width="18" height="12" rx="2" fill="#fef9c3" />
+          <rect x="124" y={y} width="18" height="12" rx="2" fill="#fef9c3" />
         </g>
       ))}
 
       {/* Ground Base Line */}
-      <path d="M56 325H364" stroke="currentColor" strokeWidth="5" strokeLinecap="round" />
-      <path d="M84 337H336" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" />
+      <path d="M54 325H366" stroke="#0f766e" strokeWidth="6" strokeLinecap="round" />
+      <path d="M84 338H336" stroke="#16a34a" strokeWidth="3.5" strokeLinecap="round" />
     </svg>
+  );
+};
+
+/**
+ * Reusable print e-GP watermark logo (used beside S. Alom hero titles).
+ */
+export const EgpWatermarkLogo: React.FC<{ className?: string }> = ({
+  className = "h-8 w-auto object-contain",
+}) => (
+  <img
+    src="/assets/icon/watermark.png"
+    alt="e-GP Logo"
+    decoding="async"
+    className={className}
+    onError={(e) => {
+      const target = e.currentTarget;
+      if (target.src.includes("/assets/")) {
+        target.src = "/asset/icon/watermark.png";
+      }
+    }}
+  />
+);
+
+/**
+ * Colorful & clearly visible architectural building & construction crane watermark
+ * for the left card of WHAT WE OFFER sections (Home & EGP Notice pages).
+ */
+export const BuildingConstructionWatermark: React.FC = () => (
+  <div
+    aria-hidden="true"
+    className="pointer-events-none select-none absolute inset-0 flex items-center justify-center overflow-hidden z-0 opacity-[0.22]"
+  >
+    <BuildingConstructionLogoSvg className="w-[86%] max-w-[390px] h-auto" />
   </div>
 );
 
@@ -128,14 +197,14 @@ export const BuildingConstructionWatermark: React.FC = () => (
 export const EgpCardWatermark: React.FC = () => (
   <div
     aria-hidden="true"
-    className="pointer-events-none select-none absolute inset-0 flex items-center justify-center overflow-hidden z-0 opacity-[0.095]"
+    className="pointer-events-none select-none absolute inset-0 flex items-center justify-center overflow-hidden z-0 opacity-[0.22]"
   >
     <img
       src="/assets/icon/watermark.png"
       alt=""
       loading="lazy"
       decoding="async"
-      className="w-[78%] max-w-[340px] h-auto object-contain"
+      className="w-[84%] max-w-[380px] h-auto object-contain"
       onError={(e) => {
         const target = e.currentTarget;
         if (target.src.includes("/assets/")) {

@@ -130,17 +130,7 @@ const parseTableMeta = (notice: NoticeItem) => {
         officeName = v3Data.tables[0].title || (v3Data.tables[0] as any).officeName || "";
         groupCount =
           v3Data.tables.reduce((acc: number, t: any) => {
-            const { headers, rows } = tableSpecToRowsArray(t);
-            if (isWinnerNotice) {
-              const winnerColIdx = (headers || []).findIndex((h: string) =>
-                h.toUpperCase().replace(/\./g, "").includes("WINNER")
-              );
-              const winningRows =
-                winnerColIdx !== -1
-                  ? (rows || []).filter((r: any) => r[winnerColIdx] && String(r[winnerColIdx]).trim() !== "")
-                  : [];
-              return acc + (winningRows.length > 0 ? winningRows.length : (rows?.length || 0));
-            }
+            const { rows } = tableSpecToRowsArray(t);
             return acc + (rows?.length || 0);
           }, 0) || 0;
         if (v3Data.tables[0].lastDateBlock) lastDate = v3Data.tables[0].lastDateBlock;

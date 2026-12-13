@@ -8,6 +8,9 @@ import { parseNoticeTableData, tableSpecToRowsArray } from "@/lib/tableEngine/no
 import {
   sortRowsByTenderIdAsc,
   sortPairedRowsByTenderIdAsc,
+  sortWinnerPairedRowsFirst,
+  isSelectedWinnerValue,
+  PENDING_WINNER_LABEL,
 } from "@/lib/tableEngine/sortRows";
 import { resolveNoticeFileUrl, buildNoticeDownloadFilename } from "@/lib/fileUrl";
 import { getDynamicFiscalYear } from "@/lib/date";
@@ -534,19 +537,9 @@ function TablePdfPreview({
               winnerBg: savedWinnerRowColors[origIdx] || "",
             }),
           );
-          const winningPairedRows =
-            winnerColIdx !== -1
-              ? pairedRows.filter(
-                (item: { row: string[]; winnerBg: string }) =>
-                  item.row[winnerColIdx] && item.row[winnerColIdx].trim() !== "",
-              )
-              : [];
-          const displayPairedRows = sortPairedRowsByTenderIdAsc(
-            isLotteryResult && winningPairedRows.length > 0
-              ? winningPairedRows
-              : pairedRows,
-            headers,
-          );
+          const displayPairedRows = isLotteryResult
+            ? sortWinnerPairedRowsFirst(pairedRows, headers, winnerColIdx)
+            : sortPairedRowsByTenderIdAsc(pairedRows, headers);
           const displayRows = displayPairedRows.map(
             (item: { row: string[]; winnerBg: string }) => item.row,
           );
@@ -882,9 +875,12 @@ function TablePdfPreview({
                                 }}
                               >
                                 {(() => {
-                                  if (isWinnerCell && formattedVal) {
+                                  if (isWinnerCell && (formattedVal || isLotteryResult)) {
+                                    const effectiveWinnerVal = isSelectedWinnerValue(formattedVal)
+                                      ? formattedVal
+                                      : PENDING_WINNER_LABEL;
                                     const winnerLines =
-                                      formatWinnerNameTwoWordsPerLine(formattedVal).split("\n");
+                                      formatWinnerNameTwoWordsPerLine(effectiveWinnerVal).split("\n");
                                     return (
                                       <div className="winner-cell flex flex-col items-center text-center leading-tight">
                                         {winnerLines.map((line, lIdx) => (
@@ -1127,20 +1123,14 @@ const formatMobileDateParts = (dateStr?: string | null): { top: string; bottom: 
   return { top: clean, bottom: "" };
 };
 
-const getNoticeGroupCount = (tableData?: string | null, category?: string): number => {
+const getNoticeGroupCount = (tableData?: string | null, _category?: string): number => {
   if (!tableData) return 0;
   try {
     const v3Data = parseNoticeTableData(tableData);
     if (v3Data.tables && v3Data.tables.length > 0) {
       return v3Data.tables.reduce((acc: number, t: any) => {
-        const { headers, rows } = tableSpecToRowsArray(t);
-        const winnerColIdx = (headers || []).findIndex((h: string) =>
-          h.toUpperCase().replace(/\./g, "").includes("WINNER")
-        );
-        const isWinnerNotice = (category || "").toLowerCase().includes("result") || t.tableType === "LOTTERY_RESULT";
-        const winningRows = winnerColIdx !== -1 ? (rows || []).filter((r: any) => r[winnerColIdx] && r[winnerColIdx].trim() !== "") : [];
-        const displayRows = isWinnerNotice && winningRows.length > 0 ? winningRows : (rows || []);
-        return acc + displayRows.length;
+        const { rows } = tableSpecToRowsArray(t);
+        return acc + (rows || []).length;
       }, 0);
     }
   } catch {

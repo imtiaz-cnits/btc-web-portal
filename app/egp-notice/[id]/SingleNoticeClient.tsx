@@ -8,6 +8,9 @@ import { parseNoticeTableData, tableSpecToRowsArray } from "@/lib/tableEngine/no
 import {
   sortRowsByTenderIdAsc,
   sortPairedRowsByTenderIdAsc,
+  sortWinnerPairedRowsFirst,
+  isSelectedWinnerValue,
+  PENDING_WINNER_LABEL,
 } from "@/lib/tableEngine/sortRows";
 import { resolveNoticeFileUrl, buildNoticeDownloadFilename } from "@/lib/fileUrl";
 import { getDynamicFiscalYear } from "@/lib/date";
@@ -492,13 +495,7 @@ export default function SingleNoticeClient({
       const cleanDate = (notice.lastDate || notice.date || "").replace(/[/\\:*?"<>|]/g, "-").trim();
       const sanitizedTitle = (notice.title || "notice").slice(0, 50).replace(/[/\\:*?"<>|]/g, "-").trim();
       const totalDisplayedRows = parsedTables.reduce((acc, t) => {
-        const winnerColIdx = (t.headers || []).findIndex((h: string) =>
-          h.toUpperCase().replace(/\./g, "").includes("WINNER")
-        );
-        const isWinnerNotice = notice.category === "LOTTERY_RESULT" || t.type === "LOTTERY_RESULT";
-        const winningRows = winnerColIdx !== -1 ? (t.rows || []).filter((r: any) => r[winnerColIdx] && r[winnerColIdx].trim() !== "") : [];
-        const displayRows = isWinnerNotice && winningRows.length > 0 ? winningRows : (t.rows || []);
-        return acc + displayRows.length;
+        return acc + (t.rows || []).length;
       }, 0);
       const groupSuffix = totalDisplayedRows > 0 ? ` (${toBengaliDigits(totalDisplayedRows)} গ্রুপ)` : "";
       const fileName = cleanDate ? `${sanitizedTitle}-${cleanDate}${groupSuffix}.pdf` : `${sanitizedTitle}${groupSuffix}.pdf`;
@@ -2372,19 +2369,9 @@ export default function SingleNoticeClient({
                 winnerBg: savedWinnerRowColors[origIdx] || "",
               }),
             );
-            const winningPairedRows =
-              winnerColIdx !== -1
-                ? pairedRows.filter(
-                  (item: { row: string[]; winnerBg: string }) =>
-                    item.row[winnerColIdx] && item.row[winnerColIdx].trim() !== "",
-                )
-                : [];
-            const displayPairedRows = sortPairedRowsByTenderIdAsc(
-              isLotteryResult && winningPairedRows.length > 0
-                ? winningPairedRows
-                : pairedRows,
-              headers,
-            );
+            const displayPairedRows = isLotteryResult
+              ? sortWinnerPairedRowsFirst(pairedRows, headers, winnerColIdx)
+              : sortPairedRowsByTenderIdAsc(pairedRows, headers);
             const displayRows = displayPairedRows.map(
               (item: { row: string[]; winnerBg: string }) => item.row,
             );
@@ -2788,9 +2775,12 @@ export default function SingleNoticeClient({
                                   }}
                                 >
                                   {(() => {
-                                    if (isWinnerCell && formattedVal) {
+                                    if (isWinnerCell && (formattedVal || isLotteryResult)) {
+                                      const effectiveWinnerVal = isSelectedWinnerValue(formattedVal)
+                                        ? formattedVal
+                                        : PENDING_WINNER_LABEL;
                                       const winnerLines =
-                                        formatWinnerNameTwoWordsPerLine(formattedVal).split("\n");
+                                        formatWinnerNameTwoWordsPerLine(effectiveWinnerVal).split("\n");
                                       return (
                                         <div className="winner-cell flex flex-col items-center text-center leading-tight">
                                           {winnerLines.map((line, lIdx) => (
@@ -3373,19 +3363,9 @@ export default function SingleNoticeClient({
                       winnerBg: savedWinnerRowColors[origIdx] || "",
                     }),
                   );
-                  const winningPairedRows =
-                    winnerColIdx !== -1
-                      ? pairedRows.filter(
-                        (item: { row: string[]; winnerBg: string }) =>
-                          item.row[winnerColIdx] && item.row[winnerColIdx].trim() !== "",
-                      )
-                      : [];
-                  const displayPairedRows = sortPairedRowsByTenderIdAsc(
-                    isLotteryResult && winningPairedRows.length > 0
-                      ? winningPairedRows
-                      : pairedRows,
-                    headers,
-                  );
+                  const displayPairedRows = isLotteryResult
+                    ? sortWinnerPairedRowsFirst(pairedRows, headers, winnerColIdx)
+                    : sortPairedRowsByTenderIdAsc(pairedRows, headers);
                   const displayRows = displayPairedRows.map(
                     (item: { row: string[]; winnerBg: string }) => item.row,
                   );
@@ -3741,9 +3721,12 @@ export default function SingleNoticeClient({
                                               cell,
                                               headers[cIdx] || "",
                                             );
-                                            if (isWinnerCell && formattedVal) {
+                                            if (isWinnerCell && (formattedVal || isLotteryResult)) {
+                                              const effectiveWinnerVal = isSelectedWinnerValue(formattedVal)
+                                                ? formattedVal
+                                                : PENDING_WINNER_LABEL;
                                               const winnerLines =
-                                                formatWinnerNameTwoWordsPerLine(formattedVal).split("\n");
+                                                formatWinnerNameTwoWordsPerLine(effectiveWinnerVal).split("\n");
                                               return (
                                                 <div className="winner-cell flex flex-col items-center text-center leading-tight">
                                                   {winnerLines.map((line, lIdx) => (

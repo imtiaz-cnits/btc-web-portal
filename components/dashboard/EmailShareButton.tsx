@@ -192,21 +192,24 @@ const buildDynamicEmail = (notice: NoticeItem) => {
   const richDescription = formatRichDescriptionText(notice.content);
 
   // Winner / Lottery Result dynamic email format:
-  // টেন্ডার নোটিশ । গ্রুপ ০১
-  // স্থানীয় সরকার প্রকৌশল অধিদপ্তর, পাবনা। (LGED)
-  // তারিখ - ০৫/১০/২০২৬ নোটিশের লটারী ফলাফল
+  // লটারী নোটিশ। ১০ গ্রুপ
+  // বাংলাদেশ পানি উন্নয়ন বোর্ড সিভিল পাবনা
+  // তারিখ : ০৩/১২/২০২৬, নোটিশের লটারী ফলাফল।
   // {origin}/egp-notice/{id}
   if (isWinnerNotice) {
-    const displayTitle = stripNoticeDepartmentTag(notice.title || officeName || "");
+    const rawDisplayTitle = stripNoticeDepartmentTag(notice.title || officeName || "");
+    const displayTitle =
+      rawDisplayTitle.replace(/^(লটার[ীি]\s*ফলাফল\s*[-:।|]*\s*)/u, "").trim() ||
+      rawDisplayTitle;
     const line1 =
       groupCount > 0
-        ? `টেন্ডার নোটিশ । গ্রুপ ${toBengaliDigits(String(groupCount).padStart(2, "0"))}`
-        : "টেন্ডার নোটিশ";
+        ? `লটারী নোটিশ। ${toBengaliDigits(groupCount)} গ্রুপ`
+        : "লটারী নোটিশ।";
     const dateRef = lastDate || notice.lotteryDate || notice.publishDate;
     const dateSlash = dateRef ? formatBengaliSlashDate(dateRef) : "";
     const line3 = dateSlash
-      ? `তারিখ - ${dateSlash} নোটিশের লটারী ফলাফল`
-      : "নোটিশের লটারী ফলাফল";
+      ? `তারিখ : ${dateSlash}, নোটিশের লটারী ফলাফল।`
+      : "নোটিশের লটারী ফলাফল।";
 
     const winnerBodyLines = [line1];
     if (displayTitle) {

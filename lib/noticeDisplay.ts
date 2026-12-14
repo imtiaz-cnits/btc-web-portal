@@ -198,6 +198,47 @@ const detectDepartmentCode = (source: string, isBn: boolean): string => {
   return "";
 };
 
+export interface NoticeDepartmentMeta {
+  code: string;
+  place: string;
+  fullLabel: string;
+}
+
+/**
+ * Extracts dynamic department code and district/place separately for UI badges
+ * (e.g. Admin dashboard icon department column) while keeping fullLabel consistent.
+ */
+export function extractNoticeDepartmentMeta(
+  title: string,
+  tableData?: string | null,
+  isBn = true,
+): NoticeDepartmentMeta {
+  const rawTitle = (title || "").trim();
+  let code = detectDepartmentCode(rawTitle, isBn);
+  let place = detectPlaceName(rawTitle, isBn);
+
+  if ((!code || !place) && tableData) {
+    try {
+      const v3Data = parseNoticeTableData(tableData);
+      const firstTable = v3Data.tables?.[0];
+      const fallbackText = `${firstTable?.title || ""} ${firstTable?.subtitle || ""} ${firstTable?.workLocation || ""}`.trim();
+      if (fallbackText) {
+        if (!code) code = detectDepartmentCode(fallbackText, isBn);
+        if (!place) place = detectPlaceName(fallbackText, isBn);
+      }
+    } catch {
+      // ignore
+    }
+  }
+
+  let fullLabel = "—";
+  if (code && place) fullLabel = `(${code}) ${place}`;
+  else if (code) fullLabel = `(${code})`;
+  else if (place) fullLabel = place;
+
+  return { code, place, fullLabel };
+}
+
 /**
  * Extracts dynamic Department + District/Place label for the public Notice Table
  * Department column, e.g. "(BADC) খুলনা", "(BWDB) পাবনা", "(LGED) পাবনা", "(EED) সিরাজগঞ্জ".
@@ -207,26 +248,5 @@ export function extractNoticeDepartmentWithPlace(
   tableData?: string | null,
   isBn = true,
 ): string {
-  const rawTitle = (title || "").trim();
-  let dept = detectDepartmentCode(rawTitle, isBn);
-  let place = detectPlaceName(rawTitle, isBn);
-
-  if ((!dept || !place) && tableData) {
-    try {
-      const v3Data = parseNoticeTableData(tableData);
-      const firstTable = v3Data.tables?.[0];
-      const fallbackText = `${firstTable?.title || ""} ${firstTable?.subtitle || ""} ${firstTable?.workLocation || ""}`.trim();
-      if (fallbackText) {
-        if (!dept) dept = detectDepartmentCode(fallbackText, isBn);
-        if (!place) place = detectPlaceName(fallbackText, isBn);
-      }
-    } catch {
-      // ignore
-    }
-  }
-
-  if (dept && place) return `(${dept}) ${place}`;
-  if (dept) return `(${dept})`;
-  if (place) return place;
-  return "—";
+  return extractNoticeDepartmentMeta(title, tableData, isBn).fullLabel;
 }

@@ -10,13 +10,13 @@ import {
   Globe,
   UserCheck,
   MessageCircle,
-  Building2,
-  ShieldCheck,
 } from "lucide-react";
 import { useLanguage } from "@/lib/LanguageContext";
+import { EgpWatermarkLogo } from "@/components/ServiceCardWatermarks";
 
 // Assets
 import FooterLogo from "@/assets/icon/Logo.svg";
+import BtcLogoMark from "@/assets/icon/fav-logo.svg";
 
 const WHATSAPP_OFFICE_URL = "https://wa.me/8801972805086";
 
@@ -100,8 +100,14 @@ const Footer: React.FC = () => {
               {/* Highlighted Dual Company Identity Showcase */}
               <div className="space-y-2.5 mb-6 max-w-[460px]">
                 <div className="flex items-center gap-3 px-3.5 py-2.5 rounded-xl bg-gradient-to-r from-red-50/95 via-white to-rose-50/70 border border-red-200/90 shadow-xs">
-                  <span className="w-8 h-8 rounded-lg bg-gradient-to-br from-red-600 to-rose-600 text-white flex items-center justify-center shrink-0 shadow-xs">
-                    <Building2 className="w-4 h-4" />
+                  <span className="w-12 h-10 rounded-lg bg-white border border-red-200/90 p-1 flex items-center justify-center shrink-0 shadow-xs">
+                    <Image
+                      src={BtcLogoMark}
+                      alt="BTC Logo"
+                      width={30}
+                      height={36}
+                      className="h-8 w-auto object-contain"
+                    />
                   </span>
                   <div className="min-w-0 text-left">
                     <div
@@ -124,8 +130,8 @@ const Footer: React.FC = () => {
                 </div>
 
                 <div className="flex items-center gap-3 px-3.5 py-2.5 rounded-xl bg-gradient-to-r from-purple-50/95 via-white to-violet-50/70 border border-purple-200/90 shadow-xs">
-                  <span className="w-8 h-8 rounded-lg bg-gradient-to-br from-purple-700 to-violet-600 text-white flex items-center justify-center shrink-0 shadow-xs">
-                    <ShieldCheck className="w-4 h-4" />
+                  <span className="w-12 h-10 rounded-lg bg-white border border-purple-200/90 p-1 flex items-center justify-center shrink-0 shadow-xs">
+                    <EgpWatermarkLogo className="w-10 h-auto max-h-8 object-contain" />
                   </span>
                   <div className="min-w-0 text-left">
                     <div

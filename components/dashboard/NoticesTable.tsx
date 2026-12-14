@@ -21,7 +21,10 @@ import {
 } from "@/lib/tableEngine/sortRows";
 import { isNoticeExpired, normalizeFiscalYear } from "@/lib/date";
 import { resolveDynamicPayOrderTo } from "@/lib/payOrder";
-import { stripNoticeDepartmentTag } from "@/lib/noticeDisplay";
+import {
+  stripNoticeDepartmentTag,
+  extractNoticeDepartmentMeta,
+} from "@/lib/noticeDisplay";
 import {
   DEFAULT_LIGHT_LTM_HEADER_BG,
   WINNER_ROW_BG_PRESETS,
@@ -50,6 +53,18 @@ import {
   Trash2,
   Save,
   Upload,
+  Building2,
+  Landmark,
+  Waves,
+  Sprout,
+  Route,
+  HardHat,
+  GraduationCap,
+  HeartPulse,
+  Droplets,
+  Wheat,
+  Zap,
+  MapPin,
 } from "lucide-react";
 
 interface Notice {
@@ -746,6 +761,147 @@ function TableDataPreview({ tableData, category }: { tableData: string; category
   );
 }
 
+const getDepartmentVisual = (code: string) => {
+  const upper = (code || "").toUpperCase();
+  if (upper.includes("BWDB") || upper.includes("WASA")) {
+    return {
+      Icon: Waves,
+      pillCls: "bg-sky-50 text-sky-800 border-sky-200/90",
+      iconBoxCls: "bg-sky-600 text-white",
+    };
+  }
+  if (upper.includes("BADC")) {
+    return {
+      Icon: Sprout,
+      pillCls: "bg-lime-50 text-lime-800 border-lime-200/90",
+      iconBoxCls: "bg-lime-600 text-white",
+    };
+  }
+  if (upper.includes("RHD")) {
+    return {
+      Icon: Route,
+      pillCls: "bg-amber-50 text-amber-800 border-amber-200/90",
+      iconBoxCls: "bg-amber-600 text-white",
+    };
+  }
+  if (upper.includes("LGED")) {
+    return {
+      Icon: Landmark,
+      pillCls: "bg-emerald-50 text-emerald-800 border-emerald-200/90",
+      iconBoxCls: "bg-emerald-600 text-white",
+    };
+  }
+  if (upper.includes("PWD")) {
+    return {
+      Icon: HardHat,
+      pillCls: "bg-indigo-50 text-indigo-800 border-indigo-200/90",
+      iconBoxCls: "bg-indigo-600 text-white",
+    };
+  }
+  if (upper.includes("EED")) {
+    return {
+      Icon: GraduationCap,
+      pillCls: "bg-violet-50 text-violet-800 border-violet-200/90",
+      iconBoxCls: "bg-violet-600 text-white",
+    };
+  }
+  if (upper.includes("HED")) {
+    return {
+      Icon: HeartPulse,
+      pillCls: "bg-rose-50 text-rose-800 border-rose-200/90",
+      iconBoxCls: "bg-rose-600 text-white",
+    };
+  }
+  if (upper.includes("DPHE")) {
+    return {
+      Icon: Droplets,
+      pillCls: "bg-cyan-50 text-cyan-800 border-cyan-200/90",
+      iconBoxCls: "bg-cyan-600 text-white",
+    };
+  }
+  if (upper.includes("FOOD")) {
+    return {
+      Icon: Wheat,
+      pillCls: "bg-orange-50 text-orange-800 border-orange-200/90",
+      iconBoxCls: "bg-orange-600 text-white",
+    };
+  }
+  if (
+    upper.includes("BPDB") ||
+    upper.includes("PDB") ||
+    upper.includes("BREB") ||
+    upper.includes("REB") ||
+    upper.includes("NESCO") ||
+    upper.includes("PGCB")
+  ) {
+    return {
+      Icon: Zap,
+      pillCls: "bg-yellow-50 text-yellow-800 border-yellow-200/90",
+      iconBoxCls: "bg-yellow-500 text-white",
+    };
+  }
+  if (
+    upper.includes("POURASHAVA") ||
+    upper === "ZP" ||
+    upper === "UZP" ||
+    code.includes("পৌরসভা") ||
+    code.includes("পরিষদ")
+  ) {
+    return {
+      Icon: Landmark,
+      pillCls: "bg-teal-50 text-teal-800 border-teal-200/90",
+      iconBoxCls: "bg-teal-600 text-white",
+    };
+  }
+  return {
+    Icon: Building2,
+    pillCls: "bg-slate-50 text-slate-700 border-slate-200/90",
+    iconBoxCls: "bg-slate-600 text-white",
+  };
+};
+
+function DepartmentIconBadge({
+  title,
+  tableData,
+}: {
+  title: string;
+  tableData?: string | null;
+}) {
+  const meta = extractNoticeDepartmentMeta(title, tableData, true);
+  if (!meta.code && !meta.place) {
+    return <span className="text-slate-300 text-xs font-semibold">—</span>;
+  }
+
+  if (!meta.code && meta.place) {
+    return (
+      <span
+        title={meta.fullLabel}
+        className="inline-flex items-center gap-1.5 pl-1 pr-2.5 py-1 rounded-lg border bg-teal-50 text-teal-800 border-teal-200/90 text-[11.5px] font-bold whitespace-nowrap shadow-2xs"
+      >
+        <span className="w-5 h-5 rounded-md bg-teal-600 text-white flex items-center justify-center shrink-0">
+          <MapPin className="w-3 h-3" />
+        </span>
+        <span>{meta.place}</span>
+      </span>
+    );
+  }
+
+  const { Icon, pillCls, iconBoxCls } = getDepartmentVisual(meta.code);
+  return (
+    <span
+      title={meta.fullLabel}
+      className={`inline-flex items-center gap-1.5 pl-1 pr-2.5 py-1 rounded-lg border text-[11.5px] font-extrabold tracking-wide whitespace-nowrap shadow-2xs ${pillCls}`}
+    >
+      <span
+        className={`w-5 h-5 rounded-md flex items-center justify-center shrink-0 ${iconBoxCls}`}
+      >
+        <Icon className="w-3 h-3" />
+      </span>
+      <span>{meta.code}</span>
+    </span>
+  );
+}
+
 // -----------------------------------------------
 // Main Component
 // -----------------------------------------------
@@ -758,6 +914,7 @@ export default function NoticesTable({ notices, startIndex, now, activeFilter }:
   );
   const searchParams = useSearchParams();
   const filter = activeFilter || searchParams?.get("filter") || "live-ltm";
+  const showDepartmentColumn = filter !== "rich-description";
   const showLastDateColumn =
     filter === "all" ||
     filter === "live-ltm" ||
@@ -1535,6 +1692,9 @@ export default function NoticesTable({ notices, startIndex, now, activeFilter }:
           <tr>
             <th className="px-3 py-4 font-bold text-slate-500 uppercase tracking-wider text-xs w-12 text-center">SL</th>
             <th className="px-3 py-4 font-bold text-slate-500 uppercase tracking-wider text-xs">Title &amp; Type</th>
+            {showDepartmentColumn && (
+              <th className="px-3 py-4 font-bold text-slate-500 uppercase tracking-wider text-xs whitespace-nowrap">Department</th>
+            )}
             <th className="px-3 py-4 font-bold text-slate-500 uppercase tracking-wider text-xs">Category</th>
             <th className="px-3 py-4 font-bold text-slate-500 uppercase tracking-wider text-xs">Year</th>
             <th className="px-3 py-4 font-bold text-slate-500 uppercase tracking-wider text-xs">Status</th>
@@ -1605,6 +1765,20 @@ export default function NoticesTable({ notices, startIndex, now, activeFilter }:
                     </div>
                   </div>
                 </td>
+
+                {/* Department (Dynamic Icon Badge - hidden on Rich Description) */}
+                {showDepartmentColumn && (
+                  <td className="px-3 py-4 whitespace-nowrap">
+                    {notice.type === "TEXT" ? (
+                      <span className="text-slate-300 text-xs font-semibold">—</span>
+                    ) : (
+                      <DepartmentIconBadge
+                        title={notice.title}
+                        tableData={notice.tableData}
+                      />
+                    )}
+                  </td>
+                )}
 
                 {/* Category */}
                 <td className="px-3 py-4">
@@ -1734,7 +1908,7 @@ export default function NoticesTable({ notices, startIndex, now, activeFilter }:
 
           {notices.length === 0 && (
             <tr>
-              <td colSpan={7 + (showLastDateColumn ? 1 : 0) + (showWinnerDateColumn ? 1 : 0)} className="px-3 py-16 text-center text-slate-400 font-semibold text-sm">
+              <td colSpan={7 + (showDepartmentColumn ? 1 : 0) + (showLastDateColumn ? 1 : 0) + (showWinnerDateColumn ? 1 : 0)} className="px-3 py-16 text-center text-slate-400 font-semibold text-sm">
                 No procurement notices found. Create one to get started!
               </td>
             </tr>

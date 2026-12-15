@@ -683,7 +683,7 @@ function TablePdfPreview({
                     >
                       {!hasSl && (
                         <th
-                          className="p-2 font-bold text-[15.3px] capitalize text-center whitespace-nowrap"
+                          className="p-2 font-bold text-[15px] capitalize text-center whitespace-nowrap"
                           style={{
                             backgroundColor: resolvedHeaderBg,
                             color: "#000000",
@@ -715,7 +715,7 @@ function TablePdfPreview({
                         return (
                           <th
                             key={idx}
-                            className={`p-2 font-bold text-[15.3px] text-center ${isDesc
+                            className={`p-2 font-bold text-[15px] text-center ${isDesc
                                 ? "desc-column w-[32%] min-w-[220px] whitespace-normal"
                                 : isLocation
                                   ? "location-column w-[1%] whitespace-nowrap text-center"
@@ -749,7 +749,7 @@ function TablePdfPreview({
                         >
                           {!hasSl && (
                             <td
-                              className="p-3 text-black text-[15.1px] font-bold text-center whitespace-nowrap"
+                              className="p-3 text-black text-[14.8px] font-bold text-center whitespace-nowrap"
                               style={
                                 isLotteryResult || isWinnerRow
                                   ? { backgroundColor: "#ffffff" }
@@ -853,7 +853,7 @@ function TablePdfPreview({
                             return (
                               <td
                                 key={cIdx}
-                                className={`p-2.5 text-black text-[15.1px] font-semibold ${cellAlignClass} ${isDesc
+                                className={`p-2.5 text-black text-[14.8px] font-semibold ${cellAlignClass} ${isDesc
                                     ? "desc-column w-[32%] min-w-[220px] whitespace-normal text-left"
                                     : isLocationCol
                                       ? "location-column w-[1%] whitespace-nowrap text-center"
@@ -900,11 +900,11 @@ function TablePdfPreview({
                                       getSellingDateDisplay(formattedVal);
                                     return (
                                       <div className="selling-date-cell flex flex-col text-center leading-tight">
-                                        <span className="whitespace-nowrap font-semibold text-[15.1px]">
+                                        <span className="whitespace-nowrap font-semibold text-[14.8px]">
                                           {datePart}
                                         </span>
                                         {timePart ? (
-                                          <span className="whitespace-nowrap font-semibold mt-0.5 text-[15.1px]">
+                                          <span className="whitespace-nowrap font-semibold mt-0.5 text-[14.8px]">
                                             {timePart}
                                           </span>
                                         ) : null}
@@ -1317,7 +1317,7 @@ function TableDownloadButton({
           color: #000000 !important;
         }
         .pdf-page-box th:not(.print-office-name):not(.print-subtitle):not(.date-block-th) {
-          font-size: 15.3px !important;
+          font-size: 15px !important;
           font-weight: 700 !important;
           line-height: 1.2 !important;
           color: #000000 !important;
@@ -1326,7 +1326,7 @@ function TableDownloadButton({
         }
         .pdf-page-box td {
           color: #000000 !important;
-          font-size: 15.1px !important;
+          font-size: 14.8px !important;
           font-weight: 500 !important;
           line-height: 1.25 !important;
           -webkit-print-color-adjust: exact !important;
@@ -1345,10 +1345,10 @@ function TableDownloadButton({
           line-height: 1.2 !important;
         }
         .pdf-page-box th.location-column {
-          font-size: 15.3px !important;
+          font-size: 15px !important;
         }
         .pdf-page-box td.location-column {
-          font-size: 15.1px !important;
+          font-size: 14.8px !important;
         }
         .pdf-page-box .location-cell {
           display: flex !important;
@@ -1361,7 +1361,7 @@ function TableDownloadButton({
         .pdf-page-box .location-word {
           display: block !important;
           white-space: nowrap !important;
-          font-size: 15.1px !important;
+          font-size: 14.8px !important;
           line-height: 1.2 !important;
         }
         .pdf-page-box .winner-cell {
@@ -1375,7 +1375,7 @@ function TableDownloadButton({
         .pdf-page-box .winner-line {
           display: block !important;
           white-space: nowrap !important;
-          font-size: 15.1px !important;
+          font-size: 14.8px !important;
           line-height: 1.25 !important;
         }
         .pdf-page-box .desc-column {
@@ -1387,10 +1387,10 @@ function TableDownloadButton({
           line-height: 1.25 !important;
         }
         .pdf-page-box th.desc-column {
-          font-size: 15.3px !important;
+          font-size: 15px !important;
         }
         .pdf-page-box td.desc-column {
-          font-size: 15.1px !important;
+          font-size: 14.8px !important;
           line-height: 1.25 !important;
         }
         .pdf-page-box .date-block-th {
@@ -1427,7 +1427,7 @@ function TableDownloadButton({
           border-right: 1px solid #000000 !important;
         }
         .pdf-page-box .selling-date-cell, .selling-date-cell, .pdf-page-box .selling-date-cell *, .selling-date-cell * {
-          font-size: 15.1px !important;
+          font-size: 14.8px !important;
           line-height: 1.2 !important;
           white-space: nowrap !important;
         }

@@ -41,7 +41,7 @@ export default function HomeNoticesSection({ notices }: HomeNoticesSectionProps)
   const latestNotices = filtered.slice(0, 5);
 
   return (
-    <section className="bg-transparent relative z-10 pb-8">
+    <section className="bg-transparent relative z-10 pb-0">
       <div className="custom-container">
         {/* Categories Tab selector */}
         <div className="flex justify-center mb-4 select-none">

@@ -2,6 +2,7 @@
 
 import React from "react";
 import Link from "next/link";
+import Image from "next/image";
 import {
   Building2,
   Compass,
@@ -23,7 +24,9 @@ import { useLanguage } from "@/lib/LanguageContext";
 import {
   BuildingConstructionWatermark,
   EgpCardWatermark,
+  EgpWatermarkLogo,
 } from "@/components/ServiceCardWatermarks";
+import BtcLogoMark from "@/assets/icon/fav-logo.svg";
 
 const buildingDesignServices = [
   {
@@ -91,10 +94,10 @@ const buildingDesignServices = [
 const egpTenderServices = [
   {
     no: "01",
-    titleEn: "e-GP Registration",
+    titleEn: "EGP Registration",
     titleBn: "ই-জিপি রেজিস্ট্রেশন",
     descEn:
-      "End-to-end e-GP portal registration, document verification, and contractor profile activation.",
+      "End-to-end EGP portal registration, document verification, and contractor profile activation.",
     descBn:
       "সম্পূর্ণ ই-জিপি পোর্টাল রেজিস্ট্রেশন, ডকুমেন্ট যাচাই ও ঠিকাদার প্রোফাইল অ্যাক্টিভেশন সেবা।",
     icon: UserCheck,
@@ -155,7 +158,7 @@ const Services: React.FC = () => {
   const { isBn, t } = useLanguage();
 
   return (
-    <section id="services" className="offer py-20">
+    <section id="services" className="offer pt-[52px] pb-20">
       <div className="custom-container mx-auto px-3">
         <div className="offer_wrapper relative bg-shade-1 lg:rounded-[80px] rounded-[40px] lg:py-[52px] py-[32px] px-4 sm:px-6 lg:px-[40px] overflow-hidden border border-emerald-200/70">
           {/* Shape 1 SVG */}
@@ -233,7 +236,7 @@ const Services: React.FC = () => {
             >
               {t(
                 "একই ছাদের নিচে সম্পূর্ণ বিল্ডিং ডিজাইন সমাধান এবং পেশাদার ই-জিপি টেন্ডার কনসালটেন্সি",
-                "Complete Building Design Solutions & Professional e-GP Tender Consultancy Under One Roof"
+                "Complete Building Design Solutions & Professional EGP Tender Consultancy Under One Roof"
               )}
             </p>
           </div>
@@ -242,10 +245,19 @@ const Services: React.FC = () => {
           <div className="relative z-10 grid grid-cols-1 lg:grid-cols-2 gap-6 lg:gap-8 items-stretch">
             {/* LEFT COLUMN: Building Technology & Consultant */}
             <div className="bg-white/95 backdrop-blur-xs rounded-[28px] border border-emerald-200/90 shadow-lg shadow-emerald-950/5 overflow-hidden flex flex-col">
-              <div className="bg-gradient-to-r from-[#1f5c3a] via-primary to-[#438e53] px-6 py-5 text-white">
-                <div className="flex items-start justify-between gap-3">
-                  <div>
-                    <div className="inline-flex items-center gap-1.5 bg-white/15 border border-white/25 px-3 py-1 rounded-full text-[11px] font-bold uppercase tracking-wider mb-2.5">
+              <div className="bg-gradient-to-r from-[#1f5c3a] via-primary to-[#438e53] px-5 sm:px-6 py-5 text-white">
+                <div className="flex items-center gap-3.5 sm:gap-4">
+                  <div className="w-13 h-13 sm:w-15 sm:h-15 rounded-2xl bg-white/95 border border-white/60 shadow-sm flex items-center justify-center p-1.5 shrink-0">
+                    <Image
+                      src={BtcLogoMark}
+                      alt="BTC Logo"
+                      width={48}
+                      height={56}
+                      className="h-full w-auto object-contain"
+                    />
+                  </div>
+                  <div className="min-w-0">
+                    <div className="inline-flex items-center gap-1.5 bg-white/15 border border-white/25 px-3 py-1 rounded-full text-[11px] font-bold uppercase tracking-wider mb-2">
                       <Building2 className="w-3.5 h-3.5" />
                       <span>
                         {t("বিল্ডিং ডিজাইন সেবা", "Building Design Services")}
@@ -328,17 +340,20 @@ const Services: React.FC = () => {
               </div>
             </div>
 
-            {/* RIGHT COLUMN: S. Alom e-GP Tender Consultant */}
+            {/* RIGHT COLUMN: S. Alom EGP Tender Consultant */}
             <div className="bg-white/95 backdrop-blur-xs rounded-[28px] border border-emerald-200/90 shadow-lg shadow-emerald-950/5 overflow-hidden flex flex-col">
-              <div className="bg-gradient-to-r from-[#0f3d2e] via-[#1b5e3f] to-primary px-6 py-5 text-white">
-                <div className="flex items-start justify-between gap-3">
-                  <div>
-                    <div className="inline-flex items-center gap-1.5 bg-white/15 border border-white/25 px-3 py-1 rounded-full text-[11px] font-bold uppercase tracking-wider mb-2.5">
+              <div className="bg-gradient-to-r from-[#0f3d2e] via-[#1b5e3f] to-primary px-5 sm:px-6 py-5 text-white">
+                <div className="flex items-center gap-3.5 sm:gap-4">
+                  <div className="h-13 sm:h-15 px-2.5 rounded-2xl bg-white/95 border border-white/60 shadow-sm flex items-center justify-center shrink-0">
+                    <EgpWatermarkLogo className="h-7 sm:h-9 w-auto object-contain" />
+                  </div>
+                  <div className="min-w-0">
+                    <div className="inline-flex items-center gap-1.5 bg-white/15 border border-white/25 px-3 py-1 rounded-full text-[11px] font-bold uppercase tracking-wider mb-2">
                       <ShieldCheck className="w-3.5 h-3.5" />
                       <span>
                         {t(
                           "ই-জিপি টেন্ডার ও লাইসেন্স সেবা",
-                          "e-GP Tender & License Services"
+                          "EGP Tender & License Services"
                         )}
                       </span>
                     </div>
@@ -349,7 +364,7 @@ const Services: React.FC = () => {
                     >
                       {t(
                         "এস. আলম ইজিপি-টেন্ডার কন্সালটেন্ট",
-                        "S. Alom e-GP Tender Consultant"
+                        "S. Alom EGP Tender Consultant"
                       )}
                     </h3>
                   </div>
@@ -403,7 +418,7 @@ const Services: React.FC = () => {
                   >
                     {t(
                       "বিশ্বস্ত ই-জিপি ও লাইসেন্সিং পার্টনার",
-                      "Trusted e-GP & Licensing Partner"
+                      "Trusted EGP & Licensing Partner"
                     )}
                   </span>
                   <Link

@@ -147,7 +147,7 @@ const Footer: React.FC = () => {
                     <div className="text-[11px] font-bold text-slate-500 mt-0.5">
                       {t(
                         "ই-জিপি টেন্ডার সাবমিশন, লাইসেন্স ও রেজিস্ট্রেশন সেবা",
-                        "e-GP Tender Submission, Enlistment & Licensing"
+                        "EGP Tender Submission, Enlistment & Licensing"
                       )}
                     </div>
                   </div>

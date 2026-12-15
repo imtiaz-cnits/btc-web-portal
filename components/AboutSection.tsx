@@ -146,7 +146,7 @@ const AboutSection: React.FC = () => {
               >
                 {t(
                   "আমরা সয়েল টেস্ট, আর্কিটেকচারাল ডিজাইন, স্ট্রাকচারাল ডিজাইন, ইন্টেরিয়র ডিজাইন, ডিজিটাল ল্যান্ড সার্ভে এবং ই-জিপি টেন্ডার কনসালটেন্সিসহ নির্মাণ খাতের সকল আধুনিক ও মানসম্মত সেবা প্রদানে বিশেষজ্ঞ। আমাদের অভিজ্ঞ ও দক্ষ টিম প্রতিটি প্রজেক্টে নিখুঁত পরিকল্পনা, সৃজনশীলতা এবং সর্বোচ্চ গুণগত মান নিশ্চিত করতে প্রতিশ্রুতিবদ্ধ। নির্মাণ ও টেন্ডার প্রক্রিয়ার প্রতিটি ধাপে আমরা আধুনিক সমাধান ও নির্ভরযোগ্য সেবা দিয়ে আপনার স্বপ্নকে বাস্তবে রূপ দিই।",
-                  "We specialize in delivering top-tier construction services, including soil testing, architectural design, structural design, interior design, digital land surveys, and e-GP tender consultancy. Our expert team is committed to ensuring the success of your projects with precision, creativity, and a focus on quality—transforming your vision into reality."
+                  "We specialize in delivering top-tier construction services, including soil testing, architectural design, structural design, interior design, digital land surveys, and EGP tender consultancy. Our expert team is committed to ensuring the success of your projects with precision, creativity, and a focus on quality—transforming your vision into reality."
                 )}
               </p>
               <div className="flex justify-center lg:justify-start">

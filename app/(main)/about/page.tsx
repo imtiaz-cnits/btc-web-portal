@@ -216,7 +216,7 @@ const AboutPage: React.FC = () => {
                   >
                     {t(
                       "দক্ষতা ও উদ্ভাবনের লক্ষ্যে আধুনিক নির্মাণ প্রযুক্তি, সরঞ্জাম, প্রকৌশল ডিজাইন এবং পেশাদার ই-জিপি টেন্ডার কনসালটেন্সি সেবায় আমরা দীর্ঘ ১১ বছর ধরে নিরলসভাবে কাজ করে যাচ্ছি।",
-                      "Utilizing advanced construction tools, engineering design excellence, and trusted e-GP tender consultancy for over 11 years with efficiency and innovation."
+                      "Utilizing advanced construction tools, engineering design excellence, and trusted EGP tender consultancy for over 11 years with efficiency and innovation."
                     )}
                   </div>
                 </div>
@@ -245,7 +245,7 @@ const AboutPage: React.FC = () => {
                     <span>
                       {t(
                         "এস. আলম ইজিপি-টেন্ডার কন্সালটেন্ট",
-                        "S. Alom e-GP Tender Consultant"
+                        "S. Alom EGP Tender Consultant"
                       )}
                     </span>
                   </span>
@@ -287,7 +287,7 @@ const AboutPage: React.FC = () => {
                       isBn ? "font-bangla" : "uppercase tracking-wide font-primary"
                     }`}
                   >
-                    <span>{t("ই-জিপি নোটিশ দেখুন", "Browse e-GP Notices")}</span>
+                    <span>{t("ই-জিপি নোটিশ দেখুন", "Browse EGP Notices")}</span>
                     <ArrowUpRight className="w-4 h-4 text-primary" />
                   </Link>
                 </div>
@@ -343,13 +343,13 @@ const AboutPage: React.FC = () => {
       <div className="project_overview mt-[48px]">
         <div className="custom-container">
           <div className="count_container space-y-10">
-            {/* Full-Width Counter Grid at Top (Ordered: Total e-GP Clients, Total Design Clients, Total Projects, Success Rate) */}
+            {/* Full-Width Counter Grid at Top (Ordered: Total EGP Clients, Total Design Clients, Total Projects, Success Rate) */}
             <div className="w-full">
               <div
                 ref={counterStatsRef}
                 className="stats grid grid-cols-2 lg:grid-cols-4 gap-4 sm:gap-5 w-full"
               >
-                {/* 1. Total e-GP Clients = 1,200 */}
+                {/* 1. Total EGP Clients = 1,200 */}
                 <div className="stats_item counter_box1 flex flex-col items-center justify-center bg-[var(--secondary-color)] py-6 px-3 rounded-xl text-center shadow-md border border-emerald-100">
                   <h2 className="count flex items-center gap-1 text-[26px] sm:text-[34px] xl:text-[40px] font-primary font-bold whitespace-nowrap">
                     <span
@@ -365,7 +365,7 @@ const AboutPage: React.FC = () => {
                       isBn ? "font-bangla" : "font-[var(--secondary-font)] uppercase"
                     }`}
                   >
-                    {t("মোট ই-জিপি ক্লায়েন্ট", "Total e-GP Clients")}
+                    {t("মোট ই-জিপি ক্লায়েন্ট", "Total EGP Clients")}
                   </p>
                 </div>
 
@@ -461,7 +461,7 @@ const AboutPage: React.FC = () => {
                   >
                     {t(
                       "আমরা সয়েল টেস্ট, আর্কিটেকচারাল ডিজাইন, স্ট্রাকচারাল ডিজাইন, ইন্টেরিয়র ডিজাইন, ডিজিটাল ল্যান্ড সার্ভে এবং ই-জিপি টেন্ডার কনসালটেন্সিসহ নির্মাণ খাতের সকল আধুনিক ও মানসম্মত সেবা প্রদানে বিশেষজ্ঞ। আমাদের অভিজ্ঞ ও দক্ষ টিম প্রতিটি প্রজেক্টে নিখুঁত পরিকল্পনা, সৃজনশীলতা এবং সর্বোচ্চ গুণগত মান নিশ্চিত করতে প্রতিশ্রুতিবদ্ধ। নির্মাণ ও টেন্ডার প্রক্রিয়ার প্রতিটি ধাপে আমরা আধুনিক সমাধান ও নির্ভরযোগ্য সেবা দিয়ে আপনার স্বপ্নকে বাস্তবে রূপ দিই।",
-                      "We specialize in delivering top-tier construction services, including soil testing, architectural design, structural design, interior design, digital land surveys, and e-GP tender consultancy. Our expert team is committed to ensuring the success of your projects with precision, creativity, and a focus on quality—transforming your vision into reality."
+                      "We specialize in delivering top-tier construction services, including soil testing, architectural design, structural design, interior design, digital land surveys, and EGP tender consultancy. Our expert team is committed to ensuring the success of your projects with precision, creativity, and a focus on quality—transforming your vision into reality."
                     )}
                   </p>
                 </div>
@@ -482,7 +482,7 @@ const AboutPage: React.FC = () => {
                     >
                       {t(
                         "সততা, নির্ভরযোগ্যতা এবং কাজের উৎকর্ষতার ভিত্তিতে প্রতিষ্ঠিত বিটিসি (BTC) বর্তমানে নির্মাণ ও ই-জিপি কনসালটেন্সি খাতে একটি আস্থার নাম। আমাদের দক্ষ প্রকৌশলী ও পেশাদার টিম দীর্ঘ অভিজ্ঞতা ও আন্তরিকতার সাথে এমন মানসম্মত প্রজেক্ট ও সেবা প্রদান করে, যা সময়ের পরীক্ষায় উত্তীর্ণ হয়।",
-                        "Founded on the principles of integrity, reliability, and excellence, BTC has grown into a trusted name in construction and e-GP consultancy. Our skilled engineers and professionals bring together expertise and passion to deliver projects that stand the test of time."
+                        "Founded on the principles of integrity, reliability, and excellence, BTC has grown into a trusted name in construction and EGP consultancy. Our skilled engineers and professionals bring together expertise and passion to deliver projects that stand the test of time."
                       )}
                     </p>
                   </div>
@@ -501,7 +501,7 @@ const AboutPage: React.FC = () => {
                     >
                       {t(
                         "আবাসিক ভবন থেকে শুরু করে বাণিজ্যিক কমপ্লেক্স, শিল্প প্রতিষ্ঠান এবং সকল সরকারি দপ্তরের ই-জিপি টেন্ডার ও লাইসেন্স সেবা—আমরা আপনার প্রয়োজন অনুযায়ী সম্পূর্ণ ও আধুনিক সমাধান প্রদান করি। নতুন নির্মাণ, ডিজাইন, সংস্কার কিংবা টেন্ডার সাবমিশন—প্রতিটি কাজ আমরা সর্বোচ্চ যত্ন ও নির্ভুলতার সাথে সম্পন্ন করি।",
-                        "From residential homes to commercial buildings, industrial facilities, and government department e-GP tender and licensing services, we deliver tailored construction and consultancy solutions executed to perfection."
+                        "From residential homes to commercial buildings, industrial facilities, and government department EGP tender and licensing services, we deliver tailored construction and consultancy solutions executed to perfection."
                       )}
                     </p>
                   </div>

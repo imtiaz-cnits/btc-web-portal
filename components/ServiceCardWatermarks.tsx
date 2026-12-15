@@ -1,4 +1,6 @@
 import React from "react";
+import Image from "next/image";
+import BtcLogoMark from "@/assets/icon/fav-logo.svg";
 
 interface BlueprintCornerFrameProps {
   children: React.ReactNode;
@@ -159,14 +161,14 @@ export const BuildingConstructionLogoSvg: React.FC<{ className?: string }> = ({
 };
 
 /**
- * Reusable print e-GP watermark logo (used beside S. Alom hero titles).
+ * Reusable print EGP watermark logo (used beside S. Alom hero titles).
  */
 export const EgpWatermarkLogo: React.FC<{ className?: string }> = ({
   className = "h-8 w-auto object-contain",
 }) => (
   <img
     src="/assets/icon/watermark.png"
-    alt="e-GP Logo"
+    alt="EGP Logo"
     decoding="async"
     className={className}
     onError={(e) => {
@@ -192,7 +194,25 @@ export const BuildingConstructionWatermark: React.FC = () => (
 );
 
 /**
- * Print page e-GP copyright watermark logo for the right card of WHAT WE OFFER sections.
+ * BTC logo mark watermark for the S. Alom EGP Tender Consultant card in Notice page WHAT WE OFFER.
+ */
+export const BtcLogoCardWatermark: React.FC = () => (
+  <div
+    aria-hidden="true"
+    className="pointer-events-none select-none absolute inset-0 flex items-center justify-center overflow-hidden z-0 opacity-[0.20]"
+  >
+    <Image
+      src={BtcLogoMark}
+      alt=""
+      width={300}
+      height={360}
+      className="w-[62%] max-w-[290px] h-auto object-contain"
+    />
+  </div>
+);
+
+/**
+ * Print page EGP copyright watermark logo for the right card of WHAT WE OFFER sections.
  */
 export const EgpCardWatermark: React.FC = () => (
   <div

@@ -2,7 +2,9 @@
 
 import React, { useState, useEffect, useRef, useMemo } from "react";
 import Link from "next/link";
+import Image from "next/image";
 import NoticeTable from "@/components/NoticeTable";
+import BtcLogoMark from "@/assets/icon/fav-logo.svg";
 import PageBackgroundWatermark, {
   NoticeSectionAccentIcons,
 } from "@/components/PageBackgroundWatermark";
@@ -12,7 +14,7 @@ import { useCounter } from "@/lib/hooks/use-gsap";
 import { useLanguage } from "@/lib/LanguageContext";
 import {
   BlueprintCornerFrame,
-  BuildingConstructionWatermark,
+  BtcLogoCardWatermark,
   EgpCardWatermark,
   EgpWatermarkLogo,
 } from "@/components/ServiceCardWatermarks";
@@ -53,10 +55,10 @@ interface EgpNoticeClientProps {
 const egpConsultancyServices = [
   {
     no: "01",
-    titleEn: "e-GP Registration",
+    titleEn: "EGP Registration",
     titleBn: "ই-জিপি রেজিস্ট্রেশন",
     descEn:
-      "End-to-end e-GP portal registration, document verification, and contractor profile activation.",
+      "End-to-end EGP portal registration, document verification, and contractor profile activation.",
     descBn:
       "সম্পূর্ণ ই-জিপি পোর্টাল রেজিস্ট্রেশন, ডকুমেন্ট যাচাই ও ঠিকাদার প্রোফাইল অ্যাক্টিভেশন সেবা।",
     icon: UserCheck,
@@ -224,28 +226,54 @@ export default function EgpNoticeClient({
           {/* Blueprint Corner-Framed Hero Title (Centered, Uppercase, Red & Purple White-Outlined) + Tabs System */}
           <div className="tab_section pt-4 pb-3 relative z-10">
             <div className="custom-container text-center">
-              <div className="text-center mb-3.5">
+              <div className="w-full max-w-[1360px] mx-auto flex flex-col md:flex-row items-center justify-center gap-3 md:gap-5 lg:gap-7 text-center mb-3.5">
+                {/* Desktop Left Company Logo (BTC — matches title box height, dynamically responsive) */}
+                <div className="hidden md:flex items-center justify-center shrink-0">
+                  <Image
+                    src={BtcLogoMark}
+                    alt="BTC Logo"
+                    width={104}
+                    height={126}
+                    priority
+                    className="h-[88px] lg:h-[108px] xl:h-[120px] w-auto object-contain drop-shadow-xs"
+                  />
+                </div>
+
+                {/* Mobile Responsive Logos Row */}
+                <div className="flex md:hidden items-center justify-center gap-4">
+                  <Image
+                    src={BtcLogoMark}
+                    alt="BTC Logo"
+                    width={48}
+                    height={58}
+                    priority
+                    className="h-[42px] sm:h-[52px] w-auto object-contain drop-shadow-xs"
+                  />
+                  <span
+                    aria-hidden="true"
+                    className="w-[1.5px] h-7 bg-gradient-to-b from-transparent via-primary/50 to-transparent"
+                  />
+                  <EgpWatermarkLogo className="h-[34px] sm:h-[42px] w-auto object-contain drop-shadow-xs" />
+                </div>
+
                 <BlueprintCornerFrame>
                   <div className="flex flex-col items-center text-center gap-1.5">
-                    <div className="inline-flex items-center justify-center gap-2 sm:gap-3 max-w-full">
-                      <EgpWatermarkLogo className="h-[28px] sm:h-[36px] lg:h-[42px] w-auto object-contain shrink-0 drop-shadow-xs" />
-                      <h2
-                        className={`hero-outline-text text-[24px] sm:text-[32px] lg:text-[38px] font-extrabold uppercase text-[#dc2626] mb-0 leading-[1.2] tracking-tight ${
-                          isBn ? "font-bangla" : "font-primary"
-                        }`}
-                      >
-                        {t(
-                          "এস. আলম ইজিপি-টেন্ডার কনসালটেন্ট",
-                          "S. ALOM E-GP TENDER CONSULTANT"
-                        )}
-                      </h2>
-                    </div>
+                    <h2
+                      className={`hero-outline-text text-[24px] sm:text-[32px] lg:text-[38px] font-extrabold uppercase text-[#dc2626] mb-0 leading-[1.2] tracking-tight ${
+                        isBn ? "font-bangla" : "font-primary"
+                      }`}
+                    >
+                      {t(
+                        "এস. আলম ইজিপি-টেন্ডার কনসালটেন্ট",
+                        "S. ALOM EGP TENDER CONSULTANT"
+                      )}
+                    </h2>
                     <h1
                       className={`hero-outline-text text-[23px] sm:text-[30px] lg:text-[35px] font-extrabold uppercase text-[#7e22ce] mb-0 leading-[1.2] tracking-tight ${
                         isBn ? "font-bangla" : "font-primary"
                       }`}
                     >
-                      {t("ইজিপি টেন্ডার নোটিশ", "E-GP TENDER NOTICES")}
+                      {t("ইজিপি টেন্ডার নোটিশ", "EGP TENDER NOTICES")}
                     </h1>
                     <div
                       className={`inline-flex items-center justify-center bg-white px-5 sm:px-7 py-1.5 rounded-full border border-emerald-200/80 shadow-sm text-[13.5px] sm:text-[15.5px] font-bold uppercase text-emerald-800 mt-1.5 leading-snug ${
@@ -259,6 +287,11 @@ export default function EgpNoticeClient({
                     </div>
                   </div>
                 </BlueprintCornerFrame>
+
+                {/* Desktop Right Company Logo (EGP — matches title box height, dynamically responsive) */}
+                <div className="hidden md:flex items-center justify-center shrink-0">
+                  <EgpWatermarkLogo className="h-[62px] lg:h-[76px] xl:h-[84px] w-auto object-contain drop-shadow-xs" />
+                </div>
               </div>
 
               <div className="inline-flex flex-wrap justify-center gap-1.5 bg-white/90 backdrop-blur-sm p-1.5 rounded-xl border border-emerald-200/70 shadow-sm">
@@ -351,7 +384,7 @@ export default function EgpNoticeClient({
                     isBn ? "font-bangla" : "font-primary"
                   }`}
                 >
-                  {t("এস. আলম ই-জিপি সেবাসমূহ", "S. Alom e-GP Services")}
+                  {t("এস. আলম ই-জিপি সেবাসমূহ", "S. Alom EGP Services")}
                 </h2>
                 <p
                   className={`text-[14.5px] sm:text-[15.5px] text-text-2 mt-1.5 max-w-[640px] mx-auto ${
@@ -360,7 +393,7 @@ export default function EgpNoticeClient({
                 >
                   {t(
                     "ই-জিপি টেন্ডার সাবমিশন, রেজিস্ট্রেশন ও সকল সরকারি ডিপার্টমেন্টের নতুন লাইসেন্স প্রোফাইল সেবা",
-                    "Complete e-GP Tender Submission, Registration & New Government Department License Profile Services"
+                    "Complete EGP Tender Submission, Registration & New Government Department License Profile Services"
                   )}
                 </p>
               </div>
@@ -369,30 +402,43 @@ export default function EgpNoticeClient({
               <div className="relative z-10 grid grid-cols-1 lg:grid-cols-2 gap-6 lg:gap-8 items-stretch">
                 {/* LEFT CARD */}
                 <div className="h-full bg-white/95 backdrop-blur-xs rounded-[28px] border border-emerald-200/90 shadow-lg shadow-emerald-950/5 overflow-hidden flex flex-col">
-                  <div className="bg-gradient-to-r from-[#0f3d2e] via-[#1b5e3f] to-primary px-6 py-5 text-white shrink-0">
-                    <div className="inline-flex items-center gap-1.5 bg-white/15 border border-white/25 px-3 py-1 rounded-full text-[11px] font-bold uppercase tracking-wider mb-2.5">
-                      <ShieldCheck className="w-3.5 h-3.5" />
-                      <span>
-                        {t(
-                          "ই-জিপি টেন্ডার ও লাইসেন্স সেবা",
-                          "e-GP Tender & License Services"
-                        )}
-                      </span>
+                  <div className="bg-gradient-to-r from-[#0f3d2e] via-[#1b5e3f] to-primary px-5 sm:px-6 py-5 text-white shrink-0">
+                    <div className="flex items-center gap-3.5 sm:gap-4">
+                      <div className="w-13 h-13 sm:w-15 sm:h-15 rounded-2xl bg-white/95 border border-white/60 shadow-sm flex items-center justify-center p-1.5 shrink-0">
+                        <Image
+                          src={BtcLogoMark}
+                          alt="BTC Logo"
+                          width={48}
+                          height={56}
+                          className="h-full w-auto object-contain"
+                        />
+                      </div>
+                      <div className="min-w-0">
+                        <div className="inline-flex items-center gap-1.5 bg-white/15 border border-white/25 px-3 py-1 rounded-full text-[11px] font-bold uppercase tracking-wider mb-2">
+                          <ShieldCheck className="w-3.5 h-3.5" />
+                          <span>
+                            {t(
+                              "ই-জিপি টেন্ডার ও লাইসেন্স সেবা",
+                              "EGP Tender & License Services"
+                            )}
+                          </span>
+                        </div>
+                        <h3
+                          className={`text-[20px] sm:text-[23px] font-bold leading-snug text-white ${
+                            isBn ? "font-bangla" : "font-primary"
+                          }`}
+                        >
+                          {t(
+                            "এস. আলম ইজিপি-টেন্ডার কনসালটেন্ট",
+                            "S. Alom EGP Tender Consultant"
+                          )}
+                        </h3>
+                      </div>
                     </div>
-                    <h3
-                      className={`text-[20px] sm:text-[23px] font-bold leading-snug text-white ${
-                        isBn ? "font-bangla" : "font-primary"
-                      }`}
-                    >
-                      {t(
-                        "এস. আলম ইজিপি-টেন্ডার কনসালটেন্ট",
-                        "S. Alom e-GP Tender Consultant"
-                      )}
-                    </h3>
                   </div>
 
                   <div className="relative p-5 sm:p-6 flex-1 flex flex-col justify-between gap-4 overflow-hidden">
-                    <BuildingConstructionWatermark />
+                    <BtcLogoCardWatermark />
                     <div className="relative z-10 flex-1 flex flex-col justify-between gap-3">
                       {egpConsultancyServices.map((service) => {
                         const Icon = service.icon;
@@ -438,7 +484,7 @@ export default function EgpNoticeClient({
                       >
                         {t(
                           "বিশ্বস্ত ই-জিপি ও লাইসেন্সিং পার্টনার",
-                          "Trusted e-GP & Licensing Partner"
+                          "Trusted EGP & Licensing Partner"
                         )}
                       </span>
                       <Link
@@ -456,23 +502,30 @@ export default function EgpNoticeClient({
 
                 {/* RIGHT CARD: নতুন লাইসেন্স এর তালিকা (1-Column Clean List View) */}
                 <div className="h-full bg-white/95 backdrop-blur-xs rounded-[28px] border border-emerald-200/90 shadow-lg shadow-emerald-950/5 overflow-hidden flex flex-col">
-                  <div className="bg-gradient-to-r from-[#1f5c3a] via-primary to-[#438e53] px-6 py-5 text-white shrink-0">
-                    <div className="inline-flex items-center gap-1.5 bg-white/15 border border-white/25 px-3 py-1 rounded-full text-[11px] font-bold uppercase tracking-wider mb-2.5">
-                      <FileCheck2 className="w-3.5 h-3.5" />
-                      <span>
-                        {t(
-                          "সরকারি দপ্তর তালিকাভুক্তি",
-                          "Government Department Enlistment"
-                        )}
-                      </span>
+                  <div className="bg-gradient-to-r from-[#1f5c3a] via-primary to-[#438e53] px-5 sm:px-6 py-5 text-white shrink-0">
+                    <div className="flex items-center gap-3.5 sm:gap-4">
+                      <div className="h-13 sm:h-15 px-2.5 rounded-2xl bg-white/95 border border-white/60 shadow-sm flex items-center justify-center shrink-0">
+                        <EgpWatermarkLogo className="h-7 sm:h-9 w-auto object-contain" />
+                      </div>
+                      <div className="min-w-0">
+                        <div className="inline-flex items-center gap-1.5 bg-white/15 border border-white/25 px-3 py-1 rounded-full text-[11px] font-bold uppercase tracking-wider mb-2">
+                          <FileCheck2 className="w-3.5 h-3.5" />
+                          <span>
+                            {t(
+                              "সরকারি দপ্তর তালিকাভুক্তি",
+                              "Government Department Enlistment"
+                            )}
+                          </span>
+                        </div>
+                        <h3
+                          className={`text-[20px] sm:text-[23px] font-bold leading-snug text-white ${
+                            isBn ? "font-bangla" : "font-primary"
+                          }`}
+                        >
+                          {t("নতুন লাইসেন্স এর তালিকা", "New License Department List")}
+                        </h3>
+                      </div>
                     </div>
-                    <h3
-                      className={`text-[20px] sm:text-[23px] font-bold leading-snug text-white ${
-                        isBn ? "font-bangla" : "font-primary"
-                      }`}
-                    >
-                      {t("নতুন লাইসেন্স এর তালিকা", "New License Department List")}
-                    </h3>
                   </div>
 
                   <div className="relative p-5 sm:p-6 flex-1 flex flex-col justify-between gap-4 overflow-hidden">
@@ -586,7 +639,7 @@ export default function EgpNoticeClient({
                   >
                     {t(
                       "বিল্ডিং ডিজাইন এবং টেন্ডার সংক্রান্ত সকল সেবা নিয়ে আপনাদের সাথে পথ চলা ১১ বছর চলছে।",
-                      "Walking together with you for 11 years with complete building design and e-GP tender services."
+                      "Walking together with you for 11 years with complete building design and EGP tender services."
                     )}
                   </div>
                 </div>
@@ -617,7 +670,7 @@ export default function EgpNoticeClient({
                         isBn ? "font-bangla" : "uppercase tracking-wider"
                       }`}
                     >
-                      {t("মোট ই-জিপি ক্লায়েন্ট", "Total e-GP Clients")}
+                      {t("মোট ই-জিপি ক্লায়েন্ট", "Total EGP Clients")}
                     </div>
                   </div>
 

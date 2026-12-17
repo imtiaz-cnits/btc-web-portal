@@ -666,7 +666,7 @@ export default function SingleNoticeClient({
           color: #000000 !important;
         }
         .pdf-page-box th:not(.print-office-name):not(.print-subtitle):not(.date-block-th) {
-          font-size: 15px !important;
+          font-size: 14.9px !important;
           font-weight: 700 !important;
           line-height: 1.2 !important;
           color: #000000 !important;
@@ -694,7 +694,7 @@ export default function SingleNoticeClient({
           line-height: 1.2 !important;
         }
         .pdf-page-box th.location-column {
-          font-size: 15px !important;
+          font-size: 14.9px !important;
         }
         .pdf-page-box td.location-column {
           font-size: 14.8px !important;
@@ -736,7 +736,7 @@ export default function SingleNoticeClient({
           line-height: 1.25 !important;
         }
         .pdf-page-box th.desc-column {
-          font-size: 15px !important;
+          font-size: 14.9px !important;
         }
         .pdf-page-box td.desc-column {
           font-size: 14.8px !important;
@@ -1627,7 +1627,7 @@ export default function SingleNoticeClient({
               }
               th:not(.print-office-name):not(.print-subtitle):not(.date-block-th),
               .print-container th:not(.print-office-name):not(.print-subtitle):not(.date-block-th) {
-                font-size: 15px !important;
+                font-size: 14.9px !important;
                 font-weight: 700 !important;
                 line-height: 1.2 !important;
                 text-align: center !important;
@@ -1679,7 +1679,7 @@ export default function SingleNoticeClient({
                 border-right: 1px solid #000000 !important;
               }
               .schedule-date-header {
-                font-size: 15px !important;
+                font-size: 14.9px !important;
                 line-height: 1.2 !important;
                 font-weight: 700 !important;
               }
@@ -1708,7 +1708,7 @@ export default function SingleNoticeClient({
                 line-height: 1.2 !important;
               }
               th.location-column, .print-container th.location-column {
-                font-size: 15px !important;
+                font-size: 14.9px !important;
               }
               td.location-column, .print-container td.location-column {
                 font-size: 14.8px !important;
@@ -1750,7 +1750,7 @@ export default function SingleNoticeClient({
                 line-height: 1.25 !important;
               }
               th.desc-column, .print-container th.desc-column {
-                font-size: 15px !important;
+                font-size: 14.9px !important;
               }
               td.desc-column, .print-container td.desc-column {
                 font-size: 14.8px !important;
@@ -2564,7 +2564,7 @@ export default function SingleNoticeClient({
                       >
                         {!hasSl && (
                           <th
-                            className="p-2 font-bold border border-gray-400 text-[15px] text-center whitespace-nowrap"
+                            className="p-2 font-bold border border-gray-400 text-[14.9px] text-center whitespace-nowrap"
                             style={{
                               backgroundColor: resolvedHeaderBg,
                               color: "#000000",
@@ -2596,7 +2596,7 @@ export default function SingleNoticeClient({
                           return (
                             <th
                               key={idx}
-                              className={`p-2 font-bold border border-gray-400 text-[15px] text-center ${isDesc
+                              className={`p-2 font-bold border border-gray-400 text-[14.9px] text-center ${isDesc
                                 ? "desc-column w-[32%] min-w-[220px] print:w-auto whitespace-normal"
                                 : isLocation
                                   ? "location-column w-[1%] print:w-[1%] whitespace-nowrap text-center"
@@ -3559,7 +3559,7 @@ export default function SingleNoticeClient({
                             >
                               {!hasSl && (
                                 <th
-                                  className="p-2 font-bold border border-gray-400 text-[15px] whitespace-nowrap text-center"
+                                  className="p-2 font-bold border border-gray-400 text-[14.9px] whitespace-nowrap text-center"
                                   style={{
                                     backgroundColor: resolvedHeaderBg,
                                     color: "#000000",
@@ -3579,7 +3579,7 @@ export default function SingleNoticeClient({
                                 return (
                                   <th
                                     key={idx}
-                                    className={`p-2 font-bold border border-gray-400 text-[15px] text-center ${isDesc
+                                    className={`p-2 font-bold border border-gray-400 text-[14.9px] text-center ${isDesc
                                       ? "desc-column w-[30%] min-w-[220px] print:w-auto whitespace-normal"
                                       : isLocation
                                         ? "location-column w-[1%] print:w-[1%] whitespace-nowrap text-center"

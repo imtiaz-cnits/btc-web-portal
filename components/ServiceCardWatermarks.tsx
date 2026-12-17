@@ -1,6 +1,6 @@
 import React from "react";
 import Image from "next/image";
-import BtcLogoMark from "@/assets/icon/fav-logo.svg";
+import BtcFullLogo from "@/assets/icon/Logo.svg";
 
 interface BlueprintCornerFrameProps {
   children: React.ReactNode;
@@ -194,7 +194,7 @@ export const BuildingConstructionWatermark: React.FC = () => (
 );
 
 /**
- * BTC logo mark watermark for the S. Alom EGP Tender Consultant card in Notice page WHAT WE OFFER.
+ * Full BTC logo watermark for the left card in WHAT WE OFFER / S. Alom EGP Services sections.
  */
 export const BtcLogoCardWatermark: React.FC = () => (
   <div
@@ -202,11 +202,11 @@ export const BtcLogoCardWatermark: React.FC = () => (
     className="pointer-events-none select-none absolute inset-0 flex items-center justify-center overflow-hidden z-0 opacity-[0.20]"
   >
     <Image
-      src={BtcLogoMark}
+      src={BtcFullLogo}
       alt=""
-      width={300}
-      height={360}
-      className="w-[62%] max-w-[290px] h-auto object-contain"
+      width={380}
+      height={128}
+      className="w-[82%] max-w-[380px] h-auto object-contain"
     />
   </div>
 );

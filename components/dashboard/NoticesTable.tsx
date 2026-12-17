@@ -2856,7 +2856,7 @@ export default function NoticesTable({ notices, startIndex, now, activeFilter }:
             }
             #pdf-render-capture th {
               border-color: #cbd5e1 !important;
-              font-size: 15px !important;
+              font-size: 14.9px !important;
             }
             #pdf-render-capture td {
               color: #000000 !important;
@@ -2941,7 +2941,7 @@ export default function NoticesTable({ notices, startIndex, now, activeFilter }:
                         {!hasSl && (
                           <th
                             style={{ backgroundColor: headerBg, color: getHeaderTextColorHex(headerBg) }}
-                            className="px-3 py-2 text-center font-bold border-r border-slate-300 text-[15px] tracking-wide"
+                            className="px-3 py-2 text-center font-bold border-r border-slate-300 text-[14.9px] tracking-wide"
                           >
                             SL No
                           </th>
@@ -2950,7 +2950,7 @@ export default function NoticesTable({ notices, startIndex, now, activeFilter }:
                           <th
                             key={i}
                             style={{ backgroundColor: headerBg, color: getHeaderTextColorHex(headerBg) }}
-                            className={`px-3 py-2 font-bold border-r border-slate-300 text-[15px] tracking-wide ${(h || "").toLowerCase().includes("winner") ? "text-center" : "text-left"}`}
+                            className={`px-3 py-2 font-bold border-r border-slate-300 text-[14.9px] tracking-wide ${(h || "").toLowerCase().includes("winner") ? "text-center" : "text-left"}`}
                           >
                             {formatNoticeHeaderLabel(h, quickViewNotice.category, table.type)}
                           </th>

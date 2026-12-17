@@ -4,7 +4,7 @@ import React, { useState, useEffect, useRef, useMemo } from "react";
 import Link from "next/link";
 import Image from "next/image";
 import NoticeTable from "@/components/NoticeTable";
-import BtcLogoMark from "@/assets/icon/fav-logo.svg";
+import BtcFullLogo from "@/assets/icon/Logo.svg";
 import PageBackgroundWatermark, {
   NoticeSectionAccentIcons,
 } from "@/components/PageBackgroundWatermark";
@@ -227,28 +227,14 @@ export default function EgpNoticeClient({
           <div className="tab_section pt-4 pb-3 relative z-10">
             <div className="custom-container text-center">
               <div className="w-full max-w-[1360px] mx-auto flex flex-col md:flex-row items-center justify-center gap-3 md:gap-5 lg:gap-7 text-center mb-3.5">
-                {/* Desktop Left Company Logo (BTC — matches title box height, dynamically responsive) */}
+                {/* Desktop Left Company Logo (EGP — matches title box height, dynamically responsive) */}
                 <div className="hidden md:flex items-center justify-center shrink-0">
-                  <Image
-                    src={BtcLogoMark}
-                    alt="BTC Logo"
-                    width={104}
-                    height={126}
-                    priority
-                    className="h-[88px] lg:h-[108px] xl:h-[120px] w-auto object-contain drop-shadow-xs"
-                  />
+                  <EgpWatermarkLogo className="h-[62px] lg:h-[76px] xl:h-[84px] w-auto object-contain drop-shadow-xs" />
                 </div>
 
-                {/* Mobile Responsive Logos Row */}
+                {/* Mobile Responsive Logos Row (Dual EGP Logos) */}
                 <div className="flex md:hidden items-center justify-center gap-4">
-                  <Image
-                    src={BtcLogoMark}
-                    alt="BTC Logo"
-                    width={48}
-                    height={58}
-                    priority
-                    className="h-[42px] sm:h-[52px] w-auto object-contain drop-shadow-xs"
-                  />
+                  <EgpWatermarkLogo className="h-[34px] sm:h-[42px] w-auto object-contain drop-shadow-xs" />
                   <span
                     aria-hidden="true"
                     className="w-[1.5px] h-7 bg-gradient-to-b from-transparent via-primary/50 to-transparent"
@@ -404,13 +390,13 @@ export default function EgpNoticeClient({
                 <div className="h-full bg-white/95 backdrop-blur-xs rounded-[28px] border border-emerald-200/90 shadow-lg shadow-emerald-950/5 overflow-hidden flex flex-col">
                   <div className="bg-gradient-to-r from-[#0f3d2e] via-[#1b5e3f] to-primary px-5 sm:px-6 py-5 text-white shrink-0">
                     <div className="flex items-center gap-3.5 sm:gap-4">
-                      <div className="w-13 h-13 sm:w-15 sm:h-15 rounded-2xl bg-white/95 border border-white/60 shadow-sm flex items-center justify-center p-1.5 shrink-0">
+                      <div className="h-13 sm:h-15 px-2.5 rounded-2xl bg-white/95 border border-white/60 shadow-sm flex items-center justify-center shrink-0">
                         <Image
-                          src={BtcLogoMark}
+                          src={BtcFullLogo}
                           alt="BTC Logo"
-                          width={48}
-                          height={56}
-                          className="h-full w-auto object-contain"
+                          width={114}
+                          height={38}
+                          className="h-7 sm:h-9 w-auto object-contain"
                         />
                       </div>
                       <div className="min-w-0">

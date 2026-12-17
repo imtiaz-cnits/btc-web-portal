@@ -22,11 +22,11 @@ import {
 } from "lucide-react";
 import { useLanguage } from "@/lib/LanguageContext";
 import {
-  BuildingConstructionWatermark,
+  BtcLogoCardWatermark,
   EgpCardWatermark,
   EgpWatermarkLogo,
 } from "@/components/ServiceCardWatermarks";
-import BtcLogoMark from "@/assets/icon/fav-logo.svg";
+import BtcFullLogo from "@/assets/icon/Logo.svg";
 
 const buildingDesignServices = [
   {
@@ -247,13 +247,13 @@ const Services: React.FC = () => {
             <div className="bg-white/95 backdrop-blur-xs rounded-[28px] border border-emerald-200/90 shadow-lg shadow-emerald-950/5 overflow-hidden flex flex-col">
               <div className="bg-gradient-to-r from-[#1f5c3a] via-primary to-[#438e53] px-5 sm:px-6 py-5 text-white">
                 <div className="flex items-center gap-3.5 sm:gap-4">
-                  <div className="w-13 h-13 sm:w-15 sm:h-15 rounded-2xl bg-white/95 border border-white/60 shadow-sm flex items-center justify-center p-1.5 shrink-0">
+                  <div className="h-13 sm:h-15 px-2.5 rounded-2xl bg-white/95 border border-white/60 shadow-sm flex items-center justify-center shrink-0">
                     <Image
-                      src={BtcLogoMark}
+                      src={BtcFullLogo}
                       alt="BTC Logo"
-                      width={48}
-                      height={56}
-                      className="h-full w-auto object-contain"
+                      width={114}
+                      height={38}
+                      className="h-7 sm:h-9 w-auto object-contain"
                     />
                   </div>
                   <div className="min-w-0">
@@ -278,7 +278,7 @@ const Services: React.FC = () => {
               </div>
 
               <div className="relative p-5 sm:p-6 flex-1 flex flex-col justify-between gap-3 overflow-hidden">
-                <BuildingConstructionWatermark />
+                <BtcLogoCardWatermark />
                 <div className="relative z-10 grid grid-cols-1 gap-3">
                   {buildingDesignServices.map((service) => {
                     const Icon = service.icon;

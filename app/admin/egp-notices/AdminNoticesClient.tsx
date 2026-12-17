@@ -305,7 +305,8 @@ export default function AdminNoticesClient({
       liveLtm: baseFiltered.filter(
         (n) =>
           isPublishedNow(n) &&
-          (n.category === "LTM" || n.type === "TEXT") &&
+          n.category === "LTM" &&
+          n.type !== "TEXT" &&
           (!n.lastDate || !isNoticeExpired(n.lastDate, nowDate))
       ).length,
       liveOtm: baseFiltered.filter(
@@ -347,7 +348,8 @@ export default function AdminNoticesClient({
       list = baseFiltered.filter(
         (n) =>
           isPublishedNow(n) &&
-          (n.category === "LTM" || n.type === "TEXT") &&
+          n.category === "LTM" &&
+          n.type !== "TEXT" &&
           (!n.lastDate || !isNoticeExpired(n.lastDate, nowDate))
       );
     } else if (filter === "live-otm") {

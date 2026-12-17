@@ -7,7 +7,7 @@ import {
   BlueprintCornerFrame,
   EgpWatermarkLogo,
 } from "@/components/ServiceCardWatermarks";
-import BtcLogoMark from "@/assets/icon/fav-logo.svg";
+import BtcFullLogo from "@/assets/icon/Logo.svg";
 
 interface Notice {
   id: string;
@@ -31,27 +31,27 @@ const Hero: React.FC<HeroProps> = () => {
     <div className="hero bg-transparent overflow-hidden pt-[18px] pb-[14px] relative z-10">
       <div className="custom-container mx-auto px-3">
         <div className="w-full max-w-[1360px] mx-auto flex flex-col md:flex-row items-center justify-center gap-3 md:gap-4 lg:gap-6 text-center">
-          {/* Desktop Left Company Logo (BTC — matches title box height, dynamically responsive) */}
+          {/* Desktop Left Company Logo (Full BTC Logo — matches title box height, dynamically responsive) */}
           <div className="hidden md:flex items-center justify-center shrink-0">
             <Image
-              src={BtcLogoMark}
+              src={BtcFullLogo}
               alt="BTC Logo"
-              width={96}
-              height={116}
+              width={210}
+              height={70}
               priority
-              className="h-[74px] lg:h-[90px] xl:h-[100px] w-auto object-contain drop-shadow-xs"
+              className="h-[46px] lg:h-[58px] xl:h-[66px] w-auto object-contain drop-shadow-xs"
             />
           </div>
 
           {/* Mobile Responsive Logos Row (matches EGP Notice page mobile hero) */}
           <div className="flex md:hidden items-center justify-center gap-4">
             <Image
-              src={BtcLogoMark}
+              src={BtcFullLogo}
               alt="BTC Logo"
-              width={48}
-              height={58}
+              width={132}
+              height={44}
               priority
-              className="h-[42px] sm:h-[52px] w-auto object-contain drop-shadow-xs"
+              className="h-[34px] sm:h-[42px] w-auto object-contain drop-shadow-xs"
             />
             <span
               aria-hidden="true"

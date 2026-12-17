@@ -683,7 +683,7 @@ function TablePdfPreview({
                     >
                       {!hasSl && (
                         <th
-                          className="p-2 font-bold text-[15px] capitalize text-center whitespace-nowrap"
+                          className="p-2 font-bold text-[14.9px] capitalize text-center whitespace-nowrap"
                           style={{
                             backgroundColor: resolvedHeaderBg,
                             color: "#000000",
@@ -715,7 +715,7 @@ function TablePdfPreview({
                         return (
                           <th
                             key={idx}
-                            className={`p-2 font-bold text-[15px] text-center ${isDesc
+                            className={`p-2 font-bold text-[14.9px] text-center ${isDesc
                                 ? "desc-column w-[32%] min-w-[220px] whitespace-normal"
                                 : isLocation
                                   ? "location-column w-[1%] whitespace-nowrap text-center"
@@ -1317,7 +1317,7 @@ function TableDownloadButton({
           color: #000000 !important;
         }
         .pdf-page-box th:not(.print-office-name):not(.print-subtitle):not(.date-block-th) {
-          font-size: 15px !important;
+          font-size: 14.9px !important;
           font-weight: 700 !important;
           line-height: 1.2 !important;
           color: #000000 !important;
@@ -1345,7 +1345,7 @@ function TableDownloadButton({
           line-height: 1.2 !important;
         }
         .pdf-page-box th.location-column {
-          font-size: 15px !important;
+          font-size: 14.9px !important;
         }
         .pdf-page-box td.location-column {
           font-size: 14.8px !important;
@@ -1387,7 +1387,7 @@ function TableDownloadButton({
           line-height: 1.25 !important;
         }
         .pdf-page-box th.desc-column {
-          font-size: 15px !important;
+          font-size: 14.9px !important;
         }
         .pdf-page-box td.desc-column {
           font-size: 14.8px !important;

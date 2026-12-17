@@ -244,7 +244,7 @@ const AboutPage: React.FC = () => {
                     <ShieldCheck className="w-4 h-4 text-emerald-600 shrink-0" />
                     <span>
                       {t(
-                        "এস. আলম ইজিপি-টেন্ডার কন্সালটেন্ট",
+                        "এস. আলম ইজিপি টেন্ডার কন্সালটেন্ট",
                         "S. Alom EGP Tender Consultant"
                       )}
                     </span>

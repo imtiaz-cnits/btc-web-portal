@@ -87,7 +87,7 @@ const Hero: React.FC<HeroProps> = () => {
                 }`}
               >
                 {t(
-                  "এস. আলম ইজিপি-টেন্ডার কন্সালটেন্ট",
+                  "এস. আলম ইজিপি টেন্ডার কন্সালটেন্ট",
                   "S. ALOM EGP TENDER CONSULTANT"
                 )}
               </h2>

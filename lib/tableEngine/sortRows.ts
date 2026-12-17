@@ -141,41 +141,13 @@ export function isSelectedWinnerValue(val?: string | null): boolean {
 
 /**
  * For Winner / Lottery Result notices:
- * Keeps ALL groups visible, places groups with selected winners at the TOP (sorted by Tender ID asc),
- * and places remaining unselected groups BELOW (sorted by Tender ID asc) so they display "Lottery Pending".
+ * Keeps ALL groups visible (showing "Lottery Pending" for unselected groups)
+ * and sorts all rows strictly ascending by Tender ID (smallest Tender ID first).
  */
 export function sortWinnerPairedRowsFirst<T extends { row: string[] }>(
   items: T[],
   headers: string[],
-  winnerColIdx: number,
+  _winnerColIdx: number,
 ): T[] {
-  if (!Array.isArray(items) || items.length <= 1 || winnerColIdx === -1) {
-    return sortPairedRowsByTenderIdAsc(items, headers);
-  }
-
-  const selected = items.filter((item) =>
-    isSelectedWinnerValue(item.row?.[winnerColIdx]),
-  );
-  const pending = items.filter(
-    (item) => !isSelectedWinnerValue(item.row?.[winnerColIdx]),
-  );
-
-  const sortedSelected = sortPairedRowsByTenderIdAsc(selected, headers);
-  const sortedPending = sortPairedRowsByTenderIdAsc(pending, headers);
-  const combined = [...sortedSelected, ...sortedPending];
-
-  const slColIdx = headers.findIndex((h: string) => {
-    const norm = (h || "").toLowerCase().replace(/\./g, "").trim();
-    return norm === "slno" || norm === "sl no" || norm === "sl";
-  });
-
-  if (slColIdx !== -1) {
-    return combined.map((item, idx) => {
-      const copy = [...item.row];
-      copy[slColIdx] = String(idx + 1);
-      return { ...item, row: copy };
-    });
-  }
-
-  return combined;
+  return sortPairedRowsByTenderIdAsc(items, headers);
 }

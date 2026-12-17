@@ -363,7 +363,7 @@ const Services: React.FC = () => {
                       }`}
                     >
                       {t(
-                        "এস. আলম ইজিপি-টেন্ডার কন্সালটেন্ট",
+                        "এস. আলম ইজিপি টেন্ডার কন্সালটেন্ট",
                         "S. Alom EGP Tender Consultant"
                       )}
                     </h3>

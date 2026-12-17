@@ -2,9 +2,7 @@
 
 import React, { useState, useEffect, useRef, useMemo } from "react";
 import Link from "next/link";
-import Image from "next/image";
 import NoticeTable from "@/components/NoticeTable";
-import BtcFullLogo from "@/assets/icon/Logo.svg";
 import PageBackgroundWatermark, {
   NoticeSectionAccentIcons,
 } from "@/components/PageBackgroundWatermark";
@@ -14,7 +12,6 @@ import { useCounter } from "@/lib/hooks/use-gsap";
 import { useLanguage } from "@/lib/LanguageContext";
 import {
   BlueprintCornerFrame,
-  BtcLogoCardWatermark,
   EgpCardWatermark,
   EgpWatermarkLogo,
 } from "@/components/ServiceCardWatermarks";
@@ -124,7 +121,7 @@ const newLicenseDepartments = [
   { no: "০৬", name: "ক্ষুদ্র ও কুটির শিল্প অধিদপ্তর", code: "BSCIC" },
   { no: "০৭", name: "বরেন্দ্র অধিদপ্তর - রাজশাহী", code: "BMDA" },
   { no: "০৮", name: "কৃষি উন্নয়ন কর্পোরেশন অধিদপ্তর", code: "BADC" },
-  { no: "০৯", name: "গণপূর্ত অধিদপ্তর (C Category)", code: "PWD" },
+  { no: "০৯", name: "গণপূর্ত অধিদপ্তর (Civil Category)", code: "PWD" },
   { no: "১০", name: "প্রধান বিদ্যুৎ পরিদর্শক দপ্তর", code: "ABC" },
   { no: "১১", name: "Combined গণপূর্ত অধিদপ্তর", code: "PWD" },
   { no: "১২", name: "স্বাস্থ্য প্রকৌশলী অধিদপ্তর", code: "HED" },
@@ -250,7 +247,7 @@ export default function EgpNoticeClient({
                       }`}
                     >
                       {t(
-                        "এস. আলম ইজিপি-টেন্ডার কনসালটেন্ট",
+                        "এস. আলম ইজিপি টেন্ডার কনসালটেন্ট",
                         "S. ALOM EGP TENDER CONSULTANT"
                       )}
                     </h2>
@@ -391,13 +388,7 @@ export default function EgpNoticeClient({
                   <div className="bg-gradient-to-r from-[#0f3d2e] via-[#1b5e3f] to-primary px-5 sm:px-6 py-5 text-white shrink-0">
                     <div className="flex items-center gap-3.5 sm:gap-4">
                       <div className="h-13 sm:h-15 px-2.5 rounded-2xl bg-white/95 border border-white/60 shadow-sm flex items-center justify-center shrink-0">
-                        <Image
-                          src={BtcFullLogo}
-                          alt="BTC Logo"
-                          width={114}
-                          height={38}
-                          className="h-7 sm:h-9 w-auto object-contain"
-                        />
+                        <EgpWatermarkLogo className="h-7 sm:h-9 w-auto object-contain" />
                       </div>
                       <div className="min-w-0">
                         <div className="inline-flex items-center gap-1.5 bg-white/15 border border-white/25 px-3 py-1 rounded-full text-[11px] font-bold uppercase tracking-wider mb-2">
@@ -415,7 +406,7 @@ export default function EgpNoticeClient({
                           }`}
                         >
                           {t(
-                            "এস. আলম ইজিপি-টেন্ডার কনসালটেন্ট",
+                            "এস. আলম ইজিপি টেন্ডার কনসালটেন্ট",
                             "S. Alom EGP Tender Consultant"
                           )}
                         </h3>
@@ -424,7 +415,7 @@ export default function EgpNoticeClient({
                   </div>
 
                   <div className="relative p-5 sm:p-6 flex-1 flex flex-col justify-between gap-4 overflow-hidden">
-                    <BtcLogoCardWatermark />
+                    <EgpCardWatermark />
                     <div className="relative z-10 flex-1 flex flex-col justify-between gap-3">
                       {egpConsultancyServices.map((service) => {
                         const Icon = service.icon;

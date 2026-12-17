@@ -2856,11 +2856,11 @@ export default function NoticesTable({ notices, startIndex, now, activeFilter }:
             }
             #pdf-render-capture th {
               border-color: #cbd5e1 !important;
-              font-size: 14.9px !important;
+              font-size: 14.8px !important;
             }
             #pdf-render-capture td {
               color: #000000 !important;
-              font-size: 14.8px !important;
+              font-size: 14.5px !important;
             }
           `}} />
           {/* Header */}
@@ -2941,7 +2941,7 @@ export default function NoticesTable({ notices, startIndex, now, activeFilter }:
                         {!hasSl && (
                           <th
                             style={{ backgroundColor: headerBg, color: getHeaderTextColorHex(headerBg) }}
-                            className="px-3 py-2 text-center font-bold border-r border-slate-300 text-[14.9px] tracking-wide"
+                            className="px-3 py-2 text-center font-bold border-r border-slate-300 text-[14.8px] tracking-wide"
                           >
                             SL No
                           </th>
@@ -2950,7 +2950,7 @@ export default function NoticesTable({ notices, startIndex, now, activeFilter }:
                           <th
                             key={i}
                             style={{ backgroundColor: headerBg, color: getHeaderTextColorHex(headerBg) }}
-                            className={`px-3 py-2 font-bold border-r border-slate-300 text-[14.9px] tracking-wide ${(h || "").toLowerCase().includes("winner") ? "text-center" : "text-left"}`}
+                            className={`px-3 py-2 font-bold border-r border-slate-300 text-[14.8px] tracking-wide ${(h || "").toLowerCase().includes("winner") ? "text-center" : "text-left"}`}
                           >
                             {formatNoticeHeaderLabel(h, quickViewNotice.category, table.type)}
                           </th>
@@ -2968,7 +2968,7 @@ export default function NoticesTable({ notices, startIndex, now, activeFilter }:
                             {!hasSl && (
                               <td
                                 style={{ backgroundColor: "#ffffff" }}
-                                className="px-3 py-2 border-r border-b border-slate-300 text-slate-800 text-[14.8px] font-bold text-center"
+                                className="px-3 py-2 border-r border-b border-slate-300 text-slate-800 text-[14.5px] font-bold text-center"
                               >
                                 {rIdx + 1}
                               </td>
@@ -2979,7 +2979,7 @@ export default function NoticesTable({ notices, startIndex, now, activeFilter }:
                                 <td
                                   key={cIdx}
                                   style={{ backgroundColor: isWinnerCell ? resolvedWinnerBg : "#ffffff" }}
-                                  className={`px-3 py-2 border-r border-b border-slate-300 text-slate-800 text-[14.8px] ${
+                                  className={`px-3 py-2 border-r border-b border-slate-300 text-slate-800 text-[14.5px] ${
                                     isWinnerCell ? "whitespace-pre-line text-center" : ""
                                   }`}
                                 >

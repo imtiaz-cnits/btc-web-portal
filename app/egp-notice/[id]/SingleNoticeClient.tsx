@@ -666,7 +666,7 @@ export default function SingleNoticeClient({
           color: #000000 !important;
         }
         .pdf-page-box th:not(.print-office-name):not(.print-subtitle):not(.date-block-th) {
-          font-size: 14.9px !important;
+          font-size: 14.8px !important;
           font-weight: 700 !important;
           line-height: 1.2 !important;
           color: #000000 !important;
@@ -675,7 +675,7 @@ export default function SingleNoticeClient({
         }
         .pdf-page-box td {
           color: #000000 !important;
-          font-size: 14.8px !important;
+          font-size: 14.5px !important;
           font-weight: 500 !important;
           line-height: 1.25 !important;
           -webkit-print-color-adjust: exact !important;
@@ -694,10 +694,10 @@ export default function SingleNoticeClient({
           line-height: 1.2 !important;
         }
         .pdf-page-box th.location-column {
-          font-size: 14.9px !important;
+          font-size: 14.8px !important;
         }
         .pdf-page-box td.location-column {
-          font-size: 14.8px !important;
+          font-size: 14.5px !important;
         }
         .pdf-page-box .location-cell {
           display: flex !important;
@@ -710,7 +710,7 @@ export default function SingleNoticeClient({
         .pdf-page-box .location-word {
           display: block !important;
           white-space: nowrap !important;
-          font-size: 14.8px !important;
+          font-size: 14.5px !important;
           line-height: 1.2 !important;
         }
         .pdf-page-box .winner-cell {
@@ -724,7 +724,7 @@ export default function SingleNoticeClient({
         .pdf-page-box .winner-line {
           display: block !important;
           white-space: nowrap !important;
-          font-size: 14.8px !important;
+          font-size: 14.5px !important;
           line-height: 1.25 !important;
         }
         .pdf-page-box .desc-column {
@@ -736,10 +736,10 @@ export default function SingleNoticeClient({
           line-height: 1.25 !important;
         }
         .pdf-page-box th.desc-column {
-          font-size: 14.9px !important;
+          font-size: 14.8px !important;
         }
         .pdf-page-box td.desc-column {
-          font-size: 14.8px !important;
+          font-size: 14.5px !important;
           line-height: 1.25 !important;
         }
         .pdf-page-box .date-block-th {
@@ -776,7 +776,7 @@ export default function SingleNoticeClient({
           border-right: 1px solid #000000 !important;
         }
         .pdf-page-box .selling-date-cell, .selling-date-cell, .pdf-page-box .selling-date-cell *, .selling-date-cell * {
-          font-size: 14.8px !important;
+          font-size: 14.5px !important;
           line-height: 1.2 !important;
           white-space: nowrap !important;
         }
@@ -1627,7 +1627,7 @@ export default function SingleNoticeClient({
               }
               th:not(.print-office-name):not(.print-subtitle):not(.date-block-th),
               .print-container th:not(.print-office-name):not(.print-subtitle):not(.date-block-th) {
-                font-size: 14.9px !important;
+                font-size: 14.8px !important;
                 font-weight: 700 !important;
                 line-height: 1.2 !important;
                 text-align: center !important;
@@ -1638,7 +1638,7 @@ export default function SingleNoticeClient({
               }
               td, .print-container td {
                 color: #000000 !important;
-                font-size: 14.8px !important;
+                font-size: 14.5px !important;
                 font-weight: 500 !important;
                 line-height: 1.25 !important;
                 -webkit-print-color-adjust: exact !important;
@@ -1679,12 +1679,12 @@ export default function SingleNoticeClient({
                 border-right: 1px solid #000000 !important;
               }
               .schedule-date-header {
-                font-size: 14.9px !important;
+                font-size: 14.8px !important;
                 line-height: 1.2 !important;
                 font-weight: 700 !important;
               }
               .selling-date-cell, .selling-date-cell * {
-                font-size: 14.8px !important;
+                font-size: 14.5px !important;
                 line-height: 1.2 !important;
                 white-space: nowrap !important;
               }
@@ -1708,10 +1708,10 @@ export default function SingleNoticeClient({
                 line-height: 1.2 !important;
               }
               th.location-column, .print-container th.location-column {
-                font-size: 14.9px !important;
+                font-size: 14.8px !important;
               }
               td.location-column, .print-container td.location-column {
-                font-size: 14.8px !important;
+                font-size: 14.5px !important;
               }
               .location-cell {
                 display: flex !important;
@@ -1724,7 +1724,7 @@ export default function SingleNoticeClient({
               .location-word {
                 display: block !important;
                 white-space: nowrap !important;
-                font-size: 14.8px !important;
+                font-size: 14.5px !important;
                 line-height: 1.2 !important;
               }
               .winner-cell {
@@ -1738,7 +1738,7 @@ export default function SingleNoticeClient({
               .winner-line {
                 display: block !important;
                 white-space: nowrap !important;
-                font-size: 14.8px !important;
+                font-size: 14.5px !important;
                 line-height: 1.25 !important;
               }
               .desc-column {
@@ -1750,10 +1750,10 @@ export default function SingleNoticeClient({
                 line-height: 1.25 !important;
               }
               th.desc-column, .print-container th.desc-column {
-                font-size: 14.9px !important;
+                font-size: 14.8px !important;
               }
               td.desc-column, .print-container td.desc-column {
-                font-size: 14.8px !important;
+                font-size: 14.5px !important;
                 line-height: 1.25 !important;
               }
               .total-amount-row, .total-amount-row td {
@@ -2564,7 +2564,7 @@ export default function SingleNoticeClient({
                       >
                         {!hasSl && (
                           <th
-                            className="p-2 font-bold border border-gray-400 text-[14.9px] text-center whitespace-nowrap"
+                            className="p-2 font-bold border border-gray-400 text-[14.8px] text-center whitespace-nowrap"
                             style={{
                               backgroundColor: resolvedHeaderBg,
                               color: "#000000",
@@ -2596,7 +2596,7 @@ export default function SingleNoticeClient({
                           return (
                             <th
                               key={idx}
-                              className={`p-2 font-bold border border-gray-400 text-[14.9px] text-center ${isDesc
+                              className={`p-2 font-bold border border-gray-400 text-[14.8px] text-center ${isDesc
                                 ? "desc-column w-[32%] min-w-[220px] print:w-auto whitespace-normal"
                                 : isLocation
                                   ? "location-column w-[1%] print:w-[1%] whitespace-nowrap text-center"
@@ -2633,7 +2633,7 @@ export default function SingleNoticeClient({
                           >
                             {!hasSl && (
                               <td
-                                className="p-3 border border-gray-400 text-black text-[14.8px] font-bold text-center whitespace-nowrap"
+                                className="p-3 border border-gray-400 text-black text-[14.5px] font-bold text-center whitespace-nowrap"
                                 style={
                                   isLotteryResult || isWinnerRow
                                     ? {
@@ -2754,7 +2754,7 @@ export default function SingleNoticeClient({
                               return (
                                 <td
                                   key={cIdx}
-                                  className={`p-2.5 border border-gray-400 text-black text-[14.8px] font-semibold ${cellAlignClass} ${isDesc
+                                  className={`p-2.5 border border-gray-400 text-black text-[14.5px] font-semibold ${cellAlignClass} ${isDesc
                                     ? "desc-column w-[32%] min-w-[220px] print:w-auto whitespace-normal text-left"
                                     : isLocationCol
                                       ? "location-column w-[1%] print:w-[1%] whitespace-nowrap text-center"
@@ -2800,11 +2800,11 @@ export default function SingleNoticeClient({
                                         getSellingDateDisplay(formattedVal);
                                       return (
                                         <div className="selling-date-cell flex flex-col text-center leading-tight">
-                                          <span className="whitespace-nowrap font-semibold print:text-[14.8px] text-[14.8px]">
+                                          <span className="whitespace-nowrap font-semibold print:text-[14.5px] text-[14.5px]">
                                             {datePart}
                                           </span>
                                           {timePart ? (
-                                            <span className="whitespace-nowrap font-semibold mt-0.5 print:text-[14.8px] text-[14.8px]">
+                                            <span className="whitespace-nowrap font-semibold mt-0.5 print:text-[14.5px] text-[14.5px]">
                                               {timePart}
                                             </span>
                                           ) : null}
@@ -3559,7 +3559,7 @@ export default function SingleNoticeClient({
                             >
                               {!hasSl && (
                                 <th
-                                  className="p-2 font-bold border border-gray-400 text-[14.9px] whitespace-nowrap text-center"
+                                  className="p-2 font-bold border border-gray-400 text-[14.8px] whitespace-nowrap text-center"
                                   style={{
                                     backgroundColor: resolvedHeaderBg,
                                     color: "#000000",
@@ -3579,7 +3579,7 @@ export default function SingleNoticeClient({
                                 return (
                                   <th
                                     key={idx}
-                                    className={`p-2 font-bold border border-gray-400 text-[14.9px] text-center ${isDesc
+                                    className={`p-2 font-bold border border-gray-400 text-[14.8px] text-center ${isDesc
                                       ? "desc-column w-[30%] min-w-[220px] print:w-auto whitespace-normal"
                                       : isLocation
                                         ? "location-column w-[1%] print:w-[1%] whitespace-nowrap text-center"
@@ -3618,7 +3618,7 @@ export default function SingleNoticeClient({
                                   >
                                     {!hasSl && (
                                       <td
-                                        className="p-2.5 border border-gray-400 text-black text-[14.8px] font-bold text-center whitespace-nowrap"
+                                        className="p-2.5 border border-gray-400 text-black text-[14.5px] font-bold text-center whitespace-nowrap"
                                         style={
                                           isLotteryResult || isWinnerRow
                                             ? {
@@ -3697,7 +3697,7 @@ export default function SingleNoticeClient({
                                       return (
                                         <td
                                           key={cIdx}
-                                          className={`p-2.5 border border-gray-400 text-black text-[14.8px] font-semibold ${cellAlignClass} ${isDesc
+                                          className={`p-2.5 border border-gray-400 text-black text-[14.5px] font-semibold ${cellAlignClass} ${isDesc
                                             ? "desc-column w-[30%] min-w-[220px] print:w-auto whitespace-normal text-left"
                                             : isLocationCol
                                               ? "location-column w-[1%] print:w-[1%] whitespace-nowrap text-center"
@@ -3754,11 +3754,11 @@ export default function SingleNoticeClient({
                                                 getSellingDateDisplay(formattedVal);
                                               return (
                                                 <div className="selling-date-cell flex flex-col text-center leading-tight">
-                                                  <span className="whitespace-nowrap font-semibold text-[14.8px] print:text-[14.8px]">
+                                                  <span className="whitespace-nowrap font-semibold text-[14.5px] print:text-[14.5px]">
                                                     {datePart}
                                                   </span>
                                                   {timePart ? (
-                                                    <span className="whitespace-nowrap font-semibold mt-0.5 text-[14.8px] print:text-[14.8px]">
+                                                    <span className="whitespace-nowrap font-semibold mt-0.5 text-[14.5px] print:text-[14.5px]">
                                                       {timePart}
                                                     </span>
                                                   ) : null}

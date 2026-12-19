@@ -11,6 +11,7 @@ import {
   DEFAULT_LIGHT_LTM_HEADER_BG,
   DEFAULT_LIGHT_OTM_HEADER_BG,
   LIGHT_WINNER_CELL_BG,
+  stripPointZeroZero,
 } from "../tableColors";
 
 /**
@@ -25,14 +26,18 @@ function normalizeHeadersAndRows(headers: string[], rows: string[][]) {
       headers[0].toLowerCase().trim() === "slno" ||
       headers[0].toLowerCase().trim() === "sl.no");
 
-  if (hasSlCol) {
-    return {
-      headers: headers.slice(1),
-      rows: rows.map((r) => r.slice(1)),
-    };
-  }
+  const baseHeaders = hasSlCol ? headers.slice(1) : headers;
+  const baseRows = hasSlCol ? rows.map((r) => r.slice(1)) : rows;
 
-  return { headers, rows };
+  const cleanHeaders = baseHeaders.map((h) => {
+    const lower = (h || "").toLowerCase().trim();
+    if (lower === "tender id" || lower === "tenderid") return "Tender ID";
+    return h;
+  });
+
+  const cleanRows = baseRows.map((r) => r.map((c) => stripPointZeroZero(c ?? "")));
+
+  return { headers: cleanHeaders, rows: cleanRows };
 }
 
 /**

@@ -35,7 +35,7 @@ export const CATEGORY_TEMPLATE_CONFIGS: Record<NoticeCategory, CategoryTemplateC
     defaultPublishDate: "12-09-2026 12:16 PM",
     headers: [
       "#",
-      "Tender Id",
+      "Tender ID",
       "Brief Description Of Works",
       "Location",
       "Method",
@@ -78,7 +78,7 @@ export const CATEGORY_TEMPLATE_CONFIGS: Record<NoticeCategory, CategoryTemplateC
     defaultPublishDate: "20-08-2026 11:56 AM",
     headers: [
       "#",
-      "Tender Id",
+      "Tender ID",
       "Brief Description Of Works",
       "Location",
       "Method",
@@ -119,7 +119,7 @@ export const CATEGORY_TEMPLATE_CONFIGS: Record<NoticeCategory, CategoryTemplateC
     defaultPublishDate: "23-09-2026 11:46 AM",
     headers: [
       "#",
-      "Tender Id",
+      "Tender ID",
       "Brief Description Of Works",
       "Location",
       "Method",
@@ -144,7 +144,7 @@ export const CATEGORY_TEMPLATE_CONFIGS: Record<NoticeCategory, CategoryTemplateC
     defaultPublishDate: "23-09-2026 11:46 AM",
     headers: [
       "#",
-      "Tender Id",
+      "Tender ID",
       "Brief Description Of Works",
       "Location",
       "Method",

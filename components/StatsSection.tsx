@@ -77,7 +77,7 @@ const StatsSection: React.FC = () => {
                   if (el) counterRefs.current["success-rate"] = el;
                 }}
               >
-                0.00
+                0
               </h1>
               <h1 className="text-[32px] sm:text-[36px] font-bold text-primary font-primary mb-0 leading-none">
                 %

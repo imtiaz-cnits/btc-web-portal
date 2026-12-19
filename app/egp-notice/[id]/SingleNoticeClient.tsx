@@ -25,6 +25,7 @@ import {
   DATE_BADGE_GREEN_BG,
   formatWinnerNameTwoWordsPerLine,
   softenTableColor,
+  stripPointZeroZero,
 } from "@/lib/tableColors";
 import PdfFullViewer from "@/components/PdfFullViewer";
 import PageBackgroundWatermark from "@/components/PageBackgroundWatermark";
@@ -200,7 +201,7 @@ const formatCellValue = (val: string, hdr: string) => {
   if (isDateColumn) {
     return formatDisplayDate(str);
   }
-  return str;
+  return stripPointZeroZero(str);
 };
 
 const getSellingDateDisplay = (formattedVal: string) => {
@@ -266,6 +267,7 @@ const formatHeaderTitle = (hdr: string, noticeCategory?: string, tableType?: str
   const str = String(hdr).trim();
   const lower = str.toLowerCase();
 
+  if (lower.replace(/\s+/g, "") === "tenderid" || lower === "tender id") return "Tender ID";
   if (lower.includes("work location") || lower.includes("worklocation")) return "Location";
   if (lower.includes("type of method") || lower.includes("type of mathod") || lower.includes("typeofmethod")) return "Method";
 
@@ -417,6 +419,9 @@ export default function SingleNoticeClient({
             ) as HTMLElement[];
 
             const theadHeight = thead ? thead.offsetHeight : 95;
+            const subtitleEl = thead?.querySelector(".print-subtitle") as HTMLElement | null;
+            const subtitleHeight = subtitleEl ? subtitleEl.offsetHeight : 0;
+            const nextPageTheadHeight = Math.max(40, theadHeight - subtitleHeight);
             const tableWidth = table ? table.offsetWidth : 1094;
             const wrapScale =
               tableWidth > 1120
@@ -442,7 +447,7 @@ export default function SingleNoticeClient({
                 : Math.max(28, (row.offsetHeight || 36) * wrapScale);
               if (rowsOnCurrentPage >= 1 && currentH + rowH > maxPageH) {
                 pagesCount += 1;
-                currentH = 26 + theadHeight + rowH;
+                currentH = 26 + nextPageTheadHeight + rowH;
                 rowsOnCurrentPage = 1;
               } else {
                 currentH += rowH;
@@ -843,19 +848,21 @@ export default function SingleNoticeClient({
           border-right: 1px solid #000000 !important;
         }
         .pdf-page-box .details-footer-label {
-          width: auto !important;
+          width: fit-content !important;
           min-width: 0 !important;
           flex-shrink: 0 !important;
           display: flex !important;
+          flex-direction: column !important;
           align-items: center !important;
           justify-content: center !important;
-          padding: 5px 12px !important;
+          text-align: center !important;
+          padding: 4px 8px !important;
           border-right: 1px solid #000000 !important;
-          font-size: 13px !important;
+          font-size: 12.5px !important;
           font-weight: 800 !important;
           text-transform: uppercase !important;
           white-space: nowrap !important;
-          line-height: 1.25 !important;
+          line-height: 1.2 !important;
           color: #000000 !important;
           box-sizing: border-box !important;
         }
@@ -973,7 +980,7 @@ export default function SingleNoticeClient({
 
       const pages: HTMLElement[] = [];
 
-      sourceBlocks.forEach((block) => {
+      sourceBlocks.forEach((block, blockIdx) => {
         const originalTable = block.querySelector("table");
         const originalThead = originalTable?.querySelector("thead");
         const originalTbody = originalTable?.querySelector("tbody");
@@ -988,7 +995,7 @@ export default function SingleNoticeClient({
 
         const footerElements = Array.from(block.querySelectorAll(".details-footer-block, .warning-footer-block")) as HTMLElement[];
 
-        const createTableOnPage = (targetPage: HTMLElement) => {
+        const createTableOnPage = (targetPage: HTMLElement, isFirstPage: boolean) => {
           Array.from(targetPage.querySelectorAll(".pwd-scroll-wrapper")).forEach((existingWrapper) => {
             if (existingWrapper.querySelectorAll("tbody tr").length === 0) {
               existingWrapper.remove();
@@ -1001,8 +1008,8 @@ export default function SingleNoticeClient({
 
           const watermark = document.createElement("div");
           watermark.className = "watermark-container";
-          watermark.style.cssText = "position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; pointer-events: none; opacity: 0.09; z-index: 20;";
-          watermark.innerHTML = `<img src="/assets/icon/watermark.png" style="width: 440px; height: auto; object-fit: contain;" />`;
+          watermark.style.cssText = "position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; pointer-events: none; opacity: 0.22; z-index: 20;";
+          watermark.innerHTML = `<img src="/assets/icon/watermark.png" style="width: 460px; height: auto; object-fit: contain;" />`;
           tableContainer.appendChild(watermark);
 
           const newTable = document.createElement("table");
@@ -1017,6 +1024,10 @@ export default function SingleNoticeClient({
               if (tr.querySelector(".print-office-name")) rowType = "office-name";
               else if (tr.querySelector(".print-subtitle")) rowType = "sub-title";
               else if (tr.querySelector(".date-block-th")) rowType = "date-block";
+              if (!isFirstPage && rowType === "sub-title") {
+                tr.remove();
+                return;
+              }
               if (seenRowTypes.has(rowType)) {
                 tr.remove();
               } else {
@@ -1039,7 +1050,7 @@ export default function SingleNoticeClient({
         tempWrapper.appendChild(currentPage);
         pages.push(currentPage);
 
-        let { newTbody } = createTableOnPage(currentPage);
+        let { newTbody } = createTableOnPage(currentPage, blockIdx === 0);
 
         dataRows.forEach((row) => {
           const clonedRow = row.cloneNode(true) as HTMLTableRowElement;
@@ -1052,7 +1063,7 @@ export default function SingleNoticeClient({
             tempWrapper.appendChild(currentPage);
             pages.push(currentPage);
 
-            const nextTable = createTableOnPage(currentPage);
+            const nextTable = createTableOnPage(currentPage, false);
             newTbody = nextTable.newTbody;
             newTbody.appendChild(clonedRow);
           }
@@ -1067,7 +1078,7 @@ export default function SingleNoticeClient({
             tempWrapper.appendChild(currentPage);
             pages.push(currentPage);
 
-            const nextTable = createTableOnPage(currentPage);
+            const nextTable = createTableOnPage(currentPage, false);
             newTbody = nextTable.newTbody;
             newTbody.appendChild(clonedTotals);
           }
@@ -1817,19 +1828,21 @@ export default function SingleNoticeClient({
                 border-right: 1px solid #000000 !important;
               }
               .details-footer-label {
-                width: auto !important;
+                width: fit-content !important;
                 min-width: 0 !important;
                 flex-shrink: 0 !important;
                 display: flex !important;
+                flex-direction: column !important;
                 align-items: center !important;
                 justify-content: center !important;
-                padding: 5px 12px !important;
+                text-align: center !important;
+                padding: 4px 8px !important;
                 border-right: 1px solid #000000 !important;
-                font-size: 13px !important;
+                font-size: 12.5px !important;
                 font-weight: 800 !important;
                 text-transform: uppercase !important;
                 white-space: nowrap !important;
-                line-height: 1.25 !important;
+                line-height: 1.2 !important;
                 color: #000000 !important;
                 box-sizing: border-box !important;
                 -webkit-print-color-adjust: exact !important;
@@ -1939,14 +1952,21 @@ export default function SingleNoticeClient({
                 justify-content: center !important;
                 z-index: 9999 !important;
                 pointer-events: none !important;
-                opacity: 0.08 !important;
+                opacity: 0.22 !important;
+                -webkit-print-color-adjust: exact !important;
+                print-color-adjust: exact !important;
               }
               img.watermark-img {
-                width: 480px !important;
-                max-width: 480px !important;
+                width: 500px !important;
+                max-width: 500px !important;
                 height: auto !important;
                 display: block !important;
                 margin: 0 auto !important;
+              }
+              table.print-continuation-table {
+                page-break-before: always !important;
+                break-before: page !important;
+                margin-top: 0 !important;
               }
               h1, h2, h3, h4, h5, p, tr {
                 page-break-inside: avoid;
@@ -1988,8 +2008,111 @@ export default function SingleNoticeClient({
         </html>
       `;
 
-      // A small delay (1000ms) to allow attached images to fully load in the DOM
-      setTimeout(() => {
+      // Wait for fonts/images, then split multi-page tables so Notice Sub-Title ONLY appears on Page 1
+      setTimeout(async () => {
+        try {
+          if (typeof document !== "undefined" && (document as any).fonts?.ready) {
+            await (document as any).fonts.ready;
+          }
+          const containerEl = document.querySelector(".print-container") as HTMLElement | null;
+          if (containerEl) {
+            const printableWidthPx = isLandscape ? 1077 : 740;
+            const printableHeightPx = isLandscape ? 695 : 1020;
+
+            containerEl.style.setProperty("width", `${printableWidthPx}px`, "important");
+            containerEl.style.setProperty("min-width", `${printableWidthPx}px`, "important");
+            containerEl.style.setProperty("max-width", `${printableWidthPx}px`, "important");
+
+            containerEl.querySelectorAll(".pwd-table-block").forEach((block, blockIdx) => {
+              const tableEl = block.querySelector("table") as HTMLTableElement | null;
+              const theadEl = tableEl?.querySelector("thead") as HTMLTableSectionElement | null;
+              const tbodyEl = tableEl?.querySelector("tbody") as HTMLTableSectionElement | null;
+              if (!tableEl || !theadEl || !tbodyEl) return;
+
+              if (blockIdx > 0) {
+                Array.from(theadEl.querySelectorAll("tr")).forEach((tr) => {
+                  if (tr.querySelector(".print-subtitle")) {
+                    tr.remove();
+                  }
+                });
+                return;
+              }
+
+              const hasSubtitle = Boolean(theadEl.querySelector(".print-subtitle"));
+              if (!hasSubtitle) return;
+
+              const actualTableWidth = Math.max(printableWidthPx, tableEl.scrollWidth || tableEl.offsetWidth || printableWidthPx);
+              const printScale = Math.min(1, printableWidthPx / actualTableWidth);
+              const maxPage1Height = Math.floor(printableHeightPx / printScale);
+
+              const totalTableHeight = tableEl.getBoundingClientRect().height;
+              if (totalTableHeight <= maxPage1Height) return;
+
+              const tbodyRows = Array.from(tbodyEl.children).filter(
+                (el) => el.tagName === "TR"
+              ) as HTMLTableRowElement[];
+              if (tbodyRows.length <= 1) return;
+
+              const theadHeight = theadEl.getBoundingClientRect().height;
+              let accHeight = theadHeight;
+              let splitIdx = -1;
+
+              for (let r = 0; r < tbodyRows.length; r++) {
+                const rowH = tbodyRows[r].getBoundingClientRect().height;
+                if (r >= 1 && accHeight + rowH > maxPage1Height) {
+                  splitIdx = r;
+                  break;
+                }
+                accHeight += rowH;
+              }
+
+              if (splitIdx <= 0 || splitIdx >= tbodyRows.length) return;
+
+              const remainingRows = tbodyRows.slice(splitIdx);
+              const onlyFootersRemain = remainingRows.every((tr) =>
+                tr.classList.contains("print-footer-tr")
+              );
+
+              const contTable = document.createElement("table");
+              contTable.className = `${tableEl.className} print-continuation-table`;
+              contTable.style.cssText =
+                "page-break-before: always !important; break-before: page !important; margin-top: 0 !important;";
+
+              if (!onlyFootersRemain) {
+                const clonedThead = theadEl.cloneNode(true) as HTMLTableSectionElement;
+                Array.from(clonedThead.querySelectorAll("tr")).forEach((tr) => {
+                  if (tr.querySelector(".print-subtitle")) {
+                    tr.remove();
+                  }
+                });
+                contTable.appendChild(clonedThead);
+              }
+
+              const contTbody = document.createElement("tbody");
+              remainingRows.forEach((tr) => contTbody.appendChild(tr));
+              contTable.appendChild(contTbody);
+
+              // Ensure last row on Page 1 keeps crisp bottom border
+              const lastPage1Row = tbodyEl.querySelector("tr:last-child");
+              if (lastPage1Row) {
+                lastPage1Row.querySelectorAll("td, th").forEach((cell: any) => {
+                  if (cell.style) {
+                    cell.style.setProperty("border-bottom", "1px solid #000000", "important");
+                  }
+                });
+              }
+
+              tableEl.parentNode?.insertBefore(contTable, tableEl.nextSibling);
+            });
+
+            containerEl.style.removeProperty("width");
+            containerEl.style.removeProperty("min-width");
+            containerEl.style.removeProperty("max-width");
+          }
+        } catch (err) {
+          console.error("Print multi-page subtitle split failed:", err);
+        }
+
         window.print();
         document.body.innerHTML = originalContents;
         document.title = originalTitle;
@@ -2154,10 +2277,13 @@ export default function SingleNoticeClient({
             color: #000000 !important;
           }
           .pwd-table-block .details-footer-label {
-            width: auto !important;
+            width: fit-content !important;
             min-width: 0 !important;
-            white-space: nowrap;
+            flex-direction: column;
+            align-items: center;
             justify-content: center;
+            text-align: center;
+            white-space: nowrap;
             color: #000000 !important;
             border-right: 1px solid #000000 !important;
           }
@@ -2417,11 +2543,11 @@ export default function SingleNoticeClient({
                   }}
                 >
                   {/* Centred Watermark Image with Plural/Singular Fallback */}
-                  <div className="watermark-container absolute inset-0 flex items-center justify-center pointer-events-none opacity-[0.09] select-none z-20">
+                  <div className="watermark-container absolute inset-0 flex items-center justify-center pointer-events-none opacity-[0.22] select-none z-20">
                     <img
                       src="/assets/icon/watermark.png"
                       alt="Watermark"
-                      className="watermark-img w-[400px] md:w-[480px] h-auto max-h-[85%] object-contain"
+                      className="watermark-img w-[420px] md:w-[500px] h-auto max-h-[85%] object-contain"
                       onError={(e) => {
                         const target = e.currentTarget;
                         if (target.src.includes("/assets/")) {
@@ -2455,7 +2581,7 @@ export default function SingleNoticeClient({
                           </th>
                         </tr>
                       )}
-                      {(table.subTitle || fiscalYear) && (
+                      {tIdx === 0 && (table.subTitle || fiscalYear) && (
                         <tr>
                           <th
                             colSpan={totalCols}
@@ -2930,7 +3056,7 @@ export default function SingleNoticeClient({
                     {/* Left Column: BD/PAY ORDER TO */}
                     <div className="details-footer-col flex items-stretch p-0">
                       <div
-                        className="details-footer-label flex items-center justify-center px-3.5 py-2 text-[13.5px] font-extrabold uppercase tracking-wide flex-shrink-0 whitespace-nowrap"
+                        className="details-footer-label flex flex-col items-center justify-center px-2.5 py-1.5 text-[12.5px] font-extrabold uppercase tracking-wide flex-shrink-0 text-center leading-tight"
                         style={{
                           backgroundColor: resolvedHeaderBg,
                           color: "#000000",
@@ -2938,7 +3064,8 @@ export default function SingleNoticeClient({
                           printColorAdjust: "exact",
                         }}
                       >
-                        BD/PAY ORDER TO :
+                        <span className="whitespace-nowrap">BD/PAY</span>
+                        <span className="whitespace-nowrap">ORDER TO :</span>
                       </div>
                       <div className="details-footer-text flex-1 flex flex-col justify-center px-2.5 py-1.5 text-[13px] font-bold text-black leading-snug whitespace-pre-line">
                         {resolveDynamicPayOrderTo(table.payOrderTo, [
@@ -2952,7 +3079,7 @@ export default function SingleNoticeClient({
                     {/* Right Column: CONTACT INFORMATION */}
                     <div className="details-footer-col flex items-stretch p-0">
                       <div
-                        className="details-footer-label flex items-center justify-center px-3.5 py-2 text-[13.5px] font-extrabold uppercase tracking-wide flex-shrink-0 whitespace-nowrap"
+                        className="details-footer-label flex flex-col items-center justify-center px-2.5 py-1.5 text-[12.5px] font-extrabold uppercase tracking-wide flex-shrink-0 text-center leading-tight"
                         style={{
                           backgroundColor: resolvedHeaderBg,
                           color: "#000000",
@@ -2960,7 +3087,8 @@ export default function SingleNoticeClient({
                           printColorAdjust: "exact",
                         }}
                       >
-                        CONTACT INFORMATION :
+                        <span className="whitespace-nowrap">CONTACT</span>
+                        <span className="whitespace-nowrap">INFORMATION :</span>
                       </div>
                       <div className="details-footer-text flex-1 flex flex-col justify-center px-2.5 py-1.5 text-[13px] font-bold text-black leading-snug">
                         <div>Engr. Md. Shah Alom B.Sc. Engr.(Civil)</div>
@@ -3077,10 +3205,13 @@ export default function SingleNoticeClient({
           color: #000000 !important;
         }
         .single_notice_page .pwd-table-block .details-footer-label {
-          width: auto !important;
+          width: fit-content !important;
           min-width: 0 !important;
-          white-space: nowrap;
+          flex-direction: column;
+          align-items: center;
           justify-content: center;
+          text-align: center;
+          white-space: nowrap;
           color: #000000 !important;
           border-right: 1px solid #000000 !important;
         }
@@ -3412,11 +3543,11 @@ export default function SingleNoticeClient({
                         }}
                       >
                         {/* Centred Watermark Image with Plural/Singular Fallback */}
-                        <div className="watermark-container absolute inset-0 flex items-center justify-center pointer-events-none opacity-[0.07] select-none z-20">
+                        <div className="watermark-container absolute inset-0 flex items-center justify-center pointer-events-none opacity-[0.22] select-none z-20">
                           <img
                             src="/assets/icon/watermark.png"
                             alt="Watermark"
-                            className="watermark-img w-[300px] md:w-[350px] h-auto max-h-[85%] object-contain"
+                            className="watermark-img w-[420px] md:w-[500px] h-auto max-h-[85%] object-contain"
                             onError={(e) => {
                               const target = e.currentTarget;
                               if (target.src.includes("/assets/")) {
@@ -3450,7 +3581,7 @@ export default function SingleNoticeClient({
                                 </th>
                               </tr>
                             )}
-                            {(table.subTitle || fiscalYear) && (
+                            {tIdx === 0 && (table.subTitle || fiscalYear) && (
                               <tr>
                                 <th
                                   colSpan={totalCols}
@@ -3891,7 +4022,7 @@ export default function SingleNoticeClient({
                           {/* Left Column: BD/PAY ORDER TO */}
                           <div className="details-footer-col flex items-stretch p-0">
                             <div
-                              className="details-footer-label flex items-center justify-center px-3.5 py-2 text-[13.5px] font-extrabold uppercase tracking-wide flex-shrink-0 whitespace-nowrap"
+                              className="details-footer-label flex flex-col items-center justify-center px-2.5 py-1.5 text-[12.5px] font-extrabold uppercase tracking-wide flex-shrink-0 text-center leading-tight"
                               style={{
                                 backgroundColor: resolvedHeaderBg,
                                 color: "#000000",
@@ -3899,7 +4030,8 @@ export default function SingleNoticeClient({
                                 printColorAdjust: "exact",
                               }}
                             >
-                              BD/PAY ORDER TO :
+                              <span className="whitespace-nowrap">BD/PAY</span>
+                              <span className="whitespace-nowrap">ORDER TO :</span>
                             </div>
                             <div className="details-footer-text flex-1 flex flex-col justify-center px-2.5 py-1.5 text-[13px] font-bold text-black leading-snug whitespace-pre-line">
                               {resolveDynamicPayOrderTo(table.payOrderTo, [
@@ -3913,7 +4045,7 @@ export default function SingleNoticeClient({
                           {/* Right Column: CONTACT INFORMATION */}
                           <div className="details-footer-col flex items-stretch p-0">
                             <div
-                              className="details-footer-label flex items-center justify-center px-3.5 py-2 text-[13.5px] font-extrabold uppercase tracking-wide flex-shrink-0 whitespace-nowrap"
+                              className="details-footer-label flex flex-col items-center justify-center px-2.5 py-1.5 text-[12.5px] font-extrabold uppercase tracking-wide flex-shrink-0 text-center leading-tight"
                               style={{
                                 backgroundColor: resolvedHeaderBg,
                                 color: "#000000",
@@ -3921,7 +4053,8 @@ export default function SingleNoticeClient({
                                 printColorAdjust: "exact",
                               }}
                             >
-                              CONTACT INFORMATION :
+                              <span className="whitespace-nowrap">CONTACT</span>
+                              <span className="whitespace-nowrap">INFORMATION :</span>
                             </div>
                             <div className="details-footer-text flex-1 flex flex-col justify-center px-2.5 py-1.5 text-[13px] font-bold text-black leading-snug">
                               <div>Engr. Md. Shah Alom B.Sc. Engr.(Civil)</div>

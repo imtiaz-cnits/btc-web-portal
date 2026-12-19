@@ -17,6 +17,7 @@ import {
 import { CATEGORY_TEMPLATE_CONFIGS } from "./templateGenerator";
 import { autoConvertBijoy } from "../bijoyToUnicode";
 import { formatCurrencyBD } from "../tableEngine/dataValidator";
+import { stripPointZeroZero } from "../tableColors";
 
 export const MAX_FILE_SIZE_BYTES = 10 * 1024 * 1024; // 10 MB
 
@@ -32,7 +33,7 @@ export function sanitizeCellValue(val: unknown): string {
     str = str.slice(1).trim();
   }
 
-  return autoConvertBijoy(str);
+  return stripPointZeroZero(autoConvertBijoy(str));
 }
 
 /**
@@ -225,7 +226,7 @@ export function parseCategoryNoticeWorkbook(
   if (buffer.byteLength > MAX_FILE_SIZE_BYTES) {
     errors.push({
       section: "workbook",
-      message: `File size exceeds the 10 MB limit (${(buffer.byteLength / (1024 * 1024)).toFixed(2)} MB).`,
+      message: `File size exceeds the 10 MB limit (${(buffer.byteLength / (1024 * 1024)).toFixed(2).replace(/\.00$/, "")} MB).`,
     });
     return {
       noticeDetails: emptyNoticeDetails,
@@ -407,7 +408,7 @@ export function parseCategoryNoticeWorkbook(
         errors.push({
           section: "tender",
           message:
-            'Could not locate table column headers in "Tender Data". Make sure headers include "Tender Id" and "Brief Description of Works".',
+            'Could not locate table column headers in "Tender Data". Make sure headers include "Tender ID" and "Brief Description of Works".',
         });
       } else {
         // Extract Title, Subtitle, and Publish Date from rows above headerRowIdx
@@ -639,7 +640,7 @@ function parseTenderRowsCustom(
             section: "tender",
             row: rowNumber,
             column: expHdr,
-            message: `Row ${rowNumber}: Tender Id is required.`,
+            message: `Row ${rowNumber}: Tender ID is required.`,
           });
         }
       }

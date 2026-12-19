@@ -20,6 +20,7 @@ import {
   LIGHT_CELL_BG_PRESETS,
   WINNER_ROW_BG_PRESETS,
   softenTableColor,
+  stripPointZeroZero,
 } from "@/lib/tableColors";
 import ExcelImportModal from "@/components/dashboard/ExcelImportModal";
 import CategoryExcelImportModal from "@/components/dashboard/CategoryExcelImport/CategoryExcelImportModal";
@@ -390,7 +391,7 @@ function CustomSelect({
 // ----------------------------------------------------
 const HEADERS_MAP: Record<string, string[]> = {
   LTM: [
-    "Tender Id",
+    "Tender ID",
     "Brief Description of Works",
     "Work Location",
     "Type of Method",
@@ -401,7 +402,7 @@ const HEADERS_MAP: Record<string, string[]> = {
     "Schedule & BD Last Selling Date",
   ],
   LOTTERY_PENDING: [
-    "Tender Id",
+    "Tender ID",
     "Brief Description of Works",
     "Work Location",
     "Type of Method",
@@ -412,7 +413,7 @@ const HEADERS_MAP: Record<string, string[]> = {
     "Schedule & BD Last Selling Date",
   ],
   LOTTERY_RESULT: [
-    "Tender Id",
+    "Tender ID",
     "Brief Description of Works",
     "Work Location",
     "Type of Method",
@@ -424,7 +425,7 @@ const HEADERS_MAP: Record<string, string[]> = {
     "WINNER LIST NAME",
   ],
   OTM: [
-    "Tender Id",
+    "Tender ID",
     "Brief Description of Works",
     "Work Location",
     "Type of Method",
@@ -545,6 +546,10 @@ const getHeaderTextColor = (bgColor: string) => {
 
 const formatInputCurrency = (value: string) => {
   if (!value) return "";
+  // Preserve text-unit currency entries (e.g. "3.45 Lac", "2 Cr") while stripping trailing .00
+  if (/(?:lac|cr|crore|lakh|লাখ|কোটি)/i.test(value)) {
+    return stripPointZeroZero(value);
+  }
   let clean = value.replace(/,/g, "");
   const parts = clean.split(".");
   if (parts.length > 2) {
@@ -556,6 +561,10 @@ const formatInputCurrency = (value: string) => {
     : "";
   if (parts.length > 1) {
     const decimalPart = parts[1].replace(/\D/g, "");
+    // Never leave ".00" (or ".000...") in numeric cells
+    if (/^0{2,}$/.test(decimalPart)) {
+      return formatted;
+    }
     formatted += "." + decimalPart;
   }
   return formatted;
@@ -889,6 +898,54 @@ export default function NoticeForm({ notice }: NoticeFormProps) {
     number | null
   >(null);
 
+  const fetchLatestSharedPresets = async (syncNoticeSubtitle = false) => {
+    try {
+      const res = await fetch(`/api/notice-presets?_ts=${Date.now()}`, {
+        cache: "no-store",
+        headers: { "Cache-Control": "no-cache" },
+      });
+      const data = await res.json();
+      if (!data?.success) return;
+
+      let loadedTitles: string[] = Array.isArray(data.titleOptions)
+        ? data.titleOptions
+        : DEFAULT_TITLE_OPTIONS;
+      let loadedSubs: string[] = Array.isArray(data.subTitleOptions)
+        ? data.subTitleOptions
+        : DEFAULT_SUBTITLE_OPTIONS;
+
+      if (notice?.title && !loadedTitles.includes(notice.title)) {
+        loadedTitles = [...loadedTitles, notice.title];
+      }
+
+      if (notice?.tableData) {
+        try {
+          const v3Data = parseNoticeTableData(notice.tableData);
+          if (v3Data.tables && v3Data.tables.length > 0) {
+            v3Data.tables.forEach((table: any) => {
+              const sub = table.subtitle || table.subTitle;
+              if (sub && !loadedSubs.includes(sub)) {
+                loadedSubs = [...loadedSubs, sub];
+              }
+            });
+            if (syncNoticeSubtitle) {
+              const firstSub =
+                v3Data.tables[0].subtitle || (v3Data.tables[0] as any).subTitle;
+              if (firstSub) {
+                setSubTitle(firstSub);
+              }
+            }
+          }
+        } catch {}
+      }
+
+      setTitleOptions(loadedTitles);
+      setSubTitleOptions(loadedSubs);
+    } catch (err) {
+      console.error("Failed to fetch shared notice presets:", err);
+    }
+  };
+
   const syncPresetMutation = async (payload: {
     type: "title" | "subtitle";
     action: "add" | "edit" | "delete";
@@ -907,11 +964,13 @@ export default function NoticeForm({ notice }: NoticeFormProps) {
       if (data?.success) {
         if (Array.isArray(data.titleOptions)) setTitleOptions(data.titleOptions);
         if (Array.isArray(data.subTitleOptions)) setSubTitleOptions(data.subTitleOptions);
-      } else if (data?.message) {
-        setErrorMessage(data.message);
+      } else {
+        if (data?.message) setErrorMessage(data.message);
+        await fetchLatestSharedPresets(false);
       }
     } catch (err) {
       console.error("Failed to sync notice preset:", err);
+      await fetchLatestSharedPresets(false);
     }
   };
 
@@ -1026,54 +1085,25 @@ export default function NoticeForm({ notice }: NoticeFormProps) {
     });
   };
 
-  // Sync shared live title & subtitle presets from server for all users
+  // Sync shared live title & subtitle presets from MySQL DB for all users
   useEffect(() => {
     let active = true;
 
-    async function loadSharedPresets() {
-      try {
-        const res = await fetch("/api/notice-presets", { cache: "no-store" });
-        const data = await res.json();
-        if (!active || !data?.success) return;
+    void fetchLatestSharedPresets(true);
 
-        let loadedTitles: string[] = Array.isArray(data.titleOptions)
-          ? data.titleOptions
-          : DEFAULT_TITLE_OPTIONS;
-        let loadedSubs: string[] = Array.isArray(data.subTitleOptions)
-          ? data.subTitleOptions
-          : DEFAULT_SUBTITLE_OPTIONS;
-
-        if (notice?.title && !loadedTitles.includes(notice.title)) {
-          loadedTitles = [...loadedTitles, notice.title];
-        }
-
-        if (notice?.tableData) {
-          try {
-            const v3Data = parseNoticeTableData(notice.tableData);
-            if (v3Data.tables && v3Data.tables.length > 0) {
-              v3Data.tables.forEach((table: any) => {
-                const sub = table.subtitle || table.subTitle;
-                if (sub && !loadedSubs.includes(sub)) {
-                  loadedSubs = [...loadedSubs, sub];
-                }
-              });
-              const firstSub =
-                v3Data.tables[0].subtitle || (v3Data.tables[0] as any).subTitle;
-              if (firstSub) {
-                setSubTitle(firstSub);
-              }
-            }
-          } catch {}
-        }
-
-        setTitleOptions(loadedTitles);
-        setSubTitleOptions(loadedSubs);
-      } catch (err) {
-        console.error("Failed to fetch shared notice presets:", err);
+    // Refresh live from DB whenever user switches back to this tab/window
+    const handleWindowFocus = () => {
+      if (active) {
+        void fetchLatestSharedPresets(false);
       }
-    }
-
-    loadSharedPresets();
+    };
+    const handleVisibilityChange = () => {
+      if (active && document.visibilityState === "visible") {
+        void fetchLatestSharedPresets(false);
+      }
+    };
+    window.addEventListener("focus", handleWindowFocus);
+    document.addEventListener("visibilitychange", handleVisibilityChange);
 
     // Fetch dynamic counts grouped by title
     async function fetchCounts() {
@@ -1086,6 +1116,8 @@ export default function NoticeForm({ notice }: NoticeFormProps) {
 
     return () => {
       active = false;
+      window.removeEventListener("focus", handleWindowFocus);
+      document.removeEventListener("visibilitychange", handleVisibilityChange);
     };
   }, [notice]);
 
@@ -1752,10 +1784,13 @@ export default function NoticeForm({ notice }: NoticeFormProps) {
     setTablesList((prev) =>
       prev.map((t, idx) => {
         if (idx !== importTargetTableIdx) return t;
+        const cleanedImportedRows = importedRows.map((r) =>
+          Array.isArray(r) ? r.map((c) => stripPointZeroZero(c)) : r,
+        );
         const newRows =
           mode === "replace"
-            ? importedRows
-            : [...t.rows, ...importedRows];
+            ? cleanedImportedRows
+            : [...t.rows, ...cleanedImportedRows];
 
         // Recalculate SL.NO if column present
         const slIdx = (t.headers || []).findIndex((hdr: string) => {
@@ -2000,7 +2035,7 @@ export default function NoticeForm({ notice }: NoticeFormProps) {
                   if (isDateField && cell) {
                     return formatCellDateToDmy(cell);
                   }
-                  return cell;
+                  return stripPointZeroZero(cell);
                 });
               });
 
@@ -2014,6 +2049,9 @@ export default function NoticeForm({ notice }: NoticeFormProps) {
                 const lowerH = (h || "").toLowerCase().trim();
                 if (lowerH === "tender security (bd)") {
                   return "(BD) Tender Security";
+                }
+                if (lowerH === "tender id" || lowerH === "tenderid") {
+                  return "Tender ID";
                 }
                 return h;
               });
@@ -2479,6 +2517,8 @@ export default function NoticeForm({ notice }: NoticeFormProps) {
         const hdr = t.headers[colIndex] || "";
         if (isCurrencyColumn(hdr)) {
           formattedVal = formatInputCurrency(convertedVal);
+        } else {
+          formattedVal = stripPointZeroZero(convertedVal);
         }
 
         const updated = [...t.rows];
@@ -2859,7 +2899,11 @@ export default function NoticeForm({ notice }: NoticeFormProps) {
 
             updatedRows = table.rows.map((row: any, rIdx: number) => {
               if (Array.isArray(row)) {
-                const nextRow = [...row];
+                const nextRow = row.map((cellVal: any) =>
+                  typeof cellVal === "string"
+                    ? stripPointZeroZero(cellVal).replace(/(\d)\.0+(?=\s|$)/g, "$1")
+                    : cellVal,
+                );
                 if (slIdx !== -1) {
                   nextRow[slIdx] = (rIdx + 1).toString();
                 }
@@ -3047,7 +3091,11 @@ export default function NoticeForm({ notice }: NoticeFormProps) {
           </label>
           <div className="relative">
             <div
-              onClick={() => setShowTitleDropdown(!showTitleDropdown)}
+              onClick={() => {
+                const nextOpen = !showTitleDropdown;
+                setShowTitleDropdown(nextOpen);
+                if (nextOpen) void fetchLatestSharedPresets(false);
+              }}
               className="w-full bg-slate-50 border border-slate-200 rounded-xl px-3 py-3.5 text-slate-800 text-sm font-semibold focus:border-[var(--primary-color)] hover:border-slate-350 transition cursor-pointer flex justify-between items-center shadow-xs"
             >
               <span className="flex items-center gap-2">
@@ -3314,7 +3362,11 @@ export default function NoticeForm({ notice }: NoticeFormProps) {
           </label>
           <div className="relative">
             <div
-              onClick={() => setShowSubTitleDropdown(!showSubTitleDropdown)}
+              onClick={() => {
+                const nextOpen = !showSubTitleDropdown;
+                setShowSubTitleDropdown(nextOpen);
+                if (nextOpen) void fetchLatestSharedPresets(false);
+              }}
               className="w-full bg-slate-50 border border-slate-200 rounded-xl px-3 py-3.5 text-slate-800 text-sm font-semibold focus:border-[var(--primary-color)] hover:border-slate-350 transition cursor-pointer flex justify-between items-center shadow-xs"
             >
               <span className="flex items-center gap-2">
@@ -3729,7 +3781,7 @@ export default function NoticeForm({ notice }: NoticeFormProps) {
                   {selectedFile.name}
                 </span>
                 <span className="text-[10px] bg-green-100 text-green-800 px-1.5 py-0.5 rounded font-extrabold">
-                  {(selectedFile.size / 1024 / 1024).toFixed(2)} MB
+                  {(selectedFile.size / 1024 / 1024).toFixed(2).replace(/\.00$/, "")} MB
                 </span>
               </div>
               <div className="flex items-center gap-2 shrink-0">
@@ -4297,6 +4349,14 @@ export default function NoticeForm({ notice }: NoticeFormProps) {
                                                 e.target.value,
                                               )
                                             }
+                                            onBlur={(e) => {
+                                              const cleaned = stripPointZeroZero(e.target.value)
+                                                .replace(/(\d)\.0+(?=\s|$)/g, "$1")
+                                                .replace(/(\d)\.(?=\s|$)/g, "$1");
+                                              if (cleaned !== e.target.value) {
+                                                handleCellChange(tIdx, rIdx, cIdx, cleaned);
+                                              }
+                                            }}
                                             className={`bg-white border border-slate-300 outline-none w-full focus:border-green-500 focus:ring-1 focus:ring-green-500 rounded-md px-1.5 py-1 font-semibold text-slate-800 text-[10px] ${
                                               isLastDateCol || isDateField
                                                 ? "flatpickr-datetime-field cursor-pointer font-bold text-green-700"

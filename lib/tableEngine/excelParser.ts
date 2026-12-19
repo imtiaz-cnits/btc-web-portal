@@ -5,6 +5,7 @@
  */
 
 import * as XLSX from "xlsx";
+import { stripPointZeroZero } from "@/lib/tableColors";
 
 export interface ParsedSheetData {
   sheetName: string;
@@ -37,7 +38,7 @@ export function sanitizeCellValue(val: unknown): string {
     str = str.slice(1).trim();
   }
 
-  return str;
+  return stripPointZeroZero(str);
 }
 
 /**
@@ -51,7 +52,7 @@ export function parseWorkbookBuffer(
     return {
       sheetNames: [],
       sheets: {},
-      error: `File size exceeds the 10 MB limit (${(buffer.byteLength / (1024 * 1024)).toFixed(2)} MB).`,
+      error: `File size exceeds the 10 MB limit (${(buffer.byteLength / (1024 * 1024)).toFixed(2).replace(/\.00$/, "")} MB).`,
     };
   }
 

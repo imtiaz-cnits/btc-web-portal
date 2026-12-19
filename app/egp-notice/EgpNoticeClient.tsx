@@ -687,7 +687,7 @@ export default function EgpNoticeClient({
                           if (el) counterRefs.current["notice-success"] = el;
                         }}
                       >
-                        0.00
+                        0
                       </span>
                       <span className="text-primary">%</span>
                     </div>

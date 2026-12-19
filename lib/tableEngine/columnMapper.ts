@@ -23,6 +23,24 @@ export interface MappingResult {
  * Standard known aliases for tender table columns
  */
 const ALIAS_MAP: Record<string, string[]> = {
+  "Tender ID": [
+    "tender id",
+    "tender no",
+    "tender_id",
+    "tenderid",
+    "tender ref",
+    "tender ref.",
+    "tender reference",
+    "ref no",
+    "package",
+    "package no",
+    "package no.",
+    "pkg no",
+    "id",
+    "tender code",
+    "টেন্ডার আইডি",
+    "টেন্ডার নং",
+  ],
   "Tender Id": [
     "tender id",
     "tender no",
@@ -219,7 +237,7 @@ const ALIAS_MAP: Record<string, string[]> = {
   ],
 };
 
-const REQUIRED_COLUMNS = ["Tender Id", "Brief Description of Works"];
+const REQUIRED_COLUMNS = ["Tender ID", "Tender Id", "Brief Description of Works"];
 
 /**
  * Normalizes text for comparison by stripping punctuation, whitespace, and lowercasing.
@@ -249,10 +267,13 @@ export function mapColumns(
   const mappings: ColumnMappingItem[] = [];
 
   for (const destHdr of destinationHeaders) {
-    const isRequired = REQUIRED_COLUMNS.includes(destHdr);
-    const cleanedDest = cleanNormalize(destHdr);
     const lowerDest = destHdr.toLowerCase().trim();
-    const aliases = ALIAS_MAP[destHdr] || [];
+    const isRequired = REQUIRED_COLUMNS.some((req) => req.toLowerCase() === lowerDest);
+    const cleanedDest = cleanNormalize(destHdr);
+    const aliases =
+      ALIAS_MAP[destHdr] ||
+      Object.entries(ALIAS_MAP).find(([k]) => k.toLowerCase() === lowerDest)?.[1] ||
+      [];
 
     let matchedSourceHeader: string | null = null;
     let confidence = 0;

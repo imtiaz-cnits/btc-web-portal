@@ -6,6 +6,7 @@
 
 import { ColumnMappingItem } from "./columnMapper";
 import { autoConvertBijoy } from "@/lib/bijoyToUnicode";
+import { stripPointZeroZero } from "@/lib/tableColors";
 
 export interface RowValidationError {
   rowIndex: number;
@@ -52,9 +53,9 @@ export function formatCurrencyBD(val: string): string {
   if (!val) return "";
   const str = String(val).trim();
 
-  // If already contains Lac, Cr, Crore, or text units, preserve it
+  // If already contains Lac, Cr, Crore, or text units, preserve it (without trailing .00)
   if (/(?:lac|cr|crore|lakh|লাখ|কোটি)/i.test(str)) {
-    return str;
+    return stripPointZeroZero(str);
   }
 
   // Remove existing commas
@@ -67,15 +68,15 @@ export function formatCurrencyBD(val: string): string {
   const parts = clean.split(".");
   const integerPart = parts[0].replace(/[^\d]/g, "");
 
-  if (!integerPart && parts.length === 1) return str;
+  if (!integerPart && parts.length === 1) return stripPointZeroZero(str);
 
   const num = parseInt(integerPart || "0", 10);
-  if (isNaN(num)) return str;
+  if (isNaN(num)) return stripPointZeroZero(str);
 
   let formatted = (isNegative ? "-" : "") + num.toLocaleString("en-IN");
   if (parts.length > 1) {
     const decimalPart = parts[1].replace(/\D/g, "").slice(0, 2);
-    if (decimalPart) {
+    if (decimalPart && !/^0+$/.test(decimalPart)) {
       formatted += "." + decimalPart;
     }
   }
@@ -279,6 +280,8 @@ export function validateAndMapRows(
       // Format currency
       if (role.isCurrency && cellValue) {
         cellValue = formatCurrencyBD(cellValue);
+      } else if (cellValue) {
+        cellValue = stripPointZeroZero(cellValue);
       }
 
       // Required field validation (e.g. Tender Id)

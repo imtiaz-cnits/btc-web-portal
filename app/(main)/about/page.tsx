@@ -73,7 +73,7 @@ const AboutPage: React.FC = () => {
                 ease: "power2.out",
                 onUpdate: () => {
                   if (format === "decimal2") {
-                    counter.textContent = proxy.val.toFixed(2);
+                    counter.textContent = proxy.val.toFixed(2).replace(/\.00$/, "");
                   } else if (format === "indian") {
                     const num = Math.floor(proxy.val);
                     const str = num.toString();
@@ -89,7 +89,7 @@ const AboutPage: React.FC = () => {
                 },
                 onComplete: () => {
                   if (format === "decimal2") {
-                    counter.textContent = target.toFixed(2);
+                    counter.textContent = target.toFixed(2).replace(/\.00$/, "");
                   } else if (format === "indian") {
                     const str = Math.floor(target).toString();
                     counter.textContent =
@@ -419,7 +419,7 @@ const AboutPage: React.FC = () => {
                       data-target="99.99"
                       data-format="decimal2"
                     >
-                      0.00
+                      0
                     </span>
                     <span className="suffix text-[var(--primary-color)] percent text-[22px] sm:text-[28px] font-bold">
                       %

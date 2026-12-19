@@ -1,5 +1,7 @@
-import { readFile, writeFile, mkdir } from "fs/promises";
+import { readFile } from "fs/promises";
 import path from "path";
+import { v4 as uuidv4 } from "uuid";
+import prisma from "@/lib/prisma";
 import { getProjectRoot } from "@/lib/upload";
 
 export const DEFAULT_NOTICE_TITLE_OPTIONS: string[] = [
@@ -26,6 +28,8 @@ export const DEFAULT_NOTICE_SUBTITLE_OPTIONS: string[] = [
   "Department of Public Health Engineering, Pabna (DPHE)",
 ];
 
+export type NoticePresetType = "title" | "subtitle";
+
 export interface StoredNoticePresets {
   titleOptions: string[];
   subTitleOptions: string[];
@@ -51,10 +55,9 @@ function sanitizeOptionList(list: unknown, fallback: string[]): string[] {
   return cleaned;
 }
 
-export async function readStoredNoticePresets(): Promise<StoredNoticePresets> {
-  const filePath = getNoticePresetsFilePath();
+async function readLegacyJsonPresets(): Promise<StoredNoticePresets | null> {
   try {
-    const raw = await readFile(filePath, "utf-8");
+    const raw = await readFile(getNoticePresetsFilePath(), "utf-8");
     const parsed = JSON.parse(raw);
     return {
       titleOptions: sanitizeOptionList(
@@ -67,25 +70,252 @@ export async function readStoredNoticePresets(): Promise<StoredNoticePresets> {
       ),
     };
   } catch {
-    const initial: StoredNoticePresets = {
-      titleOptions: [...DEFAULT_NOTICE_TITLE_OPTIONS],
-      subTitleOptions: [...DEFAULT_NOTICE_SUBTITLE_OPTIONS],
-    };
-    try {
-      await writeStoredNoticePresets(initial);
-    } catch {
-      // ignore initial write error
-    }
-    return initial;
+    return null;
   }
+}
+
+let presetsTableReadyPromise: Promise<void> | null = null;
+
+/**
+ * Auto-creates MySQL tables `notice_presets` and `notice_presets_meta` on first use
+ * (no manual Prisma schema migration needed when deploying to live servers).
+ * Persists permanently in the MySQL database so presets never auto-remove on deploy
+ * and stay live-synced across all dashboard users.
+ */
+async function ensureNoticePresetsTables(): Promise<void> {
+  if (!presetsTableReadyPromise) {
+    presetsTableReadyPromise = (async () => {
+      await prisma.$executeRawUnsafe(`
+        CREATE TABLE IF NOT EXISTS notice_presets (
+          id VARCHAR(64) NOT NULL PRIMARY KEY,
+          type VARCHAR(16) NOT NULL,
+          value VARCHAR(500) NOT NULL,
+          sortOrder INT NOT NULL DEFAULT 0,
+          createdAt DATETIME(3) NOT NULL DEFAULT CURRENT_TIMESTAMP(3),
+          updatedAt DATETIME(3) NOT NULL DEFAULT CURRENT_TIMESTAMP(3) ON UPDATE CURRENT_TIMESTAMP(3),
+          INDEX idx_notice_presets_type_order (type, sortOrder, createdAt)
+        ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci
+      `);
+
+      await prisma.$executeRawUnsafe(`
+        CREATE TABLE IF NOT EXISTS notice_presets_meta (
+          id INT NOT NULL PRIMARY KEY,
+          seeded TINYINT(1) NOT NULL DEFAULT 0,
+          seededAt DATETIME(3) NULL
+        ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci
+      `);
+
+      const metaRows = await prisma.$queryRaw<
+        Array<{ id: number; seeded: number | boolean }>
+      >`SELECT id, seeded FROM notice_presets_meta WHERE id = 1 LIMIT 1`;
+
+      const alreadySeeded = metaRows.length > 0 && Boolean(metaRows[0].seeded);
+
+      if (!alreadySeeded) {
+        const countRows = await prisma.$queryRaw<Array<{ cnt: bigint | number }>>`
+          SELECT COUNT(*) AS cnt FROM notice_presets
+        `;
+        const existingCount = Number(countRows[0]?.cnt || 0);
+
+        if (existingCount === 0) {
+          const legacy = await readLegacyJsonPresets();
+          const seedTitles =
+            legacy?.titleOptions && legacy.titleOptions.length > 0
+              ? legacy.titleOptions
+              : DEFAULT_NOTICE_TITLE_OPTIONS;
+          const seedSubs =
+            legacy?.subTitleOptions && legacy.subTitleOptions.length > 0
+              ? legacy.subTitleOptions
+              : DEFAULT_NOTICE_SUBTITLE_OPTIONS;
+
+          for (let i = 0; i < seedTitles.length; i++) {
+            const val = seedTitles[i].trim();
+            if (!val) continue;
+            await prisma.$executeRaw`
+              INSERT INTO notice_presets (id, type, value, sortOrder)
+              VALUES (${uuidv4()}, ${"title"}, ${val}, ${i})
+            `;
+          }
+
+          for (let i = 0; i < seedSubs.length; i++) {
+            const val = seedSubs[i].trim();
+            if (!val) continue;
+            await prisma.$executeRaw`
+              INSERT INTO notice_presets (id, type, value, sortOrder)
+              VALUES (${uuidv4()}, ${"subtitle"}, ${val}, ${i})
+            `;
+          }
+        }
+
+        await prisma.$executeRaw`
+          INSERT INTO notice_presets_meta (id, seeded, seededAt)
+          VALUES (1, 1, NOW(3))
+          ON DUPLICATE KEY UPDATE seeded = 1, seededAt = COALESCE(seededAt, NOW(3))
+        `;
+      }
+    })().catch((err) => {
+      presetsTableReadyPromise = null;
+      throw err;
+    });
+  }
+
+  await presetsTableReadyPromise;
+}
+
+export async function readStoredNoticePresets(): Promise<StoredNoticePresets> {
+  await ensureNoticePresetsTables();
+
+  const rows = await prisma.$queryRaw<
+    Array<{ id: string; type: string; value: string; sortOrder: number }>
+  >`
+    SELECT id, type, value, sortOrder
+    FROM notice_presets
+    ORDER BY sortOrder ASC, createdAt DESC
+  `;
+
+  const titleOptions: string[] = [];
+  const subTitleOptions: string[] = [];
+  const seenTitle = new Set<string>();
+  const seenSub = new Set<string>();
+
+  for (const row of rows) {
+    const trimmed = String(row.value || "").trim();
+    if (!trimmed) continue;
+    const key = trimmed.toLowerCase();
+    if (row.type === "subtitle") {
+      if (!seenSub.has(key)) {
+        seenSub.add(key);
+        subTitleOptions.push(trimmed);
+      }
+    } else {
+      if (!seenTitle.has(key)) {
+        seenTitle.add(key);
+        titleOptions.push(trimmed);
+      }
+    }
+  }
+
+  return { titleOptions, subTitleOptions };
+}
+
+export async function addNoticePreset(
+  type: NoticePresetType,
+  rawValue: string,
+): Promise<StoredNoticePresets> {
+  await ensureNoticePresetsTables();
+  const value = rawValue.trim();
+  if (!value) {
+    return readStoredNoticePresets();
+  }
+
+  const existing = await prisma.$queryRaw<Array<{ id: string; value: string }>>`
+    SELECT id, value FROM notice_presets WHERE type = ${type}
+  `;
+
+  const alreadyExists = existing.some(
+    (r) => String(r.value || "").trim().toLowerCase() === value.toLowerCase(),
+  );
+
+  if (!alreadyExists) {
+    const minRows = await prisma.$queryRaw<Array<{ minOrder: number | null }>>`
+      SELECT MIN(sortOrder) AS minOrder FROM notice_presets WHERE type = ${type}
+    `;
+    const nextOrder =
+      minRows[0]?.minOrder !== null && minRows[0]?.minOrder !== undefined
+        ? Number(minRows[0].minOrder) - 1
+        : 0;
+
+    await prisma.$executeRaw`
+      INSERT INTO notice_presets (id, type, value, sortOrder)
+      VALUES (${uuidv4()}, ${type}, ${value}, ${nextOrder})
+    `;
+  }
+
+  return readStoredNoticePresets();
+}
+
+export async function editNoticePreset(
+  type: NoticePresetType,
+  rawOldValue: string,
+  rawNewValue: string,
+): Promise<{
+  ok: boolean;
+  status?: number;
+  message?: string;
+  presets?: StoredNoticePresets;
+}> {
+  await ensureNoticePresetsTables();
+  const oldValue = rawOldValue.trim();
+  const newValue = rawNewValue.trim();
+
+  if (!oldValue || !newValue) {
+    return {
+      ok: false,
+      status: 400,
+      message: "Both old and new values are required.",
+    };
+  }
+
+  const rows = await prisma.$queryRaw<Array<{ id: string; value: string }>>`
+    SELECT id, value FROM notice_presets WHERE type = ${type}
+  `;
+
+  const targetRow = rows.find((r) => String(r.value || "").trim() === oldValue);
+  if (!targetRow) {
+    return { ok: false, status: 404, message: "Option not found." };
+  }
+
+  const hasDuplicate = rows.some(
+    (r) =>
+      r.id !== targetRow.id &&
+      String(r.value || "").trim().toLowerCase() === newValue.toLowerCase(),
+  );
+  if (hasDuplicate) {
+    return {
+      ok: false,
+      status: 400,
+      message: "এই অপশনটি ইতিমধ্যে তালিকায় আছে।",
+    };
+  }
+
+  await prisma.$executeRaw`
+    UPDATE notice_presets
+    SET value = ${newValue}, updatedAt = NOW(3)
+    WHERE id = ${targetRow.id}
+  `;
+
+  return { ok: true, presets: await readStoredNoticePresets() };
+}
+
+export async function deleteNoticePreset(
+  type: NoticePresetType,
+  rawValue: string,
+): Promise<StoredNoticePresets> {
+  await ensureNoticePresetsTables();
+  const value = rawValue.trim();
+  if (!value) {
+    return readStoredNoticePresets();
+  }
+
+  const rows = await prisma.$queryRaw<Array<{ id: string; value: string }>>`
+    SELECT id, value FROM notice_presets WHERE type = ${type}
+  `;
+
+  const matchingIds = rows
+    .filter((r) => String(r.value || "").trim() === value)
+    .map((r) => r.id);
+
+  for (const id of matchingIds) {
+    await prisma.$executeRaw`DELETE FROM notice_presets WHERE id = ${id}`;
+  }
+
+  return readStoredNoticePresets();
 }
 
 export async function writeStoredNoticePresets(
   presets: StoredNoticePresets,
 ): Promise<StoredNoticePresets> {
-  const filePath = getNoticePresetsFilePath();
-  const dir = path.dirname(filePath);
-  await mkdir(dir, { recursive: true });
+  await ensureNoticePresetsTables();
 
   const normalized: StoredNoticePresets = {
     titleOptions: sanitizeOptionList(
@@ -98,6 +328,27 @@ export async function writeStoredNoticePresets(
     ),
   };
 
-  await writeFile(filePath, JSON.stringify(normalized, null, 2), "utf-8");
-  return normalized;
+  await prisma.$executeRaw`DELETE FROM notice_presets`;
+
+  for (let i = 0; i < normalized.titleOptions.length; i++) {
+    await prisma.$executeRaw`
+      INSERT INTO notice_presets (id, type, value, sortOrder)
+      VALUES (${uuidv4()}, ${"title"}, ${normalized.titleOptions[i]}, ${i})
+    `;
+  }
+
+  for (let i = 0; i < normalized.subTitleOptions.length; i++) {
+    await prisma.$executeRaw`
+      INSERT INTO notice_presets (id, type, value, sortOrder)
+      VALUES (${uuidv4()}, ${"subtitle"}, ${normalized.subTitleOptions[i]}, ${i})
+    `;
+  }
+
+  await prisma.$executeRaw`
+    INSERT INTO notice_presets_meta (id, seeded, seededAt)
+    VALUES (1, 1, NOW(3))
+    ON DUPLICATE KEY UPDATE seeded = 1
+  `;
+
+  return readStoredNoticePresets();
 }

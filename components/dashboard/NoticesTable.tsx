@@ -30,6 +30,7 @@ import {
   WINNER_ROW_BG_PRESETS,
   formatWinnerNameTwoWordsPerLine,
   softenTableColor,
+  stripPointZeroZero,
 } from "@/lib/tableColors";
 import { resolveNoticeFileUrl } from "@/lib/fileUrl";
 import jsPDF from "jspdf";
@@ -133,7 +134,7 @@ const formatCellValue = (val: string, hdr: string) => {
       }
     }
   }
-  return str;
+  return stripPointZeroZero(str);
 };
 
 const bengaliDigits = ["০", "১", "২", "৩", "৪", "৫", "৬", "৭", "৮", "৯"];
@@ -141,7 +142,7 @@ const toBengaliDigits = (numStr: string | number) =>
   numStr.toString().replace(/\d/g, (d) => bengaliDigits[parseInt(d)]);
 
 const PDF_WINNER_HEADERS = [
-  "Tender Id",
+  "Tender ID",
   "Brief Description of Works",
   "Work Location",
   "Type of Method",
@@ -163,7 +164,10 @@ const formatNoticeHeaderLabel = (
   noticeCategory?: string,
   tableType?: string
 ) => {
-  const lower = (hdr || "").toLowerCase();
+  const lower = (hdr || "").toLowerCase().trim();
+  if (lower.replace(/\s+/g, "") === "tenderid" || lower === "tender id") {
+    return "Tender ID";
+  }
   if (lower.includes("bank credit") || lower.includes("credit line")) {
     return "Bank Credit";
   }
@@ -650,7 +654,7 @@ function TableDataPreview({ tableData, category }: { tableData: string; category
                             className={`px-3 py-2 border border-slate-200 !text-slate-800 ${isWinnerCell ? "whitespace-pre-line" : isDesc ? "whitespace-normal min-w-[220px]" : "whitespace-normal"
                               }`}
                           >
-                            {isWinnerCell ? formatWinnerNameTwoWordsPerLine(cell) : cell}
+                            {isWinnerCell ? formatWinnerNameTwoWordsPerLine(cell) : stripPointZeroZero(cell)}
                           </td>
                         );
                       })}
@@ -738,7 +742,7 @@ function TableDataPreview({ tableData, category }: { tableData: string; category
                           className={`px-3 py-2 border border-slate-200 !text-slate-800 ${isWinnerCell ? "whitespace-pre-line" : isDesc ? "whitespace-normal min-w-[220px]" : "whitespace-normal"
                             }`}
                         >
-                          {isWinnerCell ? formatWinnerNameTwoWordsPerLine(cell) : cell}
+                          {isWinnerCell ? formatWinnerNameTwoWordsPerLine(cell) : stripPointZeroZero(cell)}
                         </td>
                       );
                     })}
@@ -1371,7 +1375,7 @@ export default function NoticesTable({ notices, startIndex, now, activeFilter }:
       .filter(({ row }) =>
         row.some((cell, idx) => idx !== 3 && idx !== 8 && (cell || "").trim() !== "")
       );
-    const nonEmptyRows = nonEmptyEntries.map((e) => e.row);
+    const nonEmptyRows = nonEmptyEntries.map((e) => e.row.map((c) => stripPointZeroZero(c)));
     const nonEmptyWinnerRowColors = nonEmptyEntries.map((e) => e.color);
 
     if (mode === "publish") {
@@ -2171,7 +2175,7 @@ export default function NoticesTable({ notices, startIndex, now, activeFilter }:
                           </p>
                           <p className="text-xs font-semibold text-slate-500 m-0 font-bangla">
                             {winnerPdfFile
-                              ? `${(winnerPdfFile.size / (1024 * 1024)).toFixed(2)} MB — পরিবর্তন করতে আবার ক্লিক করুন বা ড্র্যাগ করুন`
+                              ? `${(winnerPdfFile.size / (1024 * 1024)).toFixed(2).replace(/\.00$/, "")} MB — পরিবর্তন করতে আবার ক্লিক করুন বা ড্র্যাগ করুন`
                               : "Excel-এ সাজানো PDF ফাইল (.pdf) এখানে ক্লিক বা ড্র্যাগ করে আপলোড করুন (সর্বোচ্চ 10MB)"}
                           </p>
                         </div>
@@ -2432,6 +2436,10 @@ export default function NoticesTable({ notices, startIndex, now, activeFilter }:
                                           value={val}
                                           placeholder={hdr}
                                           onChange={(e) => updateCell(e.target.value)}
+                                          onBlur={(e) => {
+                                            const cleaned = stripPointZeroZero(e.target.value);
+                                            if (cleaned !== e.target.value) updateCell(cleaned);
+                                          }}
                                           className={`w-full border border-slate-300 focus:border-emerald-500 outline-none rounded-md px-2 py-1.5 text-xs font-medium text-slate-800 bg-white ${
                                             isMethodCell
                                               ? "min-w-[68px] text-center font-bold"

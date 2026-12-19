@@ -99,7 +99,7 @@ const AboutSection: React.FC = () => {
                         if (el) counterRefs.current["success-rate"] = el;
                       }}
                     >
-                      0.00
+                      0
                     </h2>
                     <span className="plus text-[24px] sm:text-[26px] font-bold text-primary">
                       %

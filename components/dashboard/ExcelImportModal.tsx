@@ -146,7 +146,7 @@ export default function ExcelImportModal({
     if (!file) return;
 
     if (file.size > MAX_FILE_SIZE_BYTES) {
-      setErrorMessage(`File exceeds the 10 MB limit (${(file.size / (1024 * 1024)).toFixed(2)} MB).`);
+      setErrorMessage(`File exceeds the 10 MB limit (${(file.size / (1024 * 1024)).toFixed(2).replace(/\.00$/, "")} MB).`);
       return;
     }
 

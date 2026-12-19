@@ -218,7 +218,7 @@ export const useCounter = (
             counter: { target: number; format?: 'indian' | 'k' | 'plain' | 'decimal2' }
         ) => {
             if (counter.format === 'decimal2') {
-                return val.toFixed(2);
+                return val.toFixed(2).replace(/\.00$/, '');
             }
             const current = Math.floor(val);
             if (counter.format === 'indian' || (!counter.format && counter.target >= 10000)) {

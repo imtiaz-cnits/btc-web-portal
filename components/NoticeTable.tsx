@@ -28,6 +28,7 @@ import {
   DATE_BADGE_GREEN_BG,
   formatWinnerNameTwoWordsPerLine,
   softenTableColor,
+  stripPointZeroZero,
 } from "@/lib/tableColors";
 import { useLanguage } from "@/lib/LanguageContext";
 
@@ -214,7 +215,7 @@ const formatCellValue = (val: string, hdr: string) => {
   if (isDateColumn) {
     return formatDisplayDate(str);
   }
-  return str;
+  return stripPointZeroZero(str);
 };
 
 const getSellingDateDisplay = (formattedVal: string) => {
@@ -278,6 +279,7 @@ const formatHeaderTitle = (hdr: string, noticeCategory?: string, tableType?: str
   const str = String(hdr).trim();
   const lower = str.toLowerCase();
 
+  if (lower.replace(/\s+/g, "") === "tenderid" || lower === "tender id") return "Tender ID";
   if (lower.includes("work location") || lower.includes("worklocation")) return "Location";
   if (lower.includes("type of method") || lower.includes("type of mathod") || lower.includes("typeofmethod")) return "Method";
 
@@ -572,11 +574,11 @@ function TablePdfPreview({
               className="pwd-table-block space-y-0 p-0 bg-white relative font-bangla text-black"
             >
               <div className="pwd-scroll-wrapper w-full bg-white relative">
-                <div className="watermark-container absolute inset-0 flex items-center justify-center pointer-events-none opacity-[0.09] select-none z-20">
+                <div className="watermark-container absolute inset-0 flex items-center justify-center pointer-events-none opacity-[0.22] select-none z-20">
                   <img
                     src="/assets/icon/watermark.png"
                     alt="Watermark"
-                    className="watermark-img w-[400px] md:w-[480px] h-auto max-h-[85%] object-contain"
+                    className="watermark-img w-[420px] md:w-[500px] h-auto max-h-[85%] object-contain"
                   />
                 </div>
 
@@ -597,7 +599,7 @@ function TablePdfPreview({
                         </th>
                       </tr>
                     )}
-                    {(table.subTitle || fiscalYear) && (
+                    {tIdx === 0 && (table.subTitle || fiscalYear) && (
                       <tr key="subtitle-row">
                         <th
                           colSpan={totalCols}
@@ -1016,13 +1018,14 @@ function TablePdfPreview({
                 <div className="details-footer-block w-full bg-white grid grid-cols-2 text-black">
                   <div className="details-footer-col flex items-stretch p-0">
                     <div
-                      className="details-footer-label flex items-center justify-center px-3.5 py-2 text-[13.5px] font-extrabold uppercase tracking-wide flex-shrink-0 whitespace-nowrap"
+                      className="details-footer-label flex flex-col items-center justify-center px-2.5 py-1.5 text-[12.5px] font-extrabold uppercase tracking-wide flex-shrink-0 text-center leading-tight"
                       style={{
                         backgroundColor: resolvedHeaderBg,
                         color: "#000000",
                       }}
                     >
-                      BD/PAY ORDER TO :
+                      <span className="whitespace-nowrap">BD/PAY</span>
+                      <span className="whitespace-nowrap">ORDER TO :</span>
                     </div>
                     <div className="details-footer-text flex-1 flex flex-col justify-center px-2.5 py-1.5 text-[13px] font-bold text-black leading-snug whitespace-pre-line">
                       {resolveDynamicPayOrderTo(table.payOrderTo, [
@@ -1035,13 +1038,14 @@ function TablePdfPreview({
 
                   <div className="details-footer-col flex items-stretch p-0">
                     <div
-                      className="details-footer-label flex items-center justify-center px-3.5 py-2 text-[13.5px] font-extrabold uppercase tracking-wide flex-shrink-0 whitespace-nowrap"
+                      className="details-footer-label flex flex-col items-center justify-center px-2.5 py-1.5 text-[12.5px] font-extrabold uppercase tracking-wide flex-shrink-0 text-center leading-tight"
                       style={{
                         backgroundColor: resolvedHeaderBg,
                         color: "#000000",
                       }}
                     >
-                      CONTACT INFORMATION :
+                      <span className="whitespace-nowrap">CONTACT</span>
+                      <span className="whitespace-nowrap">INFORMATION :</span>
                     </div>
                     <div className="details-footer-text flex-1 flex flex-col justify-center px-2.5 py-1.5 text-[13px] font-bold text-black leading-snug">
                       <div>Engr. Md. Shah Alom B.Sc. Engr.(Civil)</div>
@@ -1494,19 +1498,21 @@ function TableDownloadButton({
           border-right: 1px solid #000000 !important;
         }
         .pdf-page-box .details-footer-label {
-          width: auto !important;
+          width: fit-content !important;
           min-width: 0 !important;
           flex-shrink: 0 !important;
           display: flex !important;
+          flex-direction: column !important;
           align-items: center !important;
           justify-content: center !important;
-          padding: 5px 12px !important;
+          text-align: center !important;
+          padding: 4px 8px !important;
           border-right: 1px solid #000000 !important;
-          font-size: 13px !important;
+          font-size: 12.5px !important;
           font-weight: 800 !important;
           text-transform: uppercase !important;
           white-space: nowrap !important;
-          line-height: 1.25 !important;
+          line-height: 1.2 !important;
           color: #000000 !important;
           box-sizing: border-box !important;
         }
@@ -1624,7 +1630,7 @@ function TableDownloadButton({
 
       const pages: HTMLElement[] = [];
 
-      sourceBlocks.forEach((block) => {
+      sourceBlocks.forEach((block, blockIdx) => {
         const originalTable = block.querySelector("table");
         const originalThead = originalTable?.querySelector("thead");
         const originalTbody = originalTable?.querySelector("tbody");
@@ -1639,7 +1645,7 @@ function TableDownloadButton({
 
         const footerElements = Array.from(block.querySelectorAll(".details-footer-block, .warning-footer-block")) as HTMLElement[];
 
-        const createTableOnPage = (targetPage: HTMLElement) => {
+        const createTableOnPage = (targetPage: HTMLElement, isFirstPage: boolean) => {
           // Ensure targetPage doesn't already have an empty table wrapper
           const existingWrappers = Array.from(targetPage.querySelectorAll(".pwd-scroll-wrapper"));
           existingWrappers.forEach((w) => {
@@ -1654,8 +1660,8 @@ function TableDownloadButton({
 
           const watermark = document.createElement("div");
           watermark.className = "watermark-container";
-          watermark.style.cssText = "position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; pointer-events: none; opacity: 0.09; z-index: 20;";
-          watermark.innerHTML = `<img src="/assets/icon/watermark.png" style="width: 440px; height: auto; object-fit: contain;" />`;
+          watermark.style.cssText = "position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; pointer-events: none; opacity: 0.22; z-index: 20;";
+          watermark.innerHTML = `<img src="/assets/icon/watermark.png" style="width: 460px; height: auto; object-fit: contain;" />`;
           tableContainer.appendChild(watermark);
 
           const newTable = document.createElement("table");
@@ -1671,6 +1677,10 @@ function TableDownloadButton({
               if (tr.querySelector(".print-office-name")) rowType = "office-name";
               else if (tr.querySelector(".print-subtitle")) rowType = "sub-title";
               else if (tr.querySelector(".date-block-th")) rowType = "date-block";
+              if (!isFirstPage && rowType === "sub-title") {
+                tr.remove();
+                return;
+              }
               if (seenRowTypes.has(rowType)) {
                 tr.remove();
               } else {
@@ -1693,7 +1703,7 @@ function TableDownloadButton({
         tempWrapper.appendChild(currentPage);
         pages.push(currentPage);
 
-        let { newTbody } = createTableOnPage(currentPage);
+        let { newTbody } = createTableOnPage(currentPage, blockIdx === 0);
 
         dataRows.forEach((row) => {
           const clonedRow = row.cloneNode(true) as HTMLTableRowElement;
@@ -1706,7 +1716,7 @@ function TableDownloadButton({
             tempWrapper.appendChild(currentPage);
             pages.push(currentPage);
 
-            const nextTable = createTableOnPage(currentPage);
+            const nextTable = createTableOnPage(currentPage, false);
             newTbody = nextTable.newTbody;
             newTbody.appendChild(clonedRow);
           }
@@ -1721,7 +1731,7 @@ function TableDownloadButton({
             tempWrapper.appendChild(currentPage);
             pages.push(currentPage);
 
-            const nextTable = createTableOnPage(currentPage);
+            const nextTable = createTableOnPage(currentPage, false);
             newTbody = nextTable.newTbody;
             newTbody.appendChild(clonedTotals);
           }

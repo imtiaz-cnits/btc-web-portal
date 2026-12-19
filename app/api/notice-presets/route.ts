@@ -2,33 +2,45 @@ import { NextRequest, NextResponse } from "next/server";
 import { getServerSession } from "next-auth";
 import { authOptions } from "@/lib/authOptions";
 import {
+  addNoticePreset,
+  deleteNoticePreset,
+  editNoticePreset,
   readStoredNoticePresets,
-  writeStoredNoticePresets,
 } from "@/lib/noticePresetsStore";
 
 export const dynamic = "force-dynamic";
+export const revalidate = 0;
+
+const NO_CACHE_HEADERS = {
+  "Cache-Control": "no-store, no-cache, must-revalidate, proxy-revalidate",
+  Pragma: "no-cache",
+  Expires: "0",
+};
 
 export async function GET() {
   const session = await getServerSession(authOptions);
   if (!session?.user) {
     return NextResponse.json(
       { success: false, message: "Unauthorized" },
-      { status: 401 },
+      { status: 401, headers: NO_CACHE_HEADERS },
     );
   }
 
   try {
     const presets = await readStoredNoticePresets();
-    return NextResponse.json({
-      success: true,
-      titleOptions: presets.titleOptions,
-      subTitleOptions: presets.subTitleOptions,
-    });
+    return NextResponse.json(
+      {
+        success: true,
+        titleOptions: presets.titleOptions,
+        subTitleOptions: presets.subTitleOptions,
+      },
+      { headers: NO_CACHE_HEADERS },
+    );
   } catch (err: any) {
     console.error("Failed to read notice presets:", err);
     return NextResponse.json(
       { success: false, message: "Failed to load notice presets." },
-      { status: 500 },
+      { status: 500, headers: NO_CACHE_HEADERS },
     );
   }
 }
@@ -38,7 +50,7 @@ export async function POST(request: NextRequest) {
   if (!session?.user) {
     return NextResponse.json(
       { success: false, message: "Unauthorized" },
-      { status: 401 },
+      { status: 401, headers: NO_CACHE_HEADERS },
     );
   }
 
@@ -47,69 +59,43 @@ export async function POST(request: NextRequest) {
     const type = body?.type === "subtitle" ? "subtitle" : "title";
     const action = String(body?.action || "").trim();
 
-    const current = await readStoredNoticePresets();
-    const listKey = type === "subtitle" ? "subTitleOptions" : "titleOptions";
-    const list = [...current[listKey]];
-
     if (action === "add") {
       const value = String(body?.value || "").trim();
       if (!value) {
         return NextResponse.json(
           { success: false, message: "Option text cannot be empty." },
-          { status: 400 },
+          { status: 400, headers: NO_CACHE_HEADERS },
         );
       }
-      const exists = list.some(
-        (item) => item.trim().toLowerCase() === value.toLowerCase(),
+      const saved = await addNoticePreset(type, value);
+      return NextResponse.json(
+        {
+          success: true,
+          titleOptions: saved.titleOptions,
+          subTitleOptions: saved.subTitleOptions,
+        },
+        { headers: NO_CACHE_HEADERS },
       );
-      const nextList = exists ? list : [value, ...list];
-      const saved = await writeStoredNoticePresets({
-        ...current,
-        [listKey]: nextList,
-      });
-      return NextResponse.json({
-        success: true,
-        titleOptions: saved.titleOptions,
-        subTitleOptions: saved.subTitleOptions,
-      });
     }
 
     if (action === "edit") {
       const oldValue = String(body?.oldValue || "").trim();
       const newValue = String(body?.newValue || "").trim();
-      if (!oldValue || !newValue) {
+      const result = await editNoticePreset(type, oldValue, newValue);
+      if (!result.ok || !result.presets) {
         return NextResponse.json(
-          { success: false, message: "Both old and new values are required." },
-          { status: 400 },
+          { success: false, message: result.message || "Failed to edit option." },
+          { status: result.status || 400, headers: NO_CACHE_HEADERS },
         );
       }
-      const idx = list.findIndex((item) => item === oldValue);
-      if (idx === -1) {
-        return NextResponse.json(
-          { success: false, message: "Option not found." },
-          { status: 404 },
-        );
-      }
-      const duplicateIdx = list.findIndex(
-        (item, i) =>
-          i !== idx && item.trim().toLowerCase() === newValue.toLowerCase(),
+      return NextResponse.json(
+        {
+          success: true,
+          titleOptions: result.presets.titleOptions,
+          subTitleOptions: result.presets.subTitleOptions,
+        },
+        { headers: NO_CACHE_HEADERS },
       );
-      if (duplicateIdx !== -1) {
-        return NextResponse.json(
-          { success: false, message: "এই অপশনটি ইতিমধ্যে তালিকায় আছে।" },
-          { status: 400 },
-        );
-      }
-      list[idx] = newValue;
-      const saved = await writeStoredNoticePresets({
-        ...current,
-        [listKey]: list,
-      });
-      return NextResponse.json({
-        success: true,
-        titleOptions: saved.titleOptions,
-        subTitleOptions: saved.subTitleOptions,
-      });
     }
 
     if (action === "delete") {
@@ -117,30 +103,29 @@ export async function POST(request: NextRequest) {
       if (!value) {
         return NextResponse.json(
           { success: false, message: "Option value is required." },
-          { status: 400 },
+          { status: 400, headers: NO_CACHE_HEADERS },
         );
       }
-      const nextList = list.filter((item) => item !== value);
-      const saved = await writeStoredNoticePresets({
-        ...current,
-        [listKey]: nextList,
-      });
-      return NextResponse.json({
-        success: true,
-        titleOptions: saved.titleOptions,
-        subTitleOptions: saved.subTitleOptions,
-      });
+      const saved = await deleteNoticePreset(type, value);
+      return NextResponse.json(
+        {
+          success: true,
+          titleOptions: saved.titleOptions,
+          subTitleOptions: saved.subTitleOptions,
+        },
+        { headers: NO_CACHE_HEADERS },
+      );
     }
 
     return NextResponse.json(
       { success: false, message: "Unsupported action." },
-      { status: 400 },
+      { status: 400, headers: NO_CACHE_HEADERS },
     );
   } catch (err: any) {
     console.error("Failed to update notice presets:", err);
     return NextResponse.json(
       { success: false, message: err?.message || "Failed to update presets." },
-      { status: 500 },
+      { status: 500, headers: NO_CACHE_HEADERS },
     );
   }
 }

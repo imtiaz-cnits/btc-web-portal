@@ -42,6 +42,17 @@ export const WINNER_ROW_BG_PRESETS = [
 ];
 
 /**
+ * Strips trailing ".00" (or ".000...") after digits anywhere in a string without affecting
+ * non-zero decimals (e.g. "19,29,454.11", "99.99%", "3.45 Lac") or times ("05:00 PM").
+ */
+export function stripPointZeroZero(
+  val: string | number | null | undefined,
+): string {
+  if (val === null || val === undefined) return "";
+  return String(val).replace(/(\d)\.00+(?![0-9])/g, "$1");
+}
+
+/**
  * Formats a winner contractor name with 1 word per line while keeping short initials together
  * (using non-breaking spaces so e.g. "S A" or "K R" stay on one line and never wrap).
  * Examples:

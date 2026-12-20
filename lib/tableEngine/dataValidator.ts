@@ -74,13 +74,6 @@ export function formatCurrencyBD(val: string): string {
   if (isNaN(num)) return stripPointZeroZero(str);
 
   let formatted = (isNegative ? "-" : "") + num.toLocaleString("en-IN");
-  if (parts.length > 1) {
-    const decimalPart = parts[1].replace(/\D/g, "").slice(0, 2);
-    if (decimalPart && !/^0+$/.test(decimalPart)) {
-      formatted += "." + decimalPart;
-    }
-  }
-
   return formatted;
 }
 

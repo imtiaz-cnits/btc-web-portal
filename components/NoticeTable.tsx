@@ -29,6 +29,7 @@ import {
   formatWinnerNameTwoWordsPerLine,
   softenTableColor,
   stripPointZeroZero,
+  stripAmountDecimals,
 } from "@/lib/tableColors";
 import { useLanguage } from "@/lib/LanguageContext";
 
@@ -168,17 +169,9 @@ const formatCellValue = (val: string, hdr: string) => {
   if (isFullNumberAmountCol) {
     const fullNum = parseFullNumericAmount(str);
     if (fullNum !== null) {
-      if (fullNum % 1 === 0) {
-        return fullNum.toLocaleString("en-IN");
-      } else {
-        return fullNum
-          .toLocaleString("en-IN", {
-            minimumFractionDigits: 2,
-            maximumFractionDigits: 2,
-          })
-          .replace(/\.00$/, "");
-      }
+      return Math.trunc(fullNum).toLocaleString("en-IN");
     }
+    return stripAmountDecimals(str);
   }
 
   if (isCurrencyColumn(hdr)) {
@@ -192,17 +185,9 @@ const formatCellValue = (val: string, hdr: string) => {
         return `${parseFloat(lacVal.toFixed(2))} Lac`;
       }
 
-      if (fullNum % 1 === 0) {
-        return fullNum.toLocaleString("en-IN");
-      } else {
-        return fullNum
-          .toLocaleString("en-IN", {
-            minimumFractionDigits: 2,
-            maximumFractionDigits: 2,
-          })
-          .replace(/\.00$/, "");
-      }
+      return Math.trunc(fullNum).toLocaleString("en-IN");
     }
+    return stripAmountDecimals(str);
   }
   const isDateColumn =
     lowerHdr.includes("date") ||
@@ -369,27 +354,19 @@ const parseMoney = (val: string) => {
   const lower = str.toLowerCase();
   if (lower.includes("cr")) {
     const numPart = parseFloat(lower.replace(/[^0-9.]/g, ""));
-    if (!isNaN(numPart)) return numPart * 10000000;
+    if (!isNaN(numPart)) return Math.trunc(numPart * 10000000);
   }
   if (lower.includes("lac") || lower.includes("lakh")) {
     const numPart = parseFloat(lower.replace(/[^0-9.]/g, ""));
-    if (!isNaN(numPart)) return numPart * 100000;
+    if (!isNaN(numPart)) return Math.trunc(numPart * 100000);
   }
-  return parseFloat(str.replace(/,/g, "")) || 0;
+  const parsed = parseFloat(str.replace(/,/g, ""));
+  return isNaN(parsed) ? 0 : Math.trunc(parsed);
 };
 
 const formatMoney = (val: number) => {
   if (!val) return "0";
-  if (val % 1 === 0) {
-    return val.toLocaleString("en-IN");
-  } else {
-    return val
-      .toLocaleString("en-IN", {
-        minimumFractionDigits: 2,
-        maximumFractionDigits: 2,
-      })
-      .replace(/\.00$/, "");
-  }
+  return Math.trunc(val).toLocaleString("en-IN");
 };
 
 // Renders the table data into the exact same printable HTML table structure as SingleNoticeClient

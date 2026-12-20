@@ -115,10 +115,43 @@ const formatBengaliSlashDate = (dateVal: any): string => {
   return formattedWithDash.replace(/-/g, "/");
 };
 
+const resolveShareCategoryTag = (
+  notice: NoticeItem,
+  detectedTableMethod?: string,
+): string => {
+  if ((notice.type || "").toUpperCase() === "TEXT") {
+    return "LTM";
+  }
+
+  const rawCat = (notice.category || "").trim().toUpperCase();
+  if (rawCat === "OTM" || rawCat === "LTM") {
+    return rawCat;
+  }
+
+  if (detectedTableMethod === "OTM" || detectedTableMethod === "LTM") {
+    return detectedTableMethod;
+  }
+
+  const titleUpper = (notice.title || "").toUpperCase();
+  if (titleUpper.includes("OTM")) return "OTM";
+  if (titleUpper.includes("LTM")) return "LTM";
+
+  if (
+    rawCat.includes("LOTTERY") ||
+    rawCat.includes("RESULT") ||
+    rawCat.includes("PENDING")
+  ) {
+    return "LTM";
+  }
+
+  return rawCat ? rawCat.replace(/_/g, " ") : "";
+};
+
 const parseTableMeta = (notice: NoticeItem) => {
   let officeName = "";
   let groupCount = 0;
   let lastDate: any = notice.lastDate;
+  let detectedTableMethod = "";
   const isWinnerNotice =
     (notice.category || "").toUpperCase() === "LOTTERY_RESULT" ||
     (notice.category || "").toLowerCase().includes("result");
@@ -127,17 +160,46 @@ const parseTableMeta = (notice: NoticeItem) => {
     try {
       const v3Data = parseNoticeTableData(notice.tableData);
       if (v3Data.tables && v3Data.tables.length > 0) {
-        officeName = v3Data.tables[0].title || (v3Data.tables[0] as any).officeName || "";
+        const firstTable = v3Data.tables[0] as any;
+        officeName = firstTable.title || firstTable.officeName || "";
         groupCount =
           v3Data.tables.reduce((acc: number, t: any) => {
             const { rows } = tableSpecToRowsArray(t);
             return acc + (rows?.length || 0);
           }, 0) || 0;
-        if (v3Data.tables[0].lastDateBlock) lastDate = v3Data.tables[0].lastDateBlock;
+        if (firstTable.lastDateBlock) lastDate = firstTable.lastDateBlock;
+
+        const { headers, rows } = tableSpecToRowsArray(firstTable);
+        const methodIdx = (headers || []).findIndex((h: string) =>
+          (h || "").toLowerCase().includes("method"),
+        );
+        if (methodIdx !== -1 && Array.isArray(rows)) {
+          for (const r of rows) {
+            const cell = String(r?.[methodIdx] || "").trim().toUpperCase();
+            if (cell.includes("OTM")) {
+              detectedTableMethod = "OTM";
+              break;
+            }
+            if (cell.includes("LTM")) {
+              detectedTableMethod = "LTM";
+              break;
+            }
+          }
+        }
+        if (!detectedTableMethod) {
+          const sub = String(firstTable.subtitle || firstTable.subTitle || "").toUpperCase();
+          const tType = String(firstTable.type || "").toUpperCase();
+          if (sub.includes("OTM") || tType.includes("OTM")) {
+            detectedTableMethod = "OTM";
+          } else if (sub.includes("LTM") || tType.includes("LTM")) {
+            detectedTableMethod = "LTM";
+          }
+        }
       }
     } catch (_) {}
   }
-  return { officeName, groupCount, lastDate, isWinnerNotice };
+  const categoryTag = resolveShareCategoryTag(notice, detectedTableMethod);
+  return { officeName, groupCount, lastDate, isWinnerNotice, categoryTag };
 };
 
 const formatRichDescriptionText = (raw?: string | null): string => {
@@ -157,13 +219,14 @@ const formatRichDescriptionText = (raw?: string | null): string => {
 
 const buildWhatsAppMessage = (notice: NoticeItem) => {
   const origin = typeof window !== "undefined" ? window.location.origin : "";
-  const { officeName, groupCount, lastDate, isWinnerNotice } = parseTableMeta(notice);
+  const { officeName, groupCount, lastDate, isWinnerNotice, categoryTag } = parseTableMeta(notice);
+  const categorySuffix = categoryTag ? ` (${categoryTag})` : "";
   const normalizeStr = (s: string) =>
     s ? s.replace(/\s+/g, "").trim().toLowerCase() : "";
   const richDescription = formatRichDescriptionText(notice.content);
 
   // Winner / Lottery Result dynamic message format:
-  // লটারী নোটিশ। ১০ গ্রুপ
+  // লটারী নোটিশ (LTM) । ১০ গ্রুপ
   // বাংলাদেশ পানি উন্নয়ন বোর্ড সিভিল পাবনা
   // তারিখ : ০৩/১২/২০২৬, নোটিশের লটারী ফলাফল।
   // {origin}/egp-notice/{id}
@@ -174,8 +237,8 @@ const buildWhatsAppMessage = (notice: NoticeItem) => {
       rawDisplayTitle;
     const line1 =
       groupCount > 0
-        ? `লটারী নোটিশ। ${toBengaliDigits(groupCount)} গ্রুপ`
-        : "লটারী নোটিশ।";
+        ? `লটারী নোটিশ${categorySuffix} । ${toBengaliDigits(groupCount)} গ্রুপ`
+        : `লটারী নোটিশ${categorySuffix}`;
     const dateRef = lastDate || notice.lotteryDate || notice.publishDate;
     const dateSlash = dateRef ? formatBengaliSlashDate(dateRef) : "";
     const line3 = dateSlash
@@ -197,11 +260,11 @@ const buildWhatsAppMessage = (notice: NoticeItem) => {
 
   const lines: string[] = [];
 
-  // Line 1: টেন্ডার নোটিশ । ৪ গ্রুপ
+  // Line 1: টেন্ডার নোটিশ (LTM/OTM) । ৪ গ্রুপ
   if (groupCount > 0) {
-    lines.push(`টেন্ডার নোটিশ । ${toBengaliDigits(groupCount)} গ্রুপ`);
+    lines.push(`টেন্ডার নোটিশ${categorySuffix} । ${toBengaliDigits(groupCount)} গ্রুপ`);
   } else {
-    lines.push("টেন্ডার নোটিশ");
+    lines.push(`টেন্ডার নোটিশ${categorySuffix}`);
   }
 
   // Line 2: অফিস নাম / শিরোনাম

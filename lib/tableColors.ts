@@ -53,6 +53,23 @@ export function stripPointZeroZero(
 }
 
 /**
+ * Removes any decimal point and fractional digits from plain Taka amounts
+ * (e.g. "17,55,862.75" -> "17,55,862", "73434.83" -> "73434", "45,000.00" -> "45,000"),
+ * while preserving unit shorthand like "12.5 Lac" or "2.5 Cr" (still stripping ".00" like "03.00 Lac" -> "03 Lac").
+ */
+export function stripAmountDecimals(
+  val: string | number | null | undefined,
+): string {
+  if (val === null || val === undefined) return "";
+  const str = String(val).trim();
+  if (!str) return "";
+  if (/(?:lac|cr|crore|lakh|লাখ|কোটি)/i.test(str)) {
+    return stripPointZeroZero(str);
+  }
+  return str.replace(/(\d)\.\d*/g, "$1");
+}
+
+/**
  * Formats a winner contractor name with 1 word per line while keeping short initials together
  * (using non-breaking spaces so e.g. "S A" or "K R" stay on one line and never wrap).
  * Examples:

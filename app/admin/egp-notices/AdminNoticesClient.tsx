@@ -8,6 +8,7 @@ import {
   getFiscalYearOptions,
   isNoticeExpired,
   normalizeFiscalYear,
+  parseDateSafe,
   sortNoticesByDates,
 } from "@/lib/date";
 import NoticesTable from "@/components/dashboard/NoticesTable";
@@ -20,6 +21,7 @@ import {
   CalendarRange,
   Search,
   X,
+  Wrench,
 } from "lucide-react";
 
 export interface SerializedAdminNotice {
@@ -57,6 +59,7 @@ const ALLOWED_FILTERS = new Set([
   "winners",
   "draft",
   "scheduled",
+  "noa-accept",
 ]);
 
 const LIMITS = [10, 30, 50, 100];
@@ -385,6 +388,41 @@ export default function AdminNoticesClient({
       );
     }
 
+    if (filter === "noa-accept") {
+      return [];
+    }
+
+    const getPublishTime = (n: SerializedAdminNotice) => {
+      const parsed = parseDateSafe(n.publishDate || n.createdAt);
+      return parsed ? parsed.getTime() : 0;
+    };
+    const getCreatedTime = (n: SerializedAdminNotice) => {
+      const parsed = parseDateSafe(n.createdAt);
+      return parsed ? parsed.getTime() : 0;
+    };
+
+    // Live OTM & Rich Description: most recent publish date on top
+    if (filter === "live-otm" || filter === "rich-description") {
+      return [...list].sort((a, b) => {
+        const pubA = getPublishTime(a);
+        const pubB = getPublishTime(b);
+        if (pubB !== pubA) return pubB - pubA;
+        return getCreatedTime(b) - getCreatedTime(a);
+      });
+    }
+
+    // Pending: oldest publish date on top
+    if (filter === "pending") {
+      return [...list].sort((a, b) => {
+        const pubA = getPublishTime(a);
+        const pubB = getPublishTime(b);
+        if (pubA === 0 && pubB !== 0) return 1;
+        if (pubB === 0 && pubA !== 0) return -1;
+        if (pubA !== pubB) return pubA - pubB;
+        return getCreatedTime(a) - getCreatedTime(b);
+      });
+    }
+
     return sortNoticesByDates(list, (n) => {
       const expired = n.lastDate && isNoticeExpired(n.lastDate, nowDate);
       return expired &&
@@ -403,8 +441,13 @@ export default function AdminNoticesClient({
     activePage * currentLimit
   );
 
-  // Published tab removed as requested
-  const tabItems = [
+  // Published tab removed as requested; NOA ACCEPT added right of Scheduled
+  const tabItems: Array<{
+    key: string;
+    label: string;
+    count?: number;
+    activeBadge: string;
+  }> = [
     { key: "live-ltm", label: "Live LTM", count: counts.liveLtm, activeBadge: "bg-green-50 text-green-700" },
     { key: "live-otm", label: "Live OTM", count: counts.liveOtm, activeBadge: "bg-teal-50 text-teal-700" },
     { key: "rich-description", label: "Rich Description", count: counts.richDescription, activeBadge: "bg-amber-50 text-amber-700" },
@@ -412,6 +455,7 @@ export default function AdminNoticesClient({
     { key: "winners", label: "Winners", count: counts.winners, activeBadge: "bg-emerald-50 text-emerald-700" },
     { key: "draft", label: "Drafts", count: counts.draft, activeBadge: "bg-amber-50 text-amber-700" },
     { key: "scheduled", label: "Scheduled", count: counts.scheduled, activeBadge: "bg-blue-50 text-blue-700" },
+    { key: "noa-accept", label: "NOA ACCEPT", activeBadge: "bg-emerald-50 text-emerald-700" },
   ];
 
   const selectedYearCount =
@@ -443,7 +487,7 @@ export default function AdminNoticesClient({
 
       {/* Filter Tabs (Box/Button Style) + Dynamic Searchbar + Tender Fiscal Year Dropdown + Show Entry Dropdown */}
       <div className="flex flex-col xl:flex-row justify-between xl:items-center gap-3 bg-white p-3 rounded-2xl border border-slate-200/90 shadow-xs shrink-0 select-none">
-        <div className="flex flex-wrap items-center gap-1.5 w-full xl:w-auto">
+        <div className="flex flex-wrap items-center gap-1.5 w-full xl:flex-1 xl:min-w-0">
           {tabItems.map((tab) => {
             const isActive = filter === tab.key;
             return (
@@ -458,24 +502,26 @@ export default function AdminNoticesClient({
                 }`}
               >
                 <span>{tab.label}</span>
-                <span
-                  className={`text-[10px] px-1.5 py-0.5 rounded-md font-extrabold leading-none transition-all duration-200 ${
-                    isActive
-                      ? "bg-white text-emerald-700"
-                      : "bg-white border border-slate-200/90 text-slate-600"
-                  }`}
-                >
-                  {tab.count}
-                </span>
+                {typeof tab.count === "number" && (
+                  <span
+                    className={`text-[10px] px-1.5 py-0.5 rounded-md font-extrabold leading-none transition-all duration-200 ${
+                      isActive
+                        ? "bg-white text-emerald-700"
+                        : "bg-white border border-slate-200/90 text-slate-600"
+                    }`}
+                  >
+                    {tab.count}
+                  </span>
+                )}
               </button>
             );
           })}
         </div>
 
         {/* Right Controls: Dynamic Universal Searchbar + Tender Fiscal Year Custom Dropdown + Show Limit */}
-        <div className="flex flex-wrap items-center gap-2">
+        <div className="flex flex-wrap items-center justify-start sm:justify-end gap-2 w-full xl:w-auto xl:ml-auto xl:shrink-0">
           {/* Dynamic Universal Searchbar */}
-          <div className="relative flex-1 sm:flex-initial min-w-[200px] sm:w-[230px]">
+          <div className="relative w-full max-w-[260px] sm:w-[215px] sm:max-w-none shrink-0">
             <Search className="w-3.5 h-3.5 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" />
             <input
               type="text"
@@ -597,61 +643,77 @@ export default function AdminNoticesClient({
         </div>
       </div>
 
-      {/* Notices Table */}
-      <div className="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden">
-        <div className="overflow-x-auto">
-          <NoticesTable
-            notices={paginatedNotices as any}
-            startIndex={(activePage - 1) * currentLimit}
-            now={now}
-            activeFilter={filter}
-          />
-        </div>
-      </div>
-
-      {/* Pagination Controls */}
-      {totalPages > 1 && (
-        <div className="flex flex-col sm:flex-row justify-between items-center gap-4 bg-white p-4 rounded-2xl border border-slate-200 shadow-sm shrink-0">
-          <span className="text-xs font-bold text-slate-500">
-            Showing {Math.min((activePage - 1) * currentLimit + 1, sortedNotices.length)} to{" "}
-            {Math.min(activePage * currentLimit, sortedNotices.length)} of {sortedNotices.length} entries
-          </span>
-
-          <div className="flex items-center gap-1.5">
-            <button
-              type="button"
-              onClick={() => handlePageChange(Math.max(1, activePage - 1))}
-              disabled={activePage === 1}
-              className="w-9 h-9 rounded-xl bg-slate-500 hover:bg-slate-600 text-white flex items-center justify-center font-bold transition-all border-0 cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed"
-            >
-              <ChevronLeft className="w-4 h-4 text-white" />
-            </button>
-
-            {Array.from({ length: totalPages }, (_, i) => i + 1).map((page) => (
-              <button
-                key={page}
-                type="button"
-                onClick={() => handlePageChange(page)}
-                className={`w-9 h-9 rounded-xl flex items-center justify-center font-extrabold text-xs transition-all border-0 cursor-pointer ${
-                  activePage === page
-                    ? "bg-[var(--primary-color)] text-white shadow-md shadow-green-600/10"
-                    : "bg-slate-400 hover:bg-slate-500 text-white"
-                }`}
-              >
-                {page}
-              </button>
-            ))}
-
-            <button
-              type="button"
-              onClick={() => handlePageChange(Math.min(totalPages, activePage + 1))}
-              disabled={activePage === totalPages}
-              className="w-9 h-9 rounded-xl bg-slate-500 hover:bg-slate-600 text-white flex items-center justify-center font-bold transition-all border-0 cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed"
-            >
-              <ChevronRight className="w-4 h-4 text-white" />
-            </button>
+      {/* Notices Table or NOA ACCEPT Under-Development Placeholder */}
+      {filter === "noa-accept" ? (
+        <div className="bg-white rounded-2xl border border-slate-200 shadow-sm px-6 py-16 text-center">
+          <div className="w-14 h-14 rounded-2xl bg-emerald-50 border border-emerald-200/80 text-[var(--primary-color)] flex items-center justify-center mx-auto mb-4">
+            <Wrench className="w-7 h-7" />
           </div>
+          <h2 className="text-lg font-extrabold text-slate-800 font-bangla mb-2">
+            NOA ACCEPT — ডেভেলপমেন্ট পর্যায়ে আছে
+          </h2>
+          <p className="text-sm font-semibold text-slate-600 font-bangla max-w-md mx-auto leading-relaxed">
+            এই সেকশনটি নিয়ে বর্তমানে কাজ চলছে, এটি এখনো ডেভেলপমেন্ট পর্যায়ে আছে। অনুগ্রহ করে একটু সময় নিয়ে অপেক্ষা করুন।
+          </p>
         </div>
+      ) : (
+        <>
+          <div className="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden">
+            <div className="overflow-x-auto">
+              <NoticesTable
+                notices={paginatedNotices as any}
+                startIndex={(activePage - 1) * currentLimit}
+                now={now}
+                activeFilter={filter}
+              />
+            </div>
+          </div>
+
+          {/* Pagination Controls */}
+          {totalPages > 1 && (
+            <div className="flex flex-col sm:flex-row justify-between items-center gap-4 bg-white p-4 rounded-2xl border border-slate-200 shadow-sm shrink-0">
+              <span className="text-xs font-bold text-slate-500">
+                Showing {Math.min((activePage - 1) * currentLimit + 1, sortedNotices.length)} to{" "}
+                {Math.min(activePage * currentLimit, sortedNotices.length)} of {sortedNotices.length} entries
+              </span>
+
+              <div className="flex items-center gap-1.5">
+                <button
+                  type="button"
+                  onClick={() => handlePageChange(Math.max(1, activePage - 1))}
+                  disabled={activePage === 1}
+                  className="w-9 h-9 rounded-xl bg-slate-500 hover:bg-slate-600 text-white flex items-center justify-center font-bold transition-all border-0 cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed"
+                >
+                  <ChevronLeft className="w-4 h-4 text-white" />
+                </button>
+
+                {Array.from({ length: totalPages }, (_, i) => i + 1).map((page) => (
+                  <button
+                    key={page}
+                    type="button"
+                    onClick={() => handlePageChange(page)}
+                    className={`w-9 h-9 rounded-xl flex items-center justify-center font-extrabold text-xs transition-all border-0 cursor-pointer ${
+                      activePage === page
+                        ? "bg-[var(--primary-color)] text-white shadow-md shadow-green-600/10"
+                        : "bg-slate-400 hover:bg-slate-500 text-white"
+                    }`}
+                  >
+                    {page}
+                  </button>
+                ))}
+
+                <button
+                  type="button"
+                  onClick={() => handlePageChange(Math.min(totalPages, activePage + 1))}
+                  disabled={activePage === totalPages}
+                  className="w-9 h-9 rounded-xl bg-slate-500 hover:bg-slate-600 text-white flex items-center justify-center font-bold transition-all border-0 cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed"
+                >
+                  <ChevronRight className="w-4 h-4 text-white" />
+                </button>
+              </div>
+            </div>
+          )}
+        </>
       )}
     </div>
   );

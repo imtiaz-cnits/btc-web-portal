@@ -12,7 +12,9 @@ import {
   DEFAULT_LIGHT_OTM_HEADER_BG,
   LIGHT_WINNER_CELL_BG,
   stripPointZeroZero,
+  stripAmountDecimals,
 } from "../tableColors";
+import { isCurrencyField } from "../tableEngine/dataValidator";
 
 /**
  * Strips "#" (SL) column if present as column 0 so NoticeForm receives
@@ -35,7 +37,13 @@ function normalizeHeadersAndRows(headers: string[], rows: string[][]) {
     return h;
   });
 
-  const cleanRows = baseRows.map((r) => r.map((c) => stripPointZeroZero(c ?? "")));
+  const cleanRows = baseRows.map((r) =>
+    r.map((c, colIdx) =>
+      isCurrencyField(cleanHeaders[colIdx] || "")
+        ? stripAmountDecimals(c ?? "")
+        : stripPointZeroZero(c ?? ""),
+    ),
+  );
 
   return { headers: cleanHeaders, rows: cleanRows };
 }

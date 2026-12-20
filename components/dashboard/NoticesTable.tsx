@@ -31,6 +31,7 @@ import {
   formatWinnerNameTwoWordsPerLine,
   softenTableColor,
   stripPointZeroZero,
+  stripAmountDecimals,
 } from "@/lib/tableColors";
 import { resolveNoticeFileUrl } from "@/lib/fileUrl";
 import jsPDF from "jspdf";
@@ -115,6 +116,25 @@ const isCurrencyColumn = (hdr: string) => {
 const formatCellValue = (val: string, hdr: string) => {
   if (!val) return "";
   const str = String(val).trim();
+  const lowerHdr = (hdr || "").toLowerCase();
+
+  const isFullNumberAmountCol =
+    lowerHdr.includes("estimate") ||
+    lowerHdr.includes("app cost") ||
+    lowerHdr.includes("appcost") ||
+    lowerHdr.includes("app estimate") ||
+    lowerHdr.includes("tender security") ||
+    lowerHdr.includes("security");
+
+  if (isFullNumberAmountCol) {
+    const cleanVal = str.replace(/,/g, "").trim();
+    const num = parseFloat(cleanVal);
+    if (!isNaN(num) && /^\d+(\.\d+)?$/.test(cleanVal)) {
+      return Math.trunc(num).toLocaleString("en-IN");
+    }
+    return stripAmountDecimals(str);
+  }
+
   if (isCurrencyColumn(hdr)) {
     const cleanVal = str.replace(/,/g, "").trim();
     const num = parseFloat(cleanVal);
@@ -127,12 +147,9 @@ const formatCellValue = (val: string, hdr: string) => {
         return `${parseFloat(lacVal.toFixed(2))} Lac`;
       }
 
-      if (num % 1 === 0) {
-        return num.toLocaleString("en-IN");
-      } else {
-        return num.toLocaleString("en-IN", { minimumFractionDigits: 2, maximumFractionDigits: 2 }).replace(/\.00$/, "");
-      }
+      return Math.trunc(num).toLocaleString("en-IN");
     }
+    return stripAmountDecimals(str);
   }
   return stripPointZeroZero(str);
 };
@@ -354,22 +371,13 @@ function TableDataPreview({ tableData, category }: { tableData: string; category
 
             const parseMoney = (val: string) => {
               if (!val) return 0;
-              return parseFloat(val.toString().replace(/,/g, "")) || 0;
+              const parsed = parseFloat(val.toString().replace(/,/g, ""));
+              return isNaN(parsed) ? 0 : Math.trunc(parsed);
             };
 
             const formatMoney = (val: number) => {
-              if (val >= 10000000) { // 1 Crore
-                const crVal = val / 10000000;
-                return `${parseFloat(crVal.toFixed(2))} Cr`;
-              } else if (val >= 100000) { // 1 Lakh
-                const lacVal = val / 100000;
-                return `${parseFloat(lacVal.toFixed(2))} Lac`;
-              }
-              if (val % 1 === 0) {
-                return val.toLocaleString("en-IN");
-              } else {
-                return val.toLocaleString("en-IN", { minimumFractionDigits: 2, maximumFractionDigits: 2 }).replace(/\.00$/, "");
-              }
+              if (!val) return "0";
+              return Math.trunc(val).toLocaleString("en-IN");
             };
 
             const pairedRows: Array<{ row: string[]; winnerBg: string }> = (rows || []).map(
@@ -654,7 +662,7 @@ function TableDataPreview({ tableData, category }: { tableData: string; category
                             className={`px-3 py-2 border border-slate-200 !text-slate-800 ${isWinnerCell ? "whitespace-pre-line" : isDesc ? "whitespace-normal min-w-[220px]" : "whitespace-normal"
                               }`}
                           >
-                            {isWinnerCell ? formatWinnerNameTwoWordsPerLine(cell) : stripPointZeroZero(cell)}
+                            {isWinnerCell ? formatWinnerNameTwoWordsPerLine(cell) : formatCellValue(cell, headers?.[cIdx] || "")}
                           </td>
                         );
                       })}
@@ -742,7 +750,7 @@ function TableDataPreview({ tableData, category }: { tableData: string; category
                           className={`px-3 py-2 border border-slate-200 !text-slate-800 ${isWinnerCell ? "whitespace-pre-line" : isDesc ? "whitespace-normal min-w-[220px]" : "whitespace-normal"
                             }`}
                         >
-                          {isWinnerCell ? formatWinnerNameTwoWordsPerLine(cell) : stripPointZeroZero(cell)}
+                          {isWinnerCell ? formatWinnerNameTwoWordsPerLine(cell) : formatCellValue(cell, headers?.[cIdx] || "")}
                         </td>
                       );
                     })}
@@ -1375,7 +1383,13 @@ export default function NoticesTable({ notices, startIndex, now, activeFilter }:
       .filter(({ row }) =>
         row.some((cell, idx) => idx !== 3 && idx !== 8 && (cell || "").trim() !== "")
       );
-    const nonEmptyRows = nonEmptyEntries.map((e) => e.row.map((c) => stripPointZeroZero(c)));
+    const nonEmptyRows = nonEmptyEntries.map((e) =>
+      e.row.map((c, colIdx) =>
+        isCurrencyColumn(fileWinnerTable.headers[colIdx] || "")
+          ? stripAmountDecimals(c)
+          : stripPointZeroZero(c)
+      )
+    );
     const nonEmptyWinnerRowColors = nonEmptyEntries.map((e) => e.color);
 
     if (mode === "publish") {
@@ -2437,7 +2451,9 @@ export default function NoticesTable({ notices, startIndex, now, activeFilter }:
                                           placeholder={hdr}
                                           onChange={(e) => updateCell(e.target.value)}
                                           onBlur={(e) => {
-                                            const cleaned = stripPointZeroZero(e.target.value);
+                                            const cleaned = isCurrencyColumn(hdr)
+                                              ? stripAmountDecimals(e.target.value)
+                                              : stripPointZeroZero(e.target.value);
                                             if (cleaned !== e.target.value) updateCell(cleaned);
                                           }}
                                           className={`w-full border border-slate-300 focus:border-emerald-500 outline-none rounded-md px-2 py-1.5 text-xs font-medium text-slate-800 bg-white ${

@@ -21,6 +21,7 @@ import {
   WINNER_ROW_BG_PRESETS,
   softenTableColor,
   stripPointZeroZero,
+  stripAmountDecimals,
 } from "@/lib/tableColors";
 import ExcelImportModal from "@/components/dashboard/ExcelImportModal";
 import CategoryExcelImportModal from "@/components/dashboard/CategoryExcelImport/CategoryExcelImportModal";
@@ -544,12 +545,34 @@ const getHeaderTextColor = (bgColor: string) => {
   return "text-slate-800";
 };
 
-const formatInputCurrency = (value: string) => {
+const isWholeTakaOnlyColumn = (hdr: string) => {
+  if (!hdr) return false;
+  const lower = hdr.toLowerCase();
+  return (
+    lower.includes("estimate") ||
+    lower.includes("app cost") ||
+    lower.includes("appcost") ||
+    lower.includes("tender security") ||
+    lower.includes("security") ||
+    lower.includes("document price") ||
+    lower.includes("doc fee") ||
+    lower.includes("doc price") ||
+    lower.includes("fees") ||
+    lower.includes("price")
+  );
+};
+
+const formatInputCurrency = (value: string, allowDecimalTyping = false) => {
   if (!value) return "";
-  // Preserve text-unit currency entries (e.g. "3.45 Lac", "2 Cr") while stripping trailing .00
+  // Preserve text-unit currency entries (e.g. "12.5 Lac", "2.5 Cr") while stripping trailing .00
   if (/(?:lac|cr|crore|lakh|লাখ|কোটি)/i.test(value)) {
     return stripPointZeroZero(value);
   }
+  // Preserve non-numeric text (e.g. "N/A") or in-progress unit typing (e.g. "12.5 L")
+  if (/[a-zA-Z\u0980-\u09FF]/.test(value)) {
+    return allowDecimalTyping ? stripPointZeroZero(value) : stripAmountDecimals(value);
+  }
+  if (!/\d/.test(value)) return value;
   let clean = value.replace(/,/g, "");
   const parts = clean.split(".");
   if (parts.length > 2) {
@@ -559,9 +582,8 @@ const formatInputCurrency = (value: string) => {
   let formatted = integerPart
     ? parseInt(integerPart, 10).toLocaleString("en-IN")
     : "";
-  if (parts.length > 1) {
+  if (allowDecimalTyping && parts.length > 1) {
     const decimalPart = parts[1].replace(/\D/g, "");
-    // Never leave ".00" (or ".000...") in numeric cells
     if (/^0{2,}$/.test(decimalPart)) {
       return formatted;
     }
@@ -1785,7 +1807,14 @@ export default function NoticeForm({ notice }: NoticeFormProps) {
       prev.map((t, idx) => {
         if (idx !== importTargetTableIdx) return t;
         const cleanedImportedRows = importedRows.map((r) =>
-          Array.isArray(r) ? r.map((c) => stripPointZeroZero(c)) : r,
+          Array.isArray(r)
+            ? r.map((c, cIdx) => {
+                const hdr = t.headers?.[cIdx] || "";
+                return isCurrencyColumn(hdr)
+                  ? formatInputCurrency(String(c ?? ""), false)
+                  : stripPointZeroZero(c);
+              })
+            : r,
         );
         const newRows =
           mode === "replace"
@@ -2034,6 +2063,9 @@ export default function NoticeForm({ notice }: NoticeFormProps) {
                   }
                   if (isDateField && cell) {
                     return formatCellDateToDmy(cell);
+                  }
+                  if (isCurrencyColumn(headers[cIdx] || "")) {
+                    return formatInputCurrency(String(cell ?? ""), false);
                   }
                   return stripPointZeroZero(cell);
                 });
@@ -2516,7 +2548,10 @@ export default function NoticeForm({ notice }: NoticeFormProps) {
         let formattedVal = convertedVal;
         const hdr = t.headers[colIndex] || "";
         if (isCurrencyColumn(hdr)) {
-          formattedVal = formatInputCurrency(convertedVal);
+          formattedVal = formatInputCurrency(
+            convertedVal,
+            !isWholeTakaOnlyColumn(hdr),
+          );
         } else {
           formattedVal = stripPointZeroZero(convertedVal);
         }
@@ -2899,11 +2934,14 @@ export default function NoticeForm({ notice }: NoticeFormProps) {
 
             updatedRows = table.rows.map((row: any, rIdx: number) => {
               if (Array.isArray(row)) {
-                const nextRow = row.map((cellVal: any) =>
-                  typeof cellVal === "string"
-                    ? stripPointZeroZero(cellVal).replace(/(\d)\.0+(?=\s|$)/g, "$1")
-                    : cellVal,
-                );
+                const nextRow = row.map((cellVal: any, cIdx: number) => {
+                  if (typeof cellVal !== "string") return cellVal;
+                  const hdr = table.headers?.[cIdx] || "";
+                  if (isCurrencyColumn(hdr)) {
+                    return formatInputCurrency(cellVal, false);
+                  }
+                  return stripPointZeroZero(cellVal).replace(/(\d)\.0+(?=\s|$)/g, "$1");
+                });
                 if (slIdx !== -1) {
                   nextRow[slIdx] = (rIdx + 1).toString();
                 }
@@ -4350,9 +4388,12 @@ export default function NoticeForm({ notice }: NoticeFormProps) {
                                               )
                                             }
                                             onBlur={(e) => {
-                                              const cleaned = stripPointZeroZero(e.target.value)
-                                                .replace(/(\d)\.0+(?=\s|$)/g, "$1")
-                                                .replace(/(\d)\.(?=\s|$)/g, "$1");
+                                              const hdr = table.headers[cIdx] || "";
+                                              const cleaned = isCurrencyColumn(hdr)
+                                                ? formatInputCurrency(e.target.value, false)
+                                                : stripPointZeroZero(e.target.value)
+                                                    .replace(/(\d)\.0+(?=\s|$)/g, "$1")
+                                                    .replace(/(\d)\.(?=\s|$)/g, "$1");
                                               if (cleaned !== e.target.value) {
                                                 handleCellChange(tIdx, rIdx, cIdx, cleaned);
                                               }

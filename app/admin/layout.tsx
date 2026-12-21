@@ -7,6 +7,7 @@ import {
   LayoutDashboard,
   FileText,
   FolderKanban,
+  Images,
   User,
   LogOut,
   Globe,
@@ -224,6 +225,7 @@ export default function AdminLayout({
     { key: "dashboard", name: "Dashboard", href: "/admin/dashboard", icon: LayoutDashboard },
     { key: "egp-notices", name: "EGP Notice", href: "/admin/egp-notices", icon: FileText },
     { key: "projects", name: "Projects", href: "/admin/projects", icon: FolderKanban },
+    { key: "gallery", name: "Gallery", href: "/admin/gallery", icon: Images },
     { key: "roles", name: "Manage Roles", href: "/admin/roles", icon: ShieldCheck },
     { key: "profile", name: "Profile", href: "/admin/profile", icon: User },
   ];

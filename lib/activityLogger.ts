@@ -22,6 +22,7 @@ export type ActivityModule =
   | "Auth & Sessions"
   | "EGP Notice"
   | "Projects"
+  | "Gallery"
   | "User Roles"
   | "Profile";
 

@@ -50,6 +50,7 @@ const KNOWN_MODULES = [
   "Auth & Sessions",
   "EGP Notice",
   "Projects",
+  "Gallery",
   "User Roles",
   "Profile",
 ];

@@ -1,0 +1,69 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 600" fill="none">
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="800" y2="600" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#f0fdf4" />
+      <stop offset="50%" stop-color="#ecfdf5" />
+      <stop offset="100%" stop-color="#e2f3ea" />
+    </linearGradient>
+    <linearGradient id="card" x1="250" y1="170" x2="550" y2="430" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#ffffff" stop-opacity="0.96" />
+      <stop offset="100%" stop-color="#f8fafc" stop-opacity="0.92" />
+    </linearGradient>
+    <linearGradient id="hill1" x1="280" y1="310" x2="480" y2="410" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#5aa469" stop-opacity="0.35" />
+      <stop offset="100%" stop-color="#16a34a" stop-opacity="0.22" />
+    </linearGradient>
+    <linearGradient id="hill2" x1="360" y1="290" x2="540" y2="410" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#34d399" stop-opacity="0.38" />
+      <stop offset="100%" stop-color="#5aa469" stop-opacity="0.26" />
+    </linearGradient>
+  </defs>
+
+  <rect width="800" height="600" fill="url(#bg)" />
+
+  <!-- Subtle architectural grid lines -->
+  <g stroke="#5aa469" stroke-opacity="0.08" stroke-width="1">
+    <line x1="0" y1="120" x2="800" y2="120" />
+    <line x1="0" y1="240" x2="800" y2="240" />
+    <line x1="0" y1="360" x2="800" y2="360" />
+    <line x1="0" y1="480" x2="800" y2="480" />
+    <line x1="160" y1="0" x2="160" y2="600" />
+    <line x1="320" y1="0" x2="320" y2="600" />
+    <line x1="480" y1="0" x2="480" y2="600" />
+    <line x1="640" y1="0" x2="640" y2="600" />
+  </g>
+
+  <!-- Decorative ambient rings -->
+  <circle cx="140" cy="110" r="90" fill="#5aa469" fill-opacity="0.07" />
+  <circle cx="670" cy="495" r="115" fill="#16a34a" fill-opacity="0.06" />
+
+  <!-- Center photo frame card -->
+  <rect x="260" y="165" width="280" height="220" rx="28" fill="url(#card)" stroke="#5aa469" stroke-opacity="0.28" stroke-width="2.5" stroke-dasharray="10 8" />
+
+  <!-- Inner image canvas -->
+  <rect x="284" y="189" width="232" height="172" rx="18" fill="#f0fdf4" stroke="#bbf7d0" stroke-width="1.5" />
+
+  <!-- Subtle architectural skyline silhouette behind mountains -->
+  <g fill="#5aa469" fill-opacity="0.12">
+    <rect x="330" y="246" width="22" height="90" rx="2" />
+    <rect x="358" y="226" width="28" height="110" rx="2" />
+    <rect x="392" y="256" width="20" height="80" rx="2" />
+    <rect x="444" y="238" width="26" height="98" rx="2" />
+  </g>
+
+  <!-- Sun / lens highlight -->
+  <circle cx="338" cy="232" r="18" fill="#5aa469" fill-opacity="0.26" />
+  <circle cx="338" cy="232" r="9" fill="#5aa469" fill-opacity="0.52" />
+
+  <!-- Landscape hills -->
+  <path d="M284 343L342 288C351 279.5 365.5 279.5 374.5 288L438 349V361H302C292.059 361 284 352.941 284 343Z" fill="url(#hill1)" />
+  <path d="M362 361L422 296C431 286.5 446 286.5 455 296L516 343C516 352.941 507.941 361 498 361H362Z" fill="url(#hill2)" />
+
+  <!-- Corner camera viewfinder marks -->
+  <g stroke="#5aa469" stroke-opacity="0.5" stroke-width="3" stroke-linecap="round">
+    <path d="M242 182V162C242 153 249 146 258 146H278" />
+    <path d="M558 182V162C558 153 551 146 542 146H522" />
+    <path d="M242 368V388C242 397 249 404 258 404H278" />
+    <path d="M558 368V388C558 397 551 404 542 404H522" />
+  </g>
+</svg>

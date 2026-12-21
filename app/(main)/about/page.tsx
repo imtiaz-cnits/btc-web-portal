@@ -22,10 +22,7 @@ import ImranHasanImage from "@/assets/img/about/imran hasan 1.png";
 import RubelKhanImage from "@/assets/img/about/RUBEL KHAN 1.png";
 import RashedImage from "@/assets/img/about/MD. RASHEDUJJAMAN 1.png";
 import SazzadImage from "@/assets/img/about/MD SAZZAD HOSSAIN 1.png";
-import GalleryImage1 from "@/assets/img/about/gallery1.png";
-import GalleryImage2 from "@/assets/img/about/gallery2.png";
-import GalleryImage3 from "@/assets/img/about/gallery3.png";
-import GalleryImage4 from "@/assets/img/about/gallery4.png";
+import AboutGallerySection from "@/components/AboutGallerySection";
 
 const staffTeamMembers = [
   {
@@ -716,87 +713,7 @@ const AboutPage: React.FC = () => {
       {/* Team End */}
 
       {/* Our Gallery Start */}
-      <div className="our_gallery pt-[80px]">
-        <div className="custom-container">
-          <div className="flex flex-col lg:flex-row gap-[20px]">
-            <div className="w-full lg:w-2/3 flex flex-col gap-[20px] items-stretch">
-              <div className="heading_wrap mb-[40px]">
-                <span
-                  className={`tag text-base font-medium text-[var(--secondary-color)] bg-[var(--primary-color)] py-[5px] px-[20px] rounded-[30px] ${
-                    isBn ? "font-bangla font-bold" : "font-primary uppercase"
-                  }`}
-                >
-                  {t("আমাদের গ্যালারি", "OUR GALLERY")}
-                </span>
-                <h2
-                  className={`title text-[30px] sm:text-[38px] font-medium max-w-[85%] text-[var(--text-1)] pt-[20px] m-0 leading-tight ${
-                    isBn ? "font-bangla font-bold" : "font-primary uppercase"
-                  }`}
-                >
-                  {t(
-                    "ছবিতে আমাদের পথচলা ও কাজের নিখুঁত শিল্পকর্ম",
-                    "Our Journey in Pictures, Showcasing Our Craftsmanship"
-                  )}
-                </h2>
-              </div>
-              <div className="flex flex-col lg:flex-row gap-[20px]">
-                <div className="w-full lg:w-1/2">
-                  <div className="group1 w-full rounded-[24px] overflow-hidden transition-all duration-500 aspect-square relative">
-                    <Image
-                      src={GalleryImage1}
-                      alt="Gallery 1"
-                      fill
-                      sizes="(max-width: 1024px) 100vw, 33vw"
-                      quality={80}
-                      placeholder="blur"
-                      className="object-cover transition-all duration-500 hover:scale-[1.05] hover:rotate-1"
-                    />
-                  </div>
-                </div>
-                <div className="w-full lg:w-1/2">
-                  <div className="group1 w-full rounded-[24px] overflow-hidden transition-all duration-500 aspect-square relative">
-                    <Image
-                      src={GalleryImage2}
-                      alt="Gallery 2"
-                      fill
-                      sizes="(max-width: 1024px) 100vw, 33vw"
-                      quality={80}
-                      placeholder="blur"
-                      className="object-cover transition-all duration-500 hover:scale-[1.05] hover:rotate-1"
-                    />
-                  </div>
-                </div>
-              </div>
-            </div>
-            <div className="w-full lg:w-1/3 flex items-stretch">
-              <div className="flex gap-[20px] flex-col w-full">
-                <div className="group2 w-full h-1/2 rounded-[24px] overflow-hidden transition-all duration-500 relative min-h-[300px]">
-                  <Image
-                    src={GalleryImage3}
-                    alt="Gallery 3"
-                    fill
-                    sizes="(max-width: 1024px) 100vw, 33vw"
-                    quality={80}
-                    placeholder="blur"
-                    className="object-cover transition-all duration-500 hover:scale-[1.05] hover:rotate-1"
-                  />
-                </div>
-                <div className="group2 w-full h-1/2 rounded-[24px] overflow-hidden transition-all duration-500 relative min-h-[300px]">
-                  <Image
-                    src={GalleryImage4}
-                    alt="Gallery 4"
-                    fill
-                    sizes="(max-width: 1024px) 100vw, 33vw"
-                    quality={80}
-                    placeholder="blur"
-                    className="object-cover transition-all duration-500 hover:scale-[1.05] hover:rotate-1"
-                  />
-                </div>
-              </div>
-            </div>
-          </div>
-        </div>
-      </div>
+      <AboutGallerySection />
       {/* Our Gallery End */}
     </div>
   );

@@ -6,6 +6,7 @@ export type AdminMenuKey =
   | "dashboard"
   | "egp-notices"
   | "projects"
+  | "gallery"
   | "roles"
   | "profile";
 
@@ -34,6 +35,12 @@ export const ADMIN_MENU_ITEMS: AdminMenuDefinition[] = [
     label: "Projects",
     href: "/admin/projects",
     description: "Manage showcase projects on the website",
+  },
+  {
+    key: "gallery",
+    label: "Gallery",
+    href: "/admin/gallery",
+    description: "Manage About page gallery section, title, tag & images",
   },
   {
     key: "roles",
@@ -101,9 +108,9 @@ export function getDefaultMenusForRole(role: AppRole): AdminMenuKey[] {
     case "SUPER_ADMIN":
       return [...ALL_ADMIN_MENU_KEYS];
     case "ADMIN":
-      return ["dashboard", "egp-notices", "projects", "roles", "profile"];
+      return ["dashboard", "egp-notices", "projects", "gallery", "roles", "profile"];
     case "MANAGER":
-      return ["dashboard", "egp-notices", "projects", "profile"];
+      return ["dashboard", "egp-notices", "projects", "gallery", "profile"];
     case "STAFF":
     default:
       return ["dashboard", "egp-notices", "profile"];
@@ -144,6 +151,9 @@ export function getMenuKeyForPathname(pathname: string): AdminMenuKey | null {
   }
   if (pathname === "/admin/projects" || pathname.startsWith("/admin/projects/")) {
     return "projects";
+  }
+  if (pathname === "/admin/gallery" || pathname.startsWith("/admin/gallery/")) {
+    return "gallery";
   }
   if (pathname === "/admin/roles" || pathname.startsWith("/admin/roles/")) {
     return "roles";

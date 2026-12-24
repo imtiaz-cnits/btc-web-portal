@@ -2,7 +2,7 @@
 
 import React, { useRef } from "react";
 import Link from "next/link";
-import { Landmark, Info, AlertCircle, Loader2, Phone, MapPin, Globe } from "lucide-react";
+import { Landmark, Info, AlertCircle, Loader2, Phone, MapPin, Globe, Mail } from "lucide-react";
 import { sanitizeBijoyDeep, autoConvertBijoy } from "@/lib/bijoyToUnicode";
 import { parseNoticeTableData, tableSpecToRowsArray } from "@/lib/tableEngine/normalizer";
 import {
@@ -266,7 +266,14 @@ const formatHeaderTitle = (hdr: string, noticeCategory?: string, tableType?: str
 
   if (lower.replace(/\s+/g, "") === "tenderid" || lower === "tender id") return "Tender ID";
   if (lower.includes("work location") || lower.includes("worklocation")) return "Location";
-  if (lower.includes("type of method") || lower.includes("type of mathod") || lower.includes("typeofmethod")) return "Method";
+  if (lower === "method" || lower.includes("type of method") || lower.includes("type of mathod") || lower.includes("typeofmethod")) {
+    return (
+      <div className="flex flex-col items-center justify-center leading-tight">
+        <span>Met-</span>
+        <span>hod</span>
+      </div>
+    );
+  }
 
   if (lower.includes("selling") || lower.includes("last date")) {
     return (
@@ -318,10 +325,16 @@ const formatHeaderTitle = (hdr: string, noticeCategory?: string, tableType?: str
     );
   }
 
-  if (lower.includes("document price") || (lower.includes("document") && lower.includes("price"))) {
+  if (
+    lower.includes("document price") ||
+    (lower.includes("document") && lower.includes("price")) ||
+    lower.includes("schedule price") ||
+    lower.includes("doc fees") ||
+    lower.includes("doc price")
+  ) {
     return (
       <div className="flex flex-col items-center justify-center leading-tight">
-        <span>Document</span>
+        <span>Schedule</span>
         <span>Price. Tk</span>
       </div>
     );
@@ -1024,19 +1037,28 @@ function TablePdfPreview({
                       <span className="whitespace-nowrap">CONTACT</span>
                       <span className="whitespace-nowrap">INFORMATION :</span>
                     </div>
-                    <div className="details-footer-text flex-1 flex flex-col justify-center px-2.5 py-1.5 text-[13px] font-bold text-black leading-snug">
-                      <div>Engr. Md. Shah Alom B.Sc. Engr.(Civil)</div>
-                      <div className="contact-info-line flex items-center gap-1">
-                        <Phone size={11} strokeWidth={2.5} className="contact-info-icon flex-shrink-0 text-black" />
+                    <div className="details-footer-text flex-1 flex flex-col justify-center px-2.5 py-1.5 text-[12px] font-bold text-black leading-snug">
+                      <div className="contact-name-line text-[14.5px] font-extrabold leading-tight">
+                        Engr. Md. Shah Alom B.Sc. Engr.(Civil)
+                      </div>
+                      <div className="contact-info-line contact-phone-line flex items-center gap-1 text-[14px] font-extrabold leading-tight mt-0.5">
+                        <Phone size={12} strokeWidth={2.5} className="contact-info-icon flex-shrink-0 text-black" />
                         <span>Mobile No: 01711-805086, 01972-805086</span>
                       </div>
-                      <div className="contact-info-line flex items-center gap-1">
+                      <div className="contact-info-line flex items-center gap-1 mt-0.5">
                         <MapPin size={11} strokeWidth={2.5} className="contact-info-icon flex-shrink-0 text-black" />
-                        <span>L M B Market 1st Floor, Pabna. | salomdhaka@gmail.com</span>
+                        <span>L M B Market 1st Floor, Pabna.</span>
                       </div>
-                      <div className="contact-info-line flex items-center gap-1">
-                        <Globe size={11} strokeWidth={2.5} className="contact-info-icon flex-shrink-0 text-black" />
-                        <span>Web: www.egpbtc.com</span>
+                      <div className="contact-info-line flex flex-wrap items-center gap-x-1.5 gap-y-0.5">
+                        <span className="inline-flex items-center gap-1 whitespace-nowrap">
+                          <Mail size={11} strokeWidth={2.5} className="contact-info-icon flex-shrink-0 text-black" />
+                          <span>salomdhaka@gmail.com</span>
+                        </span>
+                        <span>|</span>
+                        <span className="inline-flex items-center gap-1 whitespace-nowrap">
+                          <Globe size={11} strokeWidth={2.5} className="contact-info-icon flex-shrink-0 text-black" />
+                          <span>Web: www.egpbtc.com</span>
+                        </span>
                       </div>
                     </div>
                   </div>
@@ -1498,6 +1520,18 @@ function TableDownloadButton({
           font-weight: 700 !important;
           line-height: 1.3 !important;
           color: #000000 !important;
+        }
+        .pdf-page-box .details-footer-text .contact-name-line,
+        .pdf-page-box .details-footer-text .contact-name-line * {
+          font-size: 14px !important;
+          font-weight: 800 !important;
+          line-height: 1.25 !important;
+        }
+        .pdf-page-box .details-footer-text .contact-phone-line,
+        .pdf-page-box .details-footer-text .contact-phone-line * {
+          font-size: 13.5px !important;
+          font-weight: 800 !important;
+          line-height: 1.25 !important;
         }
         .pdf-page-box .details-footer-text {
           flex: 1 !important;

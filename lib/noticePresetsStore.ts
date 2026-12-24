@@ -28,11 +28,12 @@ export const DEFAULT_NOTICE_SUBTITLE_OPTIONS: string[] = [
   "Department of Public Health Engineering, Pabna (DPHE)",
 ];
 
-export type NoticePresetType = "title" | "subtitle";
+export type NoticePresetType = "title" | "subtitle" | "rich_title";
 
 export interface StoredNoticePresets {
   titleOptions: string[];
   subTitleOptions: string[];
+  richTitleOptions: string[];
 }
 
 export function getNoticePresetsFilePath(): string {
@@ -68,6 +69,7 @@ async function readLegacyJsonPresets(): Promise<StoredNoticePresets | null> {
         parsed?.subTitleOptions,
         DEFAULT_NOTICE_SUBTITLE_OPTIONS,
       ),
+      richTitleOptions: sanitizeOptionList(parsed?.richTitleOptions, []),
     };
   } catch {
     return null;
@@ -175,8 +177,10 @@ export async function readStoredNoticePresets(): Promise<StoredNoticePresets> {
 
   const titleOptions: string[] = [];
   const subTitleOptions: string[] = [];
+  const richTitleOptions: string[] = [];
   const seenTitle = new Set<string>();
   const seenSub = new Set<string>();
+  const seenRichTitle = new Set<string>();
 
   for (const row of rows) {
     const trimmed = String(row.value || "").trim();
@@ -187,6 +191,11 @@ export async function readStoredNoticePresets(): Promise<StoredNoticePresets> {
         seenSub.add(key);
         subTitleOptions.push(trimmed);
       }
+    } else if (row.type === "rich_title") {
+      if (!seenRichTitle.has(key)) {
+        seenRichTitle.add(key);
+        richTitleOptions.push(trimmed);
+      }
     } else {
       if (!seenTitle.has(key)) {
         seenTitle.add(key);
@@ -195,7 +204,7 @@ export async function readStoredNoticePresets(): Promise<StoredNoticePresets> {
     }
   }
 
-  return { titleOptions, subTitleOptions };
+  return { titleOptions, subTitleOptions, richTitleOptions };
 }
 
 export async function addNoticePreset(
@@ -326,6 +335,7 @@ export async function writeStoredNoticePresets(
       presets.subTitleOptions,
       DEFAULT_NOTICE_SUBTITLE_OPTIONS,
     ),
+    richTitleOptions: sanitizeOptionList(presets.richTitleOptions, []),
   };
 
   await prisma.$executeRaw`DELETE FROM notice_presets`;
@@ -341,6 +351,13 @@ export async function writeStoredNoticePresets(
     await prisma.$executeRaw`
       INSERT INTO notice_presets (id, type, value, sortOrder)
       VALUES (${uuidv4()}, ${"subtitle"}, ${normalized.subTitleOptions[i]}, ${i})
+    `;
+  }
+
+  for (let i = 0; i < normalized.richTitleOptions.length; i++) {
+    await prisma.$executeRaw`
+      INSERT INTO notice_presets (id, type, value, sortOrder)
+      VALUES (${uuidv4()}, ${"rich_title"}, ${normalized.richTitleOptions[i]}, ${i})
     `;
   }
 

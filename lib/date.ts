@@ -332,11 +332,15 @@ export function sortNoticesByDates<
       return pubDayB.localeCompare(pubDayA);
     }
 
-    // Lottery Pending: most recently expired lastDate first, then newest publishDate
+    // Lottery Pending: oldest lastDate first on top, recent lastDate below
     if (catA === "LOTTERY_PENDING" && catB === "LOTTERY_PENDING") {
-      if (lastDayA !== lastDayB) return lastDayB.localeCompare(lastDayA);
-      if (pubDayA !== pubDayB) return pubDayB.localeCompare(pubDayA);
-      return getTimeSafe(b.createdAt) - getTimeSafe(a.createdAt);
+      if (lastDayA !== lastDayB) {
+        if (!lastDayA) return 1;
+        if (!lastDayB) return -1;
+        return lastDayA.localeCompare(lastDayB);
+      }
+      if (pubDayA !== pubDayB) return pubDayA.localeCompare(pubDayB);
+      return getTimeSafe(a.createdAt) - getTimeSafe(b.createdAt);
     }
 
     // Live LTM / Live OTM: earliest lastDate (by year, month, day) on top, later dates/months below

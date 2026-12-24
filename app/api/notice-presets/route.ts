@@ -33,6 +33,7 @@ export async function GET() {
         success: true,
         titleOptions: presets.titleOptions,
         subTitleOptions: presets.subTitleOptions,
+        richTitleOptions: presets.richTitleOptions,
       },
       { headers: NO_CACHE_HEADERS },
     );
@@ -56,7 +57,12 @@ export async function POST(request: NextRequest) {
 
   try {
     const body = await request.json();
-    const type = body?.type === "subtitle" ? "subtitle" : "title";
+    const type =
+      body?.type === "subtitle"
+        ? "subtitle"
+        : body?.type === "rich_title"
+          ? "rich_title"
+          : "title";
     const action = String(body?.action || "").trim();
 
     if (action === "add") {
@@ -73,6 +79,7 @@ export async function POST(request: NextRequest) {
           success: true,
           titleOptions: saved.titleOptions,
           subTitleOptions: saved.subTitleOptions,
+          richTitleOptions: saved.richTitleOptions,
         },
         { headers: NO_CACHE_HEADERS },
       );
@@ -93,6 +100,7 @@ export async function POST(request: NextRequest) {
           success: true,
           titleOptions: result.presets.titleOptions,
           subTitleOptions: result.presets.subTitleOptions,
+          richTitleOptions: result.presets.richTitleOptions,
         },
         { headers: NO_CACHE_HEADERS },
       );
@@ -112,6 +120,7 @@ export async function POST(request: NextRequest) {
           success: true,
           titleOptions: saved.titleOptions,
           subTitleOptions: saved.subTitleOptions,
+          richTitleOptions: saved.richTitleOptions,
         },
         { headers: NO_CACHE_HEADERS },
       );

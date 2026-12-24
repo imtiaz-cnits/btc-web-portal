@@ -194,6 +194,12 @@ const formatNoticeHeaderLabel = (
       (tableType || "").toUpperCase().includes("OTM");
     return isOtm ? "APP Estimate Cost Tk." : "Estimate Cost Tk.";
   }
+  if (lower === "method" || lower.includes("type of method") || lower.includes("type of mathod") || lower.includes("typeofmethod")) {
+    return "Met-hod";
+  }
+  if (lower.includes("document price") || (lower.includes("document") && lower.includes("price")) || lower.includes("schedule price") || lower.includes("doc fees") || lower.includes("doc price")) {
+    return "Schedule Price. Tk";
+  }
   if (lower.includes("tender security") || lower.includes("security")) {
     return "(BD) Tender Security";
   }
@@ -1818,27 +1824,42 @@ export default function NoticesTable({ notices, startIndex, now, activeFilter }:
                 </td>
 
                 {/* Publish Date */}
-                <td className="px-3 py-4 text-slate-400 text-xs font-semibold font-sans whitespace-nowrap">
-                  <div className="flex items-center gap-1.5">
-                    <Calendar className="w-3.5 h-3.5 shrink-0 text-slate-400" />
+                <td className="px-3 py-4 text-xs font-semibold font-sans whitespace-nowrap">
+                  <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-sky-50 text-sky-900 border border-sky-300/90 font-bold shadow-2xs">
+                    <Calendar className="w-3.5 h-3.5 shrink-0 text-sky-600" />
                     <span>{formatPublishDate(notice)}</span>
-                  </div>
+                  </span>
                 </td>
 
                 {/* Last Date */}
-                {showLastDateColumn && (
-                  <td className="px-3 py-4 text-slate-400 text-xs font-semibold font-sans whitespace-nowrap">
-                    <div className="flex items-center gap-1.5">
-                      <Calendar className="w-3.5 h-3.5 shrink-0 text-slate-400" />
-                      <span>{formatLastDate(notice)}</span>
-                    </div>
-                  </td>
-                )}
+                {showLastDateColumn && (() => {
+                  const isExpiredDate = Boolean(
+                    notice.lastDate && isNoticeExpired(notice.lastDate, nowDate)
+                  );
+                  return (
+                    <td className="px-3 py-4 text-xs font-semibold font-sans whitespace-nowrap">
+                      <span
+                        className={`inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg font-bold shadow-2xs border ${
+                          isExpiredDate
+                            ? "bg-rose-50 text-rose-800 border-rose-300/90"
+                            : "bg-amber-50 text-amber-900 border-amber-300/90"
+                        }`}
+                      >
+                        <Calendar
+                          className={`w-3.5 h-3.5 shrink-0 ${
+                            isExpiredDate ? "text-rose-600" : "text-amber-600"
+                          }`}
+                        />
+                        <span>{formatLastDate(notice)}</span>
+                      </span>
+                    </td>
+                  );
+                })()}
 
                 {/* Winner Date (Winners tab only) */}
                 {showWinnerDateColumn && (
                   <td className="px-3 py-4 text-xs font-semibold font-sans whitespace-nowrap">
-                    <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-emerald-50 text-emerald-700 border border-emerald-200/80 font-bold">
+                    <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-emerald-50 text-emerald-900 border border-emerald-300/90 font-bold shadow-2xs">
                       <Calendar className="w-3.5 h-3.5 shrink-0 text-emerald-600" />
                       <span>{formatWinnerDate(notice)}</span>
                     </span>

@@ -345,19 +345,19 @@ function CustomSelect({
   const activeOption = options.find((opt) => opt.value === value) || options[0];
 
   return (
-    <div className="space-y-2 relative" onClick={(e) => e.stopPropagation()}>
+    <div className="space-y-1 relative min-w-0" onClick={(e) => e.stopPropagation()}>
       {label && (
-        <label className="text-xs font-bold text-slate-500 uppercase tracking-wider">
+        <label className="text-[11px] font-bold text-slate-500 uppercase tracking-wider block truncate">
           {label}
         </label>
       )}
       <div
         onClick={onToggle}
-        className="w-full bg-slate-50 border border-slate-200 rounded-xl px-3 py-3.5 text-slate-800 text-sm font-semibold focus:border-[var(--primary-color)] hover:border-slate-300 transition cursor-pointer flex justify-between items-center shadow-xs"
+        className="w-full bg-slate-50 border border-slate-200 rounded-xl px-3 py-2 text-slate-800 text-xs sm:text-sm font-semibold focus:border-[var(--primary-color)] hover:border-slate-300 transition cursor-pointer flex justify-between items-center gap-2 shadow-xs min-h-[38px]"
       >
-        <span>{activeOption.label}</span>
+        <span className="truncate">{activeOption.label}</span>
         <ChevronDown
-          className={`w-4 h-4 text-slate-400 transition-transform ${isOpen ? "rotate-180" : ""}`}
+          className={`w-4 h-4 text-slate-400 shrink-0 transition-transform ${isOpen ? "rotate-180" : ""}`}
         />
       </div>
 
@@ -370,7 +370,7 @@ function CustomSelect({
                 onChange(opt.value);
                 onToggle();
               }}
-              className={`px-3 py-3 text-xs font-semibold hover:bg-green-50 hover:text-green-700 transition cursor-pointer flex items-center justify-between ${value === opt.value
+              className={`px-3 py-2.5 text-xs font-semibold hover:bg-green-50 hover:text-green-700 transition cursor-pointer flex items-center justify-between ${value === opt.value
                 ? "bg-green-50/50 text-green-700 font-bold"
                 : "text-slate-600"
                 }`}
@@ -900,6 +900,7 @@ export default function NoticeForm({ notice }: NoticeFormProps) {
   const [title, setTitle] = useState(notice?.title || "");
   // Title custom dropdown states (live shared across all dashboard users via /api/notice-presets)
   const [titleOptions, setTitleOptions] = useState<string[]>(DEFAULT_TITLE_OPTIONS);
+  const [richTitleOptions, setRichTitleOptions] = useState<string[]>([]);
   const [newOptionInput, setNewOptionInput] = useState("");
   const [editingTitleOption, setEditingTitleOption] = useState<string | null>(null);
   const [editingTitleValue, setEditingTitleValue] = useState("");
@@ -935,9 +936,18 @@ export default function NoticeForm({ notice }: NoticeFormProps) {
       let loadedSubs: string[] = Array.isArray(data.subTitleOptions)
         ? data.subTitleOptions
         : DEFAULT_SUBTITLE_OPTIONS;
+      let loadedRichTitles: string[] = Array.isArray(data.richTitleOptions)
+        ? data.richTitleOptions
+        : [];
 
-      if (notice?.title && !loadedTitles.includes(notice.title)) {
-        loadedTitles = [...loadedTitles, notice.title];
+      if (notice?.title) {
+        if (notice?.type === "TEXT") {
+          if (!loadedRichTitles.includes(notice.title)) {
+            loadedRichTitles = [...loadedRichTitles, notice.title];
+          }
+        } else if (!loadedTitles.includes(notice.title)) {
+          loadedTitles = [...loadedTitles, notice.title];
+        }
       }
 
       if (notice?.tableData) {
@@ -963,13 +973,14 @@ export default function NoticeForm({ notice }: NoticeFormProps) {
 
       setTitleOptions(loadedTitles);
       setSubTitleOptions(loadedSubs);
+      setRichTitleOptions(loadedRichTitles);
     } catch (err) {
       console.error("Failed to fetch shared notice presets:", err);
     }
   };
 
   const syncPresetMutation = async (payload: {
-    type: "title" | "subtitle";
+    type: "title" | "subtitle" | "rich_title";
     action: "add" | "edit" | "delete";
     value?: string;
     oldValue?: string;
@@ -986,6 +997,7 @@ export default function NoticeForm({ notice }: NoticeFormProps) {
       if (data?.success) {
         if (Array.isArray(data.titleOptions)) setTitleOptions(data.titleOptions);
         if (Array.isArray(data.subTitleOptions)) setSubTitleOptions(data.subTitleOptions);
+        if (Array.isArray(data.richTitleOptions)) setRichTitleOptions(data.richTitleOptions);
       } else {
         if (data?.message) setErrorMessage(data.message);
         await fetchLatestSharedPresets(false);
@@ -1102,6 +1114,57 @@ export default function NoticeForm({ notice }: NoticeFormProps) {
     }
     void syncPresetMutation({
       type: "title",
+      action: "delete",
+      value: optionToDelete,
+    });
+  };
+
+  const handleAddRichTitleOption = (val: string) => {
+    const trimmed = val.trim();
+    if (!trimmed) return;
+    if (!richTitleOptions.some((o) => o.toLowerCase() === trimmed.toLowerCase())) {
+      setRichTitleOptions((prev) => [trimmed, ...prev]);
+    }
+    void syncPresetMutation({ type: "rich_title", action: "add", value: trimmed });
+  };
+
+  const handleSaveEditRichTitleOption = async (
+    e: React.MouseEvent | React.KeyboardEvent,
+    oldVal: string,
+  ) => {
+    e.stopPropagation();
+    const trimmed = editingTitleValue.trim();
+    if (!trimmed || trimmed === oldVal) {
+      setEditingTitleOption(null);
+      setEditingTitleValue("");
+      return;
+    }
+    setRichTitleOptions((prev) => prev.map((o) => (o === oldVal ? trimmed : o)));
+    if (title === oldVal) {
+      setTitle(trimmed);
+    }
+    setEditingTitleOption(null);
+    setEditingTitleValue("");
+    await syncPresetMutation({
+      type: "rich_title",
+      action: "edit",
+      oldValue: oldVal,
+      newValue: trimmed,
+    });
+  };
+
+  const handleDeleteRichTitleOption = (
+    e: React.MouseEvent,
+    optionToDelete: string,
+  ) => {
+    e.stopPropagation();
+    setRichTitleOptions((prev) => prev.filter((o) => o !== optionToDelete));
+    if (editingTitleOption === optionToDelete) {
+      setEditingTitleOption(null);
+      setEditingTitleValue("");
+    }
+    void syncPresetMutation({
+      type: "rich_title",
       action: "delete",
       value: optionToDelete,
     });
@@ -1388,7 +1451,7 @@ export default function NoticeForm({ notice }: NoticeFormProps) {
     document.addEventListener("mousedown", handleOutsideClick);
     return () => document.removeEventListener("mousedown", handleOutsideClick);
   }, []);
-  const [category, setCategory] = useState(notice?.category || "OTM");
+  const [category, setCategory] = useState(notice?.category || "LTM");
   const [status, setStatus] = useState(notice?.status || "active");
   const [year, setYear] = useState(() =>
     normalizeFiscalYear(notice?.year, notice?.publishDate || notice?.createdAt),
@@ -1619,6 +1682,7 @@ export default function NoticeForm({ notice }: NoticeFormProps) {
   const [enableTables, setEnableTables] = useState(
     notice ? !!notice.tableData : true,
   );
+  const isRichDescriptionOnly = enableText && !enableTables && !enableFile;
 
   // Text notice description content
   const [content, setContent] = useState(notice?.content || "");
@@ -2007,7 +2071,7 @@ export default function NoticeForm({ notice }: NoticeFormProps) {
         if (el._flatpickr) el._flatpickr.destroy();
       });
     };
-  }, [showScheduleModal, category]);
+  }, [showScheduleModal, category, isRichDescriptionOnly]);
 
   // Table date Flatpickr binding is handled lower in the file after handlers are initialized.
 
@@ -2840,12 +2904,13 @@ export default function NoticeForm({ notice }: NoticeFormProps) {
         formData.set("lastDate", "");
       }
 
-      // lotteryDate: only parse/set when category supports it
+      // lotteryDate: skip for Rich Description notices (no connection to lottery)
       const lotteryDateStr =
-        category === "LOTTERY_RESULT" ||
+        !isRichDescriptionOnly &&
+        (category === "LOTTERY_RESULT" ||
           category === "LOTTERY_PENDING" ||
           category === "OTM" ||
-          category === "LTM"
+          category === "LTM")
           ? (formData.get("lotteryDate") as string)
           : "";
       const lotteryDateObj = parseDateTimeDmyToDate(lotteryDateStr);
@@ -3074,625 +3139,803 @@ export default function NoticeForm({ notice }: NoticeFormProps) {
   // Dynamic Bangladesh Fiscal Year options (June/July cycle: 2024-2025, 2025-2026, 2026-2027, ...)
   const years = getFiscalYearOptions(new Date(), [year]);
 
+  // LTM is default 1st option, OTM is 2nd option (Lottery Pending & Lottery Result removed)
   const categoryOptions = [
-    { value: "OTM", label: "OTM" },
     { value: "LTM", label: "LTM" },
-    { value: "LOTTERY_PENDING", label: "Lottery Pending" },
-    { value: "LOTTERY_RESULT", label: "Lottery Result" },
-  ].filter(
-    (opt) =>
-      !isStaffUser ||
-      opt.value !== "LOTTERY_RESULT" ||
-      notice?.category === "LOTTERY_RESULT",
-  );
+    { value: "OTM", label: "OTM" },
+  ];
+
+  const activeTitleOptions = isRichDescriptionOnly ? richTitleOptions : titleOptions;
+
+  const handleSelectOrAddActiveTitle = (selectedTitle: string, isAddingNew: boolean) => {
+    const cleanTitle = selectedTitle.trim();
+    if (!cleanTitle) return;
+
+    if (isRichDescriptionOnly) {
+      if (isAddingNew) {
+        handleAddRichTitleOption(cleanTitle);
+      }
+      setTitle(cleanTitle);
+      setNewOptionInput("");
+      setShowTitleDropdown(false);
+      return;
+    }
+
+    if (isAddingNew) {
+      handleAddTitleOption(cleanTitle);
+    }
+    setTitle(cleanTitle);
+    const matchedSubRaw =
+      findOptionByDepartmentCode(cleanTitle, subTitleOptions) ||
+      findOptionByDepartmentCode(cleanTitle, DEFAULT_SUBTITLE_OPTIONS) ||
+      (() => {
+        const mapped = TITLE_TO_SUBTITLE_MAP[cleanTitle];
+        return mapped && subTitleOptions.includes(mapped) ? mapped : null;
+      })();
+    const formattedSub = matchedSubRaw
+      ? getFormattedSubTitle(matchedSubRaw, category)
+      : null;
+    if (formattedSub) {
+      setSubTitle(formattedSub);
+    }
+    const matchedPayOrder =
+      findOptionByDepartmentCode(cleanTitle, payOrderOptions) ||
+      (matchedSubRaw
+        ? findOptionByDepartmentCode(matchedSubRaw, payOrderOptions) ||
+          findOptionByDepartmentCode(cleanTitle, DEFAULT_PAY_ORDER_OPTIONS) ||
+          matchedSubRaw
+        : findOptionByDepartmentCode(cleanTitle, DEFAULT_PAY_ORDER_OPTIONS));
+    setTablesList((prev) =>
+      prev.map((t) => ({
+        ...t,
+        officeName: cleanTitle,
+        ...(formattedSub ? { subTitle: formattedSub } : {}),
+        ...(matchedPayOrder ? { payOrderTo: matchedPayOrder } : {}),
+      })),
+    );
+    setNewOptionInput("");
+    setShowTitleDropdown(false);
+  };
 
   return (
     <form
       ref={formRef}
       onSubmit={handleSubmit}
-      className="space-y-6 min-w-0 w-full overflow-hidden"
+      className="space-y-4 min-w-0 w-full overflow-hidden"
     >
-      {/* Category-Based Excel Notice Entry Entry Point */}
-      <div className="flex flex-wrap items-center justify-between gap-3 p-3.5 bg-gradient-to-r from-emerald-50 via-teal-50 to-emerald-50/50 border border-emerald-200/80 rounded-2xl shadow-xs">
-        <div className="flex items-center gap-2.5">
-          <div className="w-8 h-8 rounded-xl bg-emerald-600 text-white flex items-center justify-center shadow-xs">
-            <FileSpreadsheet className="w-4 h-4 text-white" />
-          </div>
-          <div>
-            <h4 className="text-xs font-bold text-slate-800 flex items-center gap-2">
-              <span>Category-Based Excel Notice Entry</span>
-              <span className="bg-emerald-100 text-emerald-800 text-[9px] font-extrabold px-1.5 py-0.5 rounded-full uppercase">
-                2-Sheet Workbook
-              </span>
-            </h4>
-            <p className="text-[11px] text-slate-500">
-              Download category template (OTM / LTM), fill Tender Data & Footer Details, and auto-populate the entire form.
-            </p>
-          </div>
-        </div>
-        <button
-          type="button"
-          onClick={() => setShowCategoryExcelModal(true)}
-          className="bg-emerald-600 hover:bg-emerald-700 text-white px-3.5 py-1.5 rounded-xl text-xs font-bold transition flex items-center gap-1.5 shadow-sm active:scale-95 cursor-pointer border-0"
-          title="Open Category-Based Excel Entry Modal"
-        >
-          <FileSpreadsheet className="w-3.5 h-3.5 text-white" />
-          <span>Category Excel Import</span>
-        </button>
-      </div>
-
-      {/* Notice Basic Settings Grid */}
-      <div className="grid grid-cols-1 md:grid-cols-2 gap-4 shrink-0">
-        <div ref={dropdownRef} className="md:col-span-1 space-y-2 relative">
-          <label className="text-xs font-bold text-slate-500 uppercase tracking-wider">
-            Notice Title
-          </label>
-          <div className="relative">
-            <div
-              onClick={() => {
-                const nextOpen = !showTitleDropdown;
-                setShowTitleDropdown(nextOpen);
-                if (nextOpen) void fetchLatestSharedPresets(false);
-              }}
-              className="w-full bg-slate-50 border border-slate-200 rounded-xl px-3 py-3.5 text-slate-800 text-sm font-semibold focus:border-[var(--primary-color)] hover:border-slate-350 transition cursor-pointer flex justify-between items-center shadow-xs"
-            >
-              <span className="flex items-center gap-2">
-                {title ? (
-                  <>
-                    <span>{title}</span>
-                    <span className="text-green-600 font-extrabold text-[10px] bg-green-50 px-2 py-0.5 rounded-full">
-                      ({titleCounts[title] || 0})
-                    </span>
-                  </>
-                ) : (
-                  "Select Notice Type..."
-                )}
-              </span>
-              <ChevronDown
-                className={`w-4 h-4 text-slate-400 transition-transform ${showTitleDropdown ? "rotate-180" : ""}`}
-              />
+      {/* Category-Based Excel Notice Entry Banner (Hidden in Rich Description mode) */}
+      {!isRichDescriptionOnly && (
+        <div className="flex flex-wrap items-center justify-between gap-2.5 px-3 py-2 bg-gradient-to-r from-emerald-50 via-teal-50 to-emerald-50/50 border border-emerald-200/80 rounded-xl shadow-xs">
+          <div className="flex items-center gap-2">
+            <div className="w-7 h-7 rounded-lg bg-emerald-600 text-white flex items-center justify-center shadow-xs shrink-0">
+              <FileSpreadsheet className="w-3.5 h-3.5 text-white" />
             </div>
-            <input type="hidden" name="title" value={title} required />
+            <div>
+              <h4 className="text-xs font-bold text-slate-800 flex items-center gap-2 leading-tight">
+                <span>Category-Based Excel Notice Entry</span>
+                <span className="bg-emerald-100 text-emerald-800 text-[9px] font-extrabold px-1.5 py-0.5 rounded-full uppercase">
+                  2-Sheet Workbook
+                </span>
+              </h4>
+              <p className="text-[11px] text-slate-500 leading-tight mt-0.5">
+                Download category template (OTM / LTM), fill Tender Data & Footer Details, and auto-populate the entire form.
+              </p>
+            </div>
           </div>
+          <button
+            type="button"
+            onClick={() => setShowCategoryExcelModal(true)}
+            className="bg-emerald-600 hover:bg-emerald-700 text-white px-3 py-1.5 rounded-lg text-xs font-bold transition flex items-center gap-1.5 shadow-sm active:scale-95 cursor-pointer border-0"
+            title="Open Category-Based Excel Entry Modal"
+          >
+            <FileSpreadsheet className="w-3.5 h-3.5 text-white" />
+            <span>Category Excel Import</span>
+          </button>
+        </div>
+      )}
 
-          {showTitleDropdown && (
-            <div className="absolute top-[100%] left-0 right-0 mt-1.5 bg-white border border-slate-200 rounded-xl shadow-xl z-55 overflow-hidden divide-y divide-slate-100 animate-scale-in">
-              {/* Add New Option Input Field Inside the Dropdown */}
-              <div
-                className="p-3 bg-slate-50 flex gap-2"
-                onClick={(e) => e.stopPropagation()}
-              >
-                <input
-                  type="text"
-                  value={newOptionInput}
-                  onChange={(e) => setNewOptionInput(e.target.value)}
-                  onKeyDown={(e) => {
-                    if (e.key === "Enter") {
-                      e.preventDefault();
-                      if (newOptionInput.trim()) {
-                        const selectedTitle = newOptionInput.trim();
-                        handleAddTitleOption(selectedTitle);
-                        setTitle(selectedTitle);
-                        const matchedSubRaw =
-                          findOptionByDepartmentCode(selectedTitle, subTitleOptions) ||
-                          findOptionByDepartmentCode(selectedTitle, DEFAULT_SUBTITLE_OPTIONS) ||
-                          (() => {
-                            const mapped = TITLE_TO_SUBTITLE_MAP[selectedTitle];
-                            return mapped && subTitleOptions.includes(mapped) ? mapped : null;
-                          })();
-                        const formattedSub = matchedSubRaw
-                          ? getFormattedSubTitle(matchedSubRaw, category)
-                          : null;
-                        if (formattedSub) {
-                          setSubTitle(formattedSub);
-                        }
-                        const matchedPayOrder =
-                          findOptionByDepartmentCode(selectedTitle, payOrderOptions) ||
-                          (matchedSubRaw
-                            ? findOptionByDepartmentCode(matchedSubRaw, payOrderOptions) ||
-                              findOptionByDepartmentCode(selectedTitle, DEFAULT_PAY_ORDER_OPTIONS) ||
-                              matchedSubRaw
-                            : findOptionByDepartmentCode(selectedTitle, DEFAULT_PAY_ORDER_OPTIONS));
-                        setTablesList((prev) =>
-                          prev.map((t) => ({
-                            ...t,
-                            officeName: selectedTitle,
-                            ...(formattedSub ? { subTitle: formattedSub } : {}),
-                            ...(matchedPayOrder ? { payOrderTo: matchedPayOrder } : {}),
-                          })),
-                        );
-                        setNewOptionInput("");
-                        setShowTitleDropdown(false);
-                      }
-                    }
-                  }}
-                  placeholder="Type to search or add option..."
-                  className="flex-1 bg-white border border-slate-250 rounded-lg px-3 py-1.5 text-xs font-semibold focus:border-[var(--primary-color)] outline-none"
-                />
-                <button
-                  type="button"
+      {/* Notice Basic Settings Grid: Compact 4-in-row-1 + 3-in-row-2 (or Rich Description Connected Fields Only) */}
+      <div className="space-y-2.5 shrink-0">
+        {isRichDescriptionOnly ? (
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
+            {/* 1. Rich Description Title (Dedicated Live MySQL-Shared Presets) */}
+            <div ref={dropdownRef} className="space-y-1 relative min-w-0">
+              <label className="text-[11px] font-bold text-slate-500 uppercase tracking-wider block truncate">
+                Rich Description Title
+              </label>
+              <div className="relative">
+                <div
                   onClick={() => {
-                    if (newOptionInput.trim()) {
-                      const selectedTitle = newOptionInput.trim();
-                      handleAddTitleOption(selectedTitle);
-                      setTitle(selectedTitle);
-                      const matchedSubRaw =
-                        findOptionByDepartmentCode(selectedTitle, subTitleOptions) ||
-                        findOptionByDepartmentCode(selectedTitle, DEFAULT_SUBTITLE_OPTIONS) ||
-                        (() => {
-                          const mapped = TITLE_TO_SUBTITLE_MAP[selectedTitle];
-                          return mapped && subTitleOptions.includes(mapped) ? mapped : null;
-                        })();
-                      const formattedSub = matchedSubRaw
-                        ? getFormattedSubTitle(matchedSubRaw, category)
-                        : null;
-                      if (formattedSub) {
-                        setSubTitle(formattedSub);
-                      }
-                      const matchedPayOrder =
-                        findOptionByDepartmentCode(selectedTitle, payOrderOptions) ||
-                        (matchedSubRaw
-                          ? findOptionByDepartmentCode(matchedSubRaw, payOrderOptions) ||
-                            findOptionByDepartmentCode(selectedTitle, DEFAULT_PAY_ORDER_OPTIONS) ||
-                            matchedSubRaw
-                          : findOptionByDepartmentCode(selectedTitle, DEFAULT_PAY_ORDER_OPTIONS));
-                      setTablesList((prev) =>
-                        prev.map((t) => ({
-                          ...t,
-                          officeName: selectedTitle,
-                          ...(formattedSub ? { subTitle: formattedSub } : {}),
-                          ...(matchedPayOrder ? { payOrderTo: matchedPayOrder } : {}),
-                        })),
-                      );
-                      setNewOptionInput("");
-                      setShowTitleDropdown(false);
-                    }
+                    const nextOpen = !showTitleDropdown;
+                    setShowTitleDropdown(nextOpen);
+                    if (nextOpen) void fetchLatestSharedPresets(false);
                   }}
-                  className="bg-green-600 hover:bg-green-700 text-white font-bold px-3 py-1.5 rounded-lg text-xs transition border-0 cursor-pointer whitespace-nowrap active:scale-95"
+                  className="w-full bg-slate-50 border border-slate-200 rounded-xl px-3 py-2 text-slate-800 text-xs sm:text-sm font-semibold focus:border-[var(--primary-color)] hover:border-slate-350 transition cursor-pointer flex justify-between items-center gap-2 shadow-xs min-h-[38px]"
                 >
-                  Add
-                </button>
+                  <span className="flex items-center gap-1.5 min-w-0 truncate">
+                    {title ? (
+                      <>
+                        <span className="truncate">{title}</span>
+                        <span className="text-green-600 font-extrabold text-[10px] bg-green-50 px-1.5 py-0.5 rounded-full shrink-0">
+                          ({titleCounts[title] || 0})
+                        </span>
+                      </>
+                    ) : (
+                      <span className="text-slate-400 truncate">Select or Add Rich Title...</span>
+                    )}
+                  </span>
+                  <ChevronDown
+                    className={`w-4 h-4 text-slate-400 shrink-0 transition-transform ${showTitleDropdown ? "rotate-180" : ""}`}
+                  />
+                </div>
+                <input type="hidden" name="title" value={title} required />
               </div>
 
-              {/* Options List */}
-              <div className="max-h-[220px] overflow-y-auto divide-y divide-slate-50">
-                {titleOptions
-                  .filter((opt) =>
-                    opt.toLowerCase().includes(newOptionInput.toLowerCase()),
-                  )
-                  .map((opt) => {
-                    const isEditingThis = editingTitleOption === opt;
-                    return (
-                      <div
-                        key={opt}
-                        onClick={() => {
-                          if (isEditingThis) return;
-                          setTitle(opt);
-                          const matchedSubRaw =
-                            findOptionByDepartmentCode(opt, subTitleOptions) ||
-                            findOptionByDepartmentCode(opt, DEFAULT_SUBTITLE_OPTIONS) ||
-                            (() => {
-                              const mapped = TITLE_TO_SUBTITLE_MAP[opt.trim()];
-                              return mapped && subTitleOptions.includes(mapped) ? mapped : null;
-                            })();
-                          const formattedSub = matchedSubRaw
-                            ? getFormattedSubTitle(matchedSubRaw, category)
-                            : null;
-                          if (formattedSub) {
-                            setSubTitle(formattedSub);
+              {showTitleDropdown && (
+                <div className="absolute top-[100%] left-0 min-w-full sm:min-w-[340px] mt-1.5 bg-white border border-slate-200 rounded-xl shadow-xl z-55 overflow-hidden divide-y divide-slate-100 animate-scale-in">
+                  <div
+                    className="p-2.5 bg-slate-50 flex gap-2"
+                    onClick={(e) => e.stopPropagation()}
+                  >
+                    <input
+                      type="text"
+                      value={newOptionInput}
+                      onChange={(e) => setNewOptionInput(e.target.value)}
+                      onKeyDown={(e) => {
+                        if (e.key === "Enter") {
+                          e.preventDefault();
+                          if (newOptionInput.trim()) {
+                            handleSelectOrAddActiveTitle(newOptionInput, true);
                           }
-                          const matchedPayOrder =
-                            findOptionByDepartmentCode(opt, payOrderOptions) ||
-                            (matchedSubRaw
-                              ? findOptionByDepartmentCode(matchedSubRaw, payOrderOptions) ||
-                                findOptionByDepartmentCode(opt, DEFAULT_PAY_ORDER_OPTIONS) ||
-                                matchedSubRaw
-                              : findOptionByDepartmentCode(opt, DEFAULT_PAY_ORDER_OPTIONS));
-                          setTablesList((prev) =>
-                            prev.map((t) => ({
-                              ...t,
-                              officeName: opt,
-                              ...(formattedSub ? { subTitle: formattedSub } : {}),
-                              ...(matchedPayOrder ? { payOrderTo: matchedPayOrder } : {}),
-                            })),
-                          );
-                          setShowTitleDropdown(false);
-                        }}
-                        className="px-3 py-2 text-xs font-bold text-slate-700 hover:bg-green-50 hover:text-green-800 transition cursor-pointer flex items-center justify-between gap-2 group"
-                      >
-                        {isEditingThis ? (
+                        }
+                      }}
+                      placeholder="Type to search or add rich title..."
+                      className="flex-1 bg-white border border-slate-250 rounded-lg px-2.5 py-1.5 text-xs font-semibold focus:border-[var(--primary-color)] outline-none"
+                    />
+                    <button
+                      type="button"
+                      onClick={() => {
+                        if (newOptionInput.trim()) {
+                          handleSelectOrAddActiveTitle(newOptionInput, true);
+                        }
+                      }}
+                      className="bg-green-600 hover:bg-green-700 text-white font-bold px-3 py-1.5 rounded-lg text-xs transition border-0 cursor-pointer whitespace-nowrap active:scale-95"
+                    >
+                      Add
+                    </button>
+                  </div>
+
+                  <div className="max-h-[220px] overflow-y-auto divide-y divide-slate-50">
+                    {activeTitleOptions
+                      .filter((opt) =>
+                        opt.toLowerCase().includes(newOptionInput.toLowerCase()),
+                      )
+                      .map((opt) => {
+                        const isEditingThis = editingTitleOption === opt;
+                        return (
                           <div
-                            className="flex items-center gap-1.5 flex-1"
-                            onClick={(e) => e.stopPropagation()}
+                            key={opt}
+                            onClick={() => {
+                              if (isEditingThis) return;
+                              handleSelectOrAddActiveTitle(opt, false);
+                            }}
+                            className="px-3 py-2 text-xs font-bold text-slate-700 hover:bg-green-50 hover:text-green-800 transition cursor-pointer flex items-center justify-between gap-2 group"
                           >
-                            <input
-                              type="text"
-                              value={editingTitleValue}
-                              autoFocus
-                              onChange={(e) => setEditingTitleValue(e.target.value)}
-                              onKeyDown={(e) => {
-                                if (e.key === "Enter") {
-                                  e.preventDefault();
-                                  void handleSaveEditTitleOption(e, opt);
-                                } else if (e.key === "Escape") {
-                                  e.stopPropagation();
-                                  setEditingTitleOption(null);
-                                  setEditingTitleValue("");
-                                }
-                              }}
-                              className="flex-1 bg-white border border-green-400 rounded-md px-2 py-1 text-xs font-semibold text-slate-800 outline-none focus:ring-1 focus:ring-green-500"
-                            />
-                            <button
-                              type="button"
-                              onClick={(e) => void handleSaveEditTitleOption(e, opt)}
-                              className="bg-green-600 hover:bg-green-700 !text-white p-1 rounded-md border-0 cursor-pointer flex items-center justify-center shrink-0"
-                              title="Save"
-                            >
-                              <Check className="w-3.5 h-3.5" />
-                            </button>
-                            <button
-                              type="button"
-                              onClick={(e) => {
-                                e.stopPropagation();
-                                setEditingTitleOption(null);
-                                setEditingTitleValue("");
-                              }}
-                              className="bg-slate-200 hover:bg-slate-300 text-slate-700 p-1 rounded-md border-0 cursor-pointer flex items-center justify-center shrink-0"
-                              title="Cancel"
-                            >
-                              <X className="w-3.5 h-3.5" />
-                            </button>
+                            {isEditingThis ? (
+                              <div
+                                className="flex items-center gap-1.5 flex-1"
+                                onClick={(e) => e.stopPropagation()}
+                              >
+                                <input
+                                  type="text"
+                                  value={editingTitleValue}
+                                  autoFocus
+                                  onChange={(e) => setEditingTitleValue(e.target.value)}
+                                  onKeyDown={(e) => {
+                                    if (e.key === "Enter") {
+                                      e.preventDefault();
+                                      void handleSaveEditRichTitleOption(e, opt);
+                                    } else if (e.key === "Escape") {
+                                      e.stopPropagation();
+                                      setEditingTitleOption(null);
+                                      setEditingTitleValue("");
+                                    }
+                                  }}
+                                  className="flex-1 bg-white border border-green-400 rounded-md px-2 py-1 text-xs font-semibold text-slate-800 outline-none focus:ring-1 focus:ring-green-500"
+                                />
+                                <button
+                                  type="button"
+                                  onClick={(e) => void handleSaveEditRichTitleOption(e, opt)}
+                                  className="bg-green-600 hover:bg-green-700 !text-white p-1 rounded-md border-0 cursor-pointer flex items-center justify-center shrink-0"
+                                  title="Save"
+                                >
+                                  <Check className="w-3.5 h-3.5" />
+                                </button>
+                                <button
+                                  type="button"
+                                  onClick={(e) => {
+                                    e.stopPropagation();
+                                    setEditingTitleOption(null);
+                                    setEditingTitleValue("");
+                                  }}
+                                  className="bg-slate-200 hover:bg-slate-300 text-slate-700 p-1 rounded-md border-0 cursor-pointer flex items-center justify-center shrink-0"
+                                  title="Cancel"
+                                >
+                                  <X className="w-3.5 h-3.5" />
+                                </button>
+                              </div>
+                            ) : (
+                              <>
+                                <span className="truncate flex items-center gap-2">
+                                  <span className="truncate">{opt}</span>
+                                  <span className="text-green-600 font-extrabold text-[10px] bg-green-50 px-1.5 py-0.5 rounded-full shrink-0">
+                                    ({titleCounts[opt] || 0})
+                                  </span>
+                                </span>
+                                <div className="flex items-center gap-1 shrink-0">
+                                  <button
+                                    type="button"
+                                    onClick={(e) => {
+                                      e.stopPropagation();
+                                      setEditingTitleOption(opt);
+                                      setEditingTitleValue(opt);
+                                    }}
+                                    className="text-slate-400 hover:text-blue-600 p-1 rounded-md border-0 bg-transparent transition opacity-100 md:opacity-0 group-hover:opacity-100 cursor-pointer flex items-center justify-center hover:bg-blue-50"
+                                    title="Edit Option"
+                                  >
+                                    <Pencil className="w-3.5 h-3.5" />
+                                  </button>
+                                  <button
+                                    type="button"
+                                    onClick={(e) => handleDeleteRichTitleOption(e, opt)}
+                                    className="text-slate-400 hover:text-red-650 p-1 rounded-md border-0 bg-transparent transition opacity-100 md:opacity-0 group-hover:opacity-100 cursor-pointer flex items-center justify-center hover:bg-red-50"
+                                    title="Delete Option"
+                                  >
+                                    <Trash2 className="w-3.5 h-3.5" />
+                                  </button>
+                                </div>
+                              </>
+                            )}
                           </div>
-                        ) : (
-                          <>
-                            <span className="truncate flex items-center gap-2">
-                              <span>{opt}</span>
-                              <span className="text-green-600 font-extrabold text-[10px] bg-green-50 px-2 py-0.5 rounded-full shrink-0">
-                                ({titleCounts[opt] || 0})
-                              </span>
-                            </span>
-                            <div className="flex items-center gap-1 shrink-0">
-                              <button
-                                type="button"
-                                onClick={(e) => {
-                                  e.stopPropagation();
-                                  setEditingTitleOption(opt);
-                                  setEditingTitleValue(opt);
-                                }}
-                                className="text-slate-400 hover:text-blue-600 p-1 rounded-md border-0 bg-transparent transition opacity-100 md:opacity-0 group-hover:opacity-100 cursor-pointer flex items-center justify-center hover:bg-blue-50"
-                                title="Edit Option"
-                              >
-                                <Pencil className="w-3.5 h-3.5" />
-                              </button>
-                              <button
-                                type="button"
-                                onClick={(e) => handleDeleteTitleOption(e, opt)}
-                                className="text-slate-400 hover:text-red-650 p-1 rounded-md border-0 bg-transparent transition opacity-100 md:opacity-0 group-hover:opacity-100 cursor-pointer flex items-center justify-center hover:bg-red-50"
-                                title="Delete Option"
-                              >
-                                <Trash2 className="w-3.5 h-3.5" />
-                              </button>
-                            </div>
-                          </>
-                        )}
-                      </div>
-                    );
-                  })}
-
-                {titleOptions.filter((opt) =>
-                  opt.toLowerCase().includes(newOptionInput.toLowerCase()),
-                ).length === 0 && (
-                    <div className="px-3 py-3 text-xs text-slate-400 font-semibold italic text-center">
-                      No matching options. Type above and click Add!
-                    </div>
-                  )}
-              </div>
-            </div>
-          )}
-        </div>
-
-        <div
-          ref={subTitleDropdownRef}
-          className="md:col-span-1 space-y-2 relative"
-        >
-          <label className="text-xs font-bold text-slate-500 uppercase tracking-wider">
-            Notice Sub-Title (Optional)
-          </label>
-          <div className="relative">
-            <div
-              onClick={() => {
-                const nextOpen = !showSubTitleDropdown;
-                setShowSubTitleDropdown(nextOpen);
-                if (nextOpen) void fetchLatestSharedPresets(false);
-              }}
-              className="w-full bg-slate-50 border border-slate-200 rounded-xl px-3 py-3.5 text-slate-800 text-sm font-semibold focus:border-[var(--primary-color)] hover:border-slate-350 transition cursor-pointer flex justify-between items-center shadow-xs"
-            >
-              <span className="flex items-center gap-2">
-                {subTitle ? (
-                  <span>{subTitle}</span>
-                ) : (
-                  "Select Notice Sub-Title..."
-                )}
-              </span>
-              <ChevronDown
-                className={`w-4 h-4 text-slate-400 transition-transform ${showSubTitleDropdown ? "rotate-180" : ""}`}
-              />
-            </div>
-            <input type="hidden" name="subTitle" value={subTitle} />
-          </div>
-
-          {showSubTitleDropdown && (
-            <div className="absolute top-[100%] left-0 right-0 mt-1.5 bg-white border border-slate-200 rounded-xl shadow-xl z-55 overflow-hidden divide-y divide-slate-100 animate-scale-in">
-              {/* Add New Option Input Field Inside the Dropdown */}
-              <div
-                className="p-3 bg-slate-50 flex gap-2"
-                onClick={(e) => e.stopPropagation()}
-              >
-                <input
-                  type="text"
-                  value={newSubTitleInput}
-                  onChange={(e) => setNewSubTitleInput(e.target.value)}
-                  onKeyDown={(e) => {
-                    if (e.key === "Enter") {
-                      e.preventDefault();
-                      if (newSubTitleInput.trim()) {
-                        const rawSub = newSubTitleInput.trim();
-                        const formatted = getFormattedSubTitle(rawSub, category);
-                        const matchedPayOrder =
-                          findOptionByDepartmentCode(rawSub, payOrderOptions) ||
-                          findOptionByDepartmentCode(rawSub, DEFAULT_PAY_ORDER_OPTIONS);
-                        handleAddSubTitleOption(rawSub);
-                        setSubTitle(formatted);
-                        setTablesList((prev) =>
-                          prev.map((t) => ({
-                            ...t,
-                            subTitle: formatted,
-                            payOrderTo: matchedPayOrder || rawSub,
-                          })),
                         );
-                        setNewSubTitleInput("");
-                        setShowSubTitleDropdown(false);
-                      }
-                    }
-                  }}
-                  placeholder="Type to search or add subtitle..."
-                  className="flex-1 bg-white border border-slate-250 rounded-lg px-3 py-1.5 text-xs font-semibold focus:border-[var(--primary-color)] outline-none"
-                />
-                <button
-                  type="button"
-                  onClick={() => {
-                    if (newSubTitleInput.trim()) {
-                      const rawSub = newSubTitleInput.trim();
-                      const formatted = getFormattedSubTitle(rawSub, category);
-                      const matchedPayOrder =
-                        findOptionByDepartmentCode(rawSub, payOrderOptions) ||
-                        findOptionByDepartmentCode(rawSub, DEFAULT_PAY_ORDER_OPTIONS);
-                      handleAddSubTitleOption(rawSub);
-                      setSubTitle(formatted);
-                      setTablesList((prev) =>
-                        prev.map((t) => ({
-                          ...t,
-                          subTitle: formatted,
-                          payOrderTo: matchedPayOrder || rawSub,
-                        })),
-                      );
-                      setNewSubTitleInput("");
-                      setShowSubTitleDropdown(false);
-                    }
-                  }}
-                  className="bg-green-600 hover:bg-green-700 text-white font-bold px-3 py-1.5 rounded-lg text-xs transition border-0 cursor-pointer whitespace-nowrap active:scale-95"
-                >
-                  Add
-                </button>
-              </div>
+                      })}
 
-              {/* Options List */}
-              <div className="max-h-[220px] overflow-y-auto divide-y divide-slate-50">
-                {subTitleOptions
-                  .filter((opt) =>
-                    opt.toLowerCase().includes(newSubTitleInput.toLowerCase()),
-                  )
-                  .map((opt) => {
-                    const isEditingThis = editingSubTitleOption === opt;
-                    return (
-                      <div
-                        key={opt}
-                        onClick={() => {
-                          if (isEditingThis) return;
-                          const formatted = getFormattedSubTitle(opt, category);
-                          const matchedPayOrder =
-                            findOptionByDepartmentCode(opt, payOrderOptions) ||
-                            findOptionByDepartmentCode(opt, DEFAULT_PAY_ORDER_OPTIONS);
-                          setSubTitle(formatted);
-                          setTablesList((prev) =>
-                            prev.map((t) => ({
-                              ...t,
-                              subTitle: formatted,
-                              payOrderTo: matchedPayOrder || opt,
-                            })),
-                          );
-                          setShowSubTitleDropdown(false);
-                        }}
-                        className="px-3 py-2 text-xs font-bold text-slate-700 hover:bg-green-50 hover:text-green-800 transition cursor-pointer flex items-center justify-between gap-2 group"
-                      >
-                        {isEditingThis ? (
-                          <div
-                            className="flex items-center gap-1.5 flex-1"
-                            onClick={(e) => e.stopPropagation()}
-                          >
-                            <input
-                              type="text"
-                              value={editingSubTitleValue}
-                              autoFocus
-                              onChange={(e) => setEditingSubTitleValue(e.target.value)}
-                              onKeyDown={(e) => {
-                                if (e.key === "Enter") {
-                                  e.preventDefault();
-                                  void handleSaveEditSubTitleOption(e, opt);
-                                } else if (e.key === "Escape") {
-                                  e.stopPropagation();
-                                  setEditingSubTitleOption(null);
-                                  setEditingSubTitleValue("");
-                                }
-                              }}
-                              className="flex-1 bg-white border border-green-400 rounded-md px-2 py-1 text-xs font-semibold text-slate-800 outline-none focus:ring-1 focus:ring-green-500"
-                            />
-                            <button
-                              type="button"
-                              onClick={(e) => void handleSaveEditSubTitleOption(e, opt)}
-                              className="bg-green-600 hover:bg-green-700 !text-white p-1 rounded-md border-0 cursor-pointer flex items-center justify-center shrink-0"
-                              title="Save"
-                            >
-                              <Check className="w-3.5 h-3.5" />
-                            </button>
-                            <button
-                              type="button"
-                              onClick={(e) => {
-                                e.stopPropagation();
-                                setEditingSubTitleOption(null);
-                                setEditingSubTitleValue("");
-                              }}
-                              className="bg-slate-200 hover:bg-slate-300 text-slate-700 p-1 rounded-md border-0 cursor-pointer flex items-center justify-center shrink-0"
-                              title="Cancel"
-                            >
-                              <X className="w-3.5 h-3.5" />
-                            </button>
-                          </div>
-                        ) : (
-                          <>
-                            <span className="truncate">{opt}</span>
-                            <div className="flex items-center gap-1 shrink-0">
-                              <button
-                                type="button"
-                                onClick={(e) => {
-                                  e.stopPropagation();
-                                  setEditingSubTitleOption(opt);
-                                  setEditingSubTitleValue(opt);
-                                }}
-                                className="text-slate-400 hover:text-blue-600 p-1 rounded-md border-0 bg-transparent transition opacity-100 md:opacity-0 group-hover:opacity-100 cursor-pointer flex items-center justify-center hover:bg-blue-50"
-                                title="Edit Option"
-                              >
-                                <Pencil className="w-3.5 h-3.5" />
-                              </button>
-                              <button
-                                type="button"
-                                onClick={(e) => handleDeleteSubTitleOption(e, opt)}
-                                className="text-slate-400 hover:text-red-650 p-1 rounded-md border-0 bg-transparent transition opacity-100 md:opacity-0 group-hover:opacity-100 cursor-pointer flex items-center justify-center hover:bg-red-50"
-                                title="Delete Option"
-                              >
-                                <Trash2 className="w-3.5 h-3.5" />
-                              </button>
-                            </div>
-                          </>
-                        )}
+                    {activeTitleOptions.filter((opt) =>
+                      opt.toLowerCase().includes(newOptionInput.toLowerCase()),
+                    ).length === 0 && (
+                      <div className="px-3 py-3 text-xs text-slate-400 font-semibold italic text-center">
+                        No saved rich titles yet. Type above and click Add!
                       </div>
-                    );
-                  })}
-
-                {subTitleOptions.filter((opt) =>
-                  opt.toLowerCase().includes(newSubTitleInput.toLowerCase()),
-                ).length === 0 && (
-                    <div className="px-3 py-3 text-xs text-slate-400 font-semibold italic text-center">
-                      No matching options. Type above and click Add!
-                    </div>
-                  )}
-              </div>
+                    )}
+                  </div>
+                </div>
+              )}
             </div>
-          )}
-        </div>
-        <CustomSelect
-          label="Notice Category"
-          value={category}
-          onChange={setCategory}
-          options={categoryOptions}
-          isOpen={openSelect === "category"}
-          onToggle={() =>
-            setOpenSelect(openSelect === "category" ? null : "category")
-          }
-        />
 
-        <CustomSelect
-          label="Tender Year"
-          value={year}
-          onChange={setYear}
-          options={years}
-          isOpen={openSelect === "year"}
-          onToggle={() => setOpenSelect(openSelect === "year" ? null : "year")}
-        />
-
-        <div className="space-y-2 relative">
-          <label className="text-xs font-bold text-slate-500 uppercase tracking-wider flex items-center gap-1.5">
-            <Calendar className="w-3.5 h-3.5 text-slate-400" /> Publish Date
-          </label>
-          <div className="relative">
-            <input
-              type="text"
-              name="publishDate"
-              value={publishDate}
-              onChange={(e) => setPublishDate(e.target.value)}
-              placeholder="Select date..."
-              className="flatpickr-date bg-slate-50 border border-slate-200 rounded-xl pl-11 pr-4 py-3.5 text-slate-800 outline-none text-sm font-semibold focus:border-[var(--primary-color)] focus:bg-white transition cursor-pointer w-full shadow-xs"
+            {/* 2. Tender Year (Connected to Rich Description Year column & filter) */}
+            <CustomSelect
+              label="Tender Year"
+              value={year}
+              onChange={setYear}
+              options={years}
+              isOpen={openSelect === "year"}
+              onToggle={() => setOpenSelect(openSelect === "year" ? null : "year")}
             />
-            <Calendar className="w-4 h-4 text-slate-400 absolute left-4 top-1/2 -translate-y-1/2 pointer-events-none" />
-          </div>
-        </div>
 
-        <div className="space-y-2 relative">
-          <label className="text-xs font-bold text-slate-500 uppercase tracking-wider flex items-center gap-1.5">
-            <Calendar className="w-3.5 h-3.5 text-slate-400" /> Last Submission
-            Date
-          </label>
-          <div className="relative">
-            <input
-              type="text"
-              name="lastDate"
-              value={lastDate}
-              onChange={(e) => setLastDate(e.target.value)}
-              placeholder="DD-MM-YYYY 05:00 PM"
-              className="flatpickr-date bg-slate-50 border border-slate-200 rounded-xl pl-11 pr-4 py-3.5 text-slate-800 outline-none text-sm font-semibold focus:border-[var(--primary-color)] focus:bg-white transition cursor-pointer w-full shadow-xs"
-            />
-            <Calendar className="w-4 h-4 text-slate-400 absolute left-4 top-1/2 -translate-y-1/2 pointer-events-none" />
-          </div>
-        </div>
-
-        {(category === "LOTTERY_RESULT" ||
-          category === "LOTTERY_PENDING" ||
-          category === "OTM" ||
-          category === "LTM") && (
-            <div className="space-y-2 relative animate-scale-in">
-              <label className="text-xs font-bold text-slate-500 uppercase tracking-wider flex items-center gap-1.5">
-                <Calendar className="w-3.5 h-3.5 text-slate-400" /> Lottery Date
+            {/* 3. Publish Date (Connected to Rich Description Publish Date) */}
+            <div className="space-y-1 relative min-w-0">
+              <label className="text-[11px] font-bold text-slate-500 uppercase tracking-wider flex items-center gap-1 truncate">
+                <Calendar className="w-3 h-3 text-slate-400 shrink-0" /> Publish Date
               </label>
               <div className="relative">
                 <input
                   type="text"
-                  name="lotteryDate"
-                  value={lotteryDate}
-                  onChange={(e) => setLotteryDate(e.target.value)}
+                  name="publishDate"
+                  value={publishDate}
+                  onChange={(e) => setPublishDate(e.target.value)}
                   placeholder="Select date..."
-                  className="flatpickr-date bg-slate-50 border border-slate-200 rounded-xl pl-11 pr-4 py-3.5 text-slate-800 outline-none text-sm font-semibold focus:border-[var(--primary-color)] focus:bg-white transition cursor-pointer w-full shadow-xs"
+                  className="flatpickr-date bg-slate-50 border border-slate-200 rounded-xl pl-9 pr-3 py-2 text-slate-800 outline-none text-xs sm:text-sm font-semibold focus:border-[var(--primary-color)] focus:bg-white transition cursor-pointer w-full shadow-xs min-h-[38px]"
                 />
-                <Calendar className="w-4 h-4 text-slate-400 absolute left-4 top-1/2 -translate-y-1/2 pointer-events-none" />
+                <Calendar className="w-3.5 h-3.5 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" />
               </div>
             </div>
-          )}
+
+            {/* 4. Last Submission Date (Connected to Rich Description Last Date & Expiry) */}
+            <div className="space-y-1 relative min-w-0">
+              <label className="text-[11px] font-bold text-slate-500 uppercase tracking-wider flex items-center gap-1 truncate">
+                <Calendar className="w-3 h-3 text-slate-400 shrink-0" /> Last Submission Date
+              </label>
+              <div className="relative">
+                <input
+                  type="text"
+                  name="lastDate"
+                  value={lastDate}
+                  onChange={(e) => setLastDate(e.target.value)}
+                  placeholder="DD-MM-YYYY 05:00 PM"
+                  className="flatpickr-date bg-slate-50 border border-slate-200 rounded-xl pl-9 pr-3 py-2 text-slate-800 outline-none text-xs sm:text-sm font-semibold focus:border-[var(--primary-color)] focus:bg-white transition cursor-pointer w-full shadow-xs min-h-[38px]"
+                />
+                <Calendar className="w-3.5 h-3.5 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" />
+              </div>
+            </div>
+          </div>
+        ) : (
+          <>
+            {/* ROW 1: 4 Compact Fields (Notice Title, Notice Sub-Title, Notice Category, Tender Year) */}
+            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
+              <div ref={dropdownRef} className="space-y-1 relative min-w-0">
+                <label className="text-[11px] font-bold text-slate-500 uppercase tracking-wider block truncate">
+                  Notice Title
+                </label>
+                <div className="relative">
+                  <div
+                    onClick={() => {
+                      const nextOpen = !showTitleDropdown;
+                      setShowTitleDropdown(nextOpen);
+                      if (nextOpen) void fetchLatestSharedPresets(false);
+                    }}
+                    className="w-full bg-slate-50 border border-slate-200 rounded-xl px-3 py-2 text-slate-800 text-xs sm:text-sm font-semibold focus:border-[var(--primary-color)] hover:border-slate-350 transition cursor-pointer flex justify-between items-center gap-2 shadow-xs min-h-[38px]"
+                  >
+                    <span className="flex items-center gap-1.5 min-w-0 truncate">
+                      {title ? (
+                        <>
+                          <span className="truncate">{title}</span>
+                          <span className="text-green-600 font-extrabold text-[10px] bg-green-50 px-1.5 py-0.5 rounded-full shrink-0">
+                            ({titleCounts[title] || 0})
+                          </span>
+                        </>
+                      ) : (
+                        <span className="text-slate-400 truncate">Select Notice Type...</span>
+                      )}
+                    </span>
+                    <ChevronDown
+                      className={`w-4 h-4 text-slate-400 shrink-0 transition-transform ${showTitleDropdown ? "rotate-180" : ""}`}
+                    />
+                  </div>
+                  <input type="hidden" name="title" value={title} required />
+                </div>
+
+                {showTitleDropdown && (
+                  <div className="absolute top-[100%] left-0 min-w-full sm:min-w-[340px] mt-1.5 bg-white border border-slate-200 rounded-xl shadow-xl z-55 overflow-hidden divide-y divide-slate-100 animate-scale-in">
+                    {/* Add New Option Input Field Inside the Dropdown */}
+                    <div
+                      className="p-2.5 bg-slate-50 flex gap-2"
+                      onClick={(e) => e.stopPropagation()}
+                    >
+                      <input
+                        type="text"
+                        value={newOptionInput}
+                        onChange={(e) => setNewOptionInput(e.target.value)}
+                        onKeyDown={(e) => {
+                          if (e.key === "Enter") {
+                            e.preventDefault();
+                            if (newOptionInput.trim()) {
+                              handleSelectOrAddActiveTitle(newOptionInput, true);
+                            }
+                          }
+                        }}
+                        placeholder="Type to search or add option..."
+                        className="flex-1 bg-white border border-slate-250 rounded-lg px-2.5 py-1.5 text-xs font-semibold focus:border-[var(--primary-color)] outline-none"
+                      />
+                      <button
+                        type="button"
+                        onClick={() => {
+                          if (newOptionInput.trim()) {
+                            handleSelectOrAddActiveTitle(newOptionInput, true);
+                          }
+                        }}
+                        className="bg-green-600 hover:bg-green-700 text-white font-bold px-3 py-1.5 rounded-lg text-xs transition border-0 cursor-pointer whitespace-nowrap active:scale-95"
+                      >
+                        Add
+                      </button>
+                    </div>
+
+                    {/* Options List */}
+                    <div className="max-h-[220px] overflow-y-auto divide-y divide-slate-50">
+                      {titleOptions
+                        .filter((opt) =>
+                          opt.toLowerCase().includes(newOptionInput.toLowerCase()),
+                        )
+                        .map((opt) => {
+                          const isEditingThis = editingTitleOption === opt;
+                          return (
+                            <div
+                              key={opt}
+                              onClick={() => {
+                                if (isEditingThis) return;
+                                handleSelectOrAddActiveTitle(opt, false);
+                              }}
+                              className="px-3 py-2 text-xs font-bold text-slate-700 hover:bg-green-50 hover:text-green-800 transition cursor-pointer flex items-center justify-between gap-2 group"
+                            >
+                              {isEditingThis ? (
+                                <div
+                                  className="flex items-center gap-1.5 flex-1"
+                                  onClick={(e) => e.stopPropagation()}
+                                >
+                                  <input
+                                    type="text"
+                                    value={editingTitleValue}
+                                    autoFocus
+                                    onChange={(e) => setEditingTitleValue(e.target.value)}
+                                    onKeyDown={(e) => {
+                                      if (e.key === "Enter") {
+                                        e.preventDefault();
+                                        void handleSaveEditTitleOption(e, opt);
+                                      } else if (e.key === "Escape") {
+                                        e.stopPropagation();
+                                        setEditingTitleOption(null);
+                                        setEditingTitleValue("");
+                                      }
+                                    }}
+                                    className="flex-1 bg-white border border-green-400 rounded-md px-2 py-1 text-xs font-semibold text-slate-800 outline-none focus:ring-1 focus:ring-green-500"
+                                  />
+                                  <button
+                                    type="button"
+                                    onClick={(e) => void handleSaveEditTitleOption(e, opt)}
+                                    className="bg-green-600 hover:bg-green-700 !text-white p-1 rounded-md border-0 cursor-pointer flex items-center justify-center shrink-0"
+                                    title="Save"
+                                  >
+                                    <Check className="w-3.5 h-3.5" />
+                                  </button>
+                                  <button
+                                    type="button"
+                                    onClick={(e) => {
+                                      e.stopPropagation();
+                                      setEditingTitleOption(null);
+                                      setEditingTitleValue("");
+                                    }}
+                                    className="bg-slate-200 hover:bg-slate-300 text-slate-700 p-1 rounded-md border-0 cursor-pointer flex items-center justify-center shrink-0"
+                                    title="Cancel"
+                                  >
+                                    <X className="w-3.5 h-3.5" />
+                                  </button>
+                                </div>
+                              ) : (
+                                <>
+                                  <span className="truncate flex items-center gap-2">
+                                    <span className="truncate">{opt}</span>
+                                    <span className="text-green-600 font-extrabold text-[10px] bg-green-50 px-1.5 py-0.5 rounded-full shrink-0">
+                                      ({titleCounts[opt] || 0})
+                                    </span>
+                                  </span>
+                                  <div className="flex items-center gap-1 shrink-0">
+                                    <button
+                                      type="button"
+                                      onClick={(e) => {
+                                        e.stopPropagation();
+                                        setEditingTitleOption(opt);
+                                        setEditingTitleValue(opt);
+                                      }}
+                                      className="text-slate-400 hover:text-blue-600 p-1 rounded-md border-0 bg-transparent transition opacity-100 md:opacity-0 group-hover:opacity-100 cursor-pointer flex items-center justify-center hover:bg-blue-50"
+                                      title="Edit Option"
+                                    >
+                                      <Pencil className="w-3.5 h-3.5" />
+                                    </button>
+                                    <button
+                                      type="button"
+                                      onClick={(e) => handleDeleteTitleOption(e, opt)}
+                                      className="text-slate-400 hover:text-red-650 p-1 rounded-md border-0 bg-transparent transition opacity-100 md:opacity-0 group-hover:opacity-100 cursor-pointer flex items-center justify-center hover:bg-red-50"
+                                      title="Delete Option"
+                                    >
+                                      <Trash2 className="w-3.5 h-3.5" />
+                                    </button>
+                                  </div>
+                                </>
+                              )}
+                            </div>
+                          );
+                        })}
+
+                      {titleOptions.filter((opt) =>
+                        opt.toLowerCase().includes(newOptionInput.toLowerCase()),
+                      ).length === 0 && (
+                        <div className="px-3 py-3 text-xs text-slate-400 font-semibold italic text-center">
+                          No matching options. Type above and click Add!
+                        </div>
+                      )}
+                    </div>
+                  </div>
+                )}
+              </div>
+
+              <div
+                ref={subTitleDropdownRef}
+                className="space-y-1 relative min-w-0"
+              >
+                <label className="text-[11px] font-bold text-slate-500 uppercase tracking-wider block truncate">
+                  Notice Sub-Title (Optional)
+                </label>
+                <div className="relative">
+                  <div
+                    onClick={() => {
+                      const nextOpen = !showSubTitleDropdown;
+                      setShowSubTitleDropdown(nextOpen);
+                      if (nextOpen) void fetchLatestSharedPresets(false);
+                    }}
+                    className="w-full bg-slate-50 border border-slate-200 rounded-xl px-3 py-2 text-slate-800 text-xs sm:text-sm font-semibold focus:border-[var(--primary-color)] hover:border-slate-350 transition cursor-pointer flex justify-between items-center gap-2 shadow-xs min-h-[38px]"
+                  >
+                    <span className="truncate">
+                      {subTitle ? subTitle : <span className="text-slate-400">Select Sub-Title...</span>}
+                    </span>
+                    <ChevronDown
+                      className={`w-4 h-4 text-slate-400 shrink-0 transition-transform ${showSubTitleDropdown ? "rotate-180" : ""}`}
+                    />
+                  </div>
+                  <input type="hidden" name="subTitle" value={subTitle} />
+                </div>
+
+                {showSubTitleDropdown && (
+                  <div className="absolute top-[100%] left-0 sm:right-0 sm:left-auto lg:left-0 lg:right-auto min-w-full sm:min-w-[340px] mt-1.5 bg-white border border-slate-200 rounded-xl shadow-xl z-55 overflow-hidden divide-y divide-slate-100 animate-scale-in">
+                    {/* Add New Option Input Field Inside the Dropdown */}
+                    <div
+                      className="p-2.5 bg-slate-50 flex gap-2"
+                      onClick={(e) => e.stopPropagation()}
+                    >
+                      <input
+                        type="text"
+                        value={newSubTitleInput}
+                        onChange={(e) => setNewSubTitleInput(e.target.value)}
+                        onKeyDown={(e) => {
+                          if (e.key === "Enter") {
+                            e.preventDefault();
+                            if (newSubTitleInput.trim()) {
+                              const rawSub = newSubTitleInput.trim();
+                              const formatted = getFormattedSubTitle(rawSub, category);
+                              const matchedPayOrder =
+                                findOptionByDepartmentCode(rawSub, payOrderOptions) ||
+                                findOptionByDepartmentCode(rawSub, DEFAULT_PAY_ORDER_OPTIONS);
+                              handleAddSubTitleOption(rawSub);
+                              setSubTitle(formatted);
+                              setTablesList((prev) =>
+                                prev.map((t) => ({
+                                  ...t,
+                                  subTitle: formatted,
+                                  payOrderTo: matchedPayOrder || rawSub,
+                                })),
+                              );
+                              setNewSubTitleInput("");
+                              setShowSubTitleDropdown(false);
+                            }
+                          }
+                        }}
+                        placeholder="Type to search or add subtitle..."
+                        className="flex-1 bg-white border border-slate-250 rounded-lg px-2.5 py-1.5 text-xs font-semibold focus:border-[var(--primary-color)] outline-none"
+                      />
+                      <button
+                        type="button"
+                        onClick={() => {
+                          if (newSubTitleInput.trim()) {
+                            const rawSub = newSubTitleInput.trim();
+                            const formatted = getFormattedSubTitle(rawSub, category);
+                            const matchedPayOrder =
+                              findOptionByDepartmentCode(rawSub, payOrderOptions) ||
+                              findOptionByDepartmentCode(rawSub, DEFAULT_PAY_ORDER_OPTIONS);
+                            handleAddSubTitleOption(rawSub);
+                            setSubTitle(formatted);
+                            setTablesList((prev) =>
+                              prev.map((t) => ({
+                                ...t,
+                                subTitle: formatted,
+                                payOrderTo: matchedPayOrder || rawSub,
+                              })),
+                            );
+                            setNewSubTitleInput("");
+                            setShowSubTitleDropdown(false);
+                          }
+                        }}
+                        className="bg-green-600 hover:bg-green-700 text-white font-bold px-3 py-1.5 rounded-lg text-xs transition border-0 cursor-pointer whitespace-nowrap active:scale-95"
+                      >
+                        Add
+                      </button>
+                    </div>
+
+                    {/* Options List */}
+                    <div className="max-h-[220px] overflow-y-auto divide-y divide-slate-50">
+                      {subTitleOptions
+                        .filter((opt) =>
+                          opt.toLowerCase().includes(newSubTitleInput.toLowerCase()),
+                        )
+                        .map((opt) => {
+                          const isEditingThis = editingSubTitleOption === opt;
+                          return (
+                            <div
+                              key={opt}
+                              onClick={() => {
+                                if (isEditingThis) return;
+                                const formatted = getFormattedSubTitle(opt, category);
+                                const matchedPayOrder =
+                                  findOptionByDepartmentCode(opt, payOrderOptions) ||
+                                  findOptionByDepartmentCode(opt, DEFAULT_PAY_ORDER_OPTIONS);
+                                setSubTitle(formatted);
+                                setTablesList((prev) =>
+                                  prev.map((t) => ({
+                                    ...t,
+                                    subTitle: formatted,
+                                    payOrderTo: matchedPayOrder || opt,
+                                  })),
+                                );
+                                setShowSubTitleDropdown(false);
+                              }}
+                              className="px-3 py-2 text-xs font-bold text-slate-700 hover:bg-green-50 hover:text-green-800 transition cursor-pointer flex items-center justify-between gap-2 group"
+                            >
+                              {isEditingThis ? (
+                                <div
+                                  className="flex items-center gap-1.5 flex-1"
+                                  onClick={(e) => e.stopPropagation()}
+                                >
+                                  <input
+                                    type="text"
+                                    value={editingSubTitleValue}
+                                    autoFocus
+                                    onChange={(e) => setEditingSubTitleValue(e.target.value)}
+                                    onKeyDown={(e) => {
+                                      if (e.key === "Enter") {
+                                        e.preventDefault();
+                                        void handleSaveEditSubTitleOption(e, opt);
+                                      } else if (e.key === "Escape") {
+                                        e.stopPropagation();
+                                        setEditingSubTitleOption(null);
+                                        setEditingSubTitleValue("");
+                                      }
+                                    }}
+                                    className="flex-1 bg-white border border-green-400 rounded-md px-2 py-1 text-xs font-semibold text-slate-800 outline-none focus:ring-1 focus:ring-green-500"
+                                  />
+                                  <button
+                                    type="button"
+                                    onClick={(e) => void handleSaveEditSubTitleOption(e, opt)}
+                                    className="bg-green-600 hover:bg-green-700 !text-white p-1 rounded-md border-0 cursor-pointer flex items-center justify-center shrink-0"
+                                    title="Save"
+                                  >
+                                    <Check className="w-3.5 h-3.5" />
+                                  </button>
+                                  <button
+                                    type="button"
+                                    onClick={(e) => {
+                                      e.stopPropagation();
+                                      setEditingSubTitleOption(null);
+                                      setEditingSubTitleValue("");
+                                    }}
+                                    className="bg-slate-200 hover:bg-slate-300 text-slate-700 p-1 rounded-md border-0 cursor-pointer flex items-center justify-center shrink-0"
+                                    title="Cancel"
+                                  >
+                                    <X className="w-3.5 h-3.5" />
+                                  </button>
+                                </div>
+                              ) : (
+                                <>
+                                  <span className="truncate">{opt}</span>
+                                  <div className="flex items-center gap-1 shrink-0">
+                                    <button
+                                      type="button"
+                                      onClick={(e) => {
+                                        e.stopPropagation();
+                                        setEditingSubTitleOption(opt);
+                                        setEditingSubTitleValue(opt);
+                                      }}
+                                      className="text-slate-400 hover:text-blue-600 p-1 rounded-md border-0 bg-transparent transition opacity-100 md:opacity-0 group-hover:opacity-100 cursor-pointer flex items-center justify-center hover:bg-blue-50"
+                                      title="Edit Option"
+                                    >
+                                      <Pencil className="w-3.5 h-3.5" />
+                                    </button>
+                                    <button
+                                      type="button"
+                                      onClick={(e) => handleDeleteSubTitleOption(e, opt)}
+                                      className="text-slate-400 hover:text-red-650 p-1 rounded-md border-0 bg-transparent transition opacity-100 md:opacity-0 group-hover:opacity-100 cursor-pointer flex items-center justify-center hover:bg-red-50"
+                                      title="Delete Option"
+                                    >
+                                      <Trash2 className="w-3.5 h-3.5" />
+                                    </button>
+                                  </div>
+                                </>
+                              )}
+                            </div>
+                          );
+                        })}
+
+                      {subTitleOptions.filter((opt) =>
+                        opt.toLowerCase().includes(newSubTitleInput.toLowerCase()),
+                      ).length === 0 && (
+                        <div className="px-3 py-3 text-xs text-slate-400 font-semibold italic text-center">
+                          No matching options. Type above and click Add!
+                        </div>
+                      )}
+                    </div>
+                  </div>
+                )}
+              </div>
+
+              <CustomSelect
+                label="Notice Category"
+                value={category}
+                onChange={setCategory}
+                options={categoryOptions}
+                isOpen={openSelect === "category"}
+                onToggle={() =>
+                  setOpenSelect(openSelect === "category" ? null : "category")
+                }
+              />
+
+              <CustomSelect
+                label="Tender Year"
+                value={year}
+                onChange={setYear}
+                options={years}
+                isOpen={openSelect === "year"}
+                onToggle={() => setOpenSelect(openSelect === "year" ? null : "year")}
+              />
+            </div>
+
+            {/* ROW 2: 3 Compact Fields (Publish Date, Last Submission Date, Lottery Date) */}
+            <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
+              <div className="space-y-1 relative min-w-0">
+                <label className="text-[11px] font-bold text-slate-500 uppercase tracking-wider flex items-center gap-1 truncate">
+                  <Calendar className="w-3 h-3 text-slate-400 shrink-0" /> Publish Date
+                </label>
+                <div className="relative">
+                  <input
+                    type="text"
+                    name="publishDate"
+                    value={publishDate}
+                    onChange={(e) => setPublishDate(e.target.value)}
+                    placeholder="Select date..."
+                    className="flatpickr-date bg-slate-50 border border-slate-200 rounded-xl pl-9 pr-3 py-2 text-slate-800 outline-none text-xs sm:text-sm font-semibold focus:border-[var(--primary-color)] focus:bg-white transition cursor-pointer w-full shadow-xs min-h-[38px]"
+                  />
+                  <Calendar className="w-3.5 h-3.5 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" />
+                </div>
+              </div>
+
+              <div className="space-y-1 relative min-w-0">
+                <label className="text-[11px] font-bold text-slate-500 uppercase tracking-wider flex items-center gap-1 truncate">
+                  <Calendar className="w-3 h-3 text-slate-400 shrink-0" /> Last Submission Date
+                </label>
+                <div className="relative">
+                  <input
+                    type="text"
+                    name="lastDate"
+                    value={lastDate}
+                    onChange={(e) => setLastDate(e.target.value)}
+                    placeholder="DD-MM-YYYY 05:00 PM"
+                    className="flatpickr-date bg-slate-50 border border-slate-200 rounded-xl pl-9 pr-3 py-2 text-slate-800 outline-none text-xs sm:text-sm font-semibold focus:border-[var(--primary-color)] focus:bg-white transition cursor-pointer w-full shadow-xs min-h-[38px]"
+                  />
+                  <Calendar className="w-3.5 h-3.5 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" />
+                </div>
+              </div>
+
+              <div className="space-y-1 relative min-w-0">
+                <label className="text-[11px] font-bold text-slate-500 uppercase tracking-wider flex items-center gap-1 truncate">
+                  <Calendar className="w-3 h-3 text-slate-400 shrink-0" /> Lottery Date
+                </label>
+                <div className="relative">
+                  <input
+                    type="text"
+                    name="lotteryDate"
+                    value={lotteryDate}
+                    onChange={(e) => setLotteryDate(e.target.value)}
+                    placeholder="Select date..."
+                    className="flatpickr-date bg-slate-50 border border-slate-200 rounded-xl pl-9 pr-3 py-2 text-slate-800 outline-none text-xs sm:text-sm font-semibold focus:border-[var(--primary-color)] focus:bg-white transition cursor-pointer w-full shadow-xs min-h-[38px]"
+                  />
+                  <Calendar className="w-3.5 h-3.5 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" />
+                </div>
+              </div>
+            </div>
+          </>
+        )}
       </div>
 
-      {/* Combinable Sections Configuration Bar */}
-      <div className="border-t border-slate-100 pt-6">
-        <label className="text-xs font-bold text-slate-500 uppercase tracking-wider block mb-3.5">
+      {/* Combinable Sections Configuration Bar (Compact so Table stays high) */}
+      <div className="border-t border-slate-100 pt-3">
+        <label className="text-[11px] font-bold text-slate-500 uppercase tracking-wider block mb-2">
           Included Content Modules
         </label>
 
-        <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
+        <div className="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
           {/* Tables Checkbox Switch */}
           <label
-            className={`flex items-center justify-between p-4 rounded-2xl border transition cursor-pointer shadow-xs select-none ${enableTables
+            className={`flex items-center justify-between px-3 py-2.5 rounded-xl border transition cursor-pointer shadow-xs select-none ${enableTables
               ? "bg-green-50/50 border-green-200 text-green-700 font-bold"
               : "bg-slate-50 border-slate-200 text-slate-500 hover:bg-slate-100/50"
               }`}
           >
-            <div className="flex items-center gap-2.5">
+            <div className="flex items-center gap-2">
               <input
                 type="checkbox"
                 checked={enableTables}
@@ -3702,12 +3945,15 @@ export default function NoticeForm({ notice }: NoticeFormProps) {
                   if (val) {
                     setEnableFile(false);
                     setEnableText(false);
+                    setShowTitleDropdown(false);
+                    setEditingTitleOption(null);
+                    setNewOptionInput("");
                     if (tablesList.length === 0) {
                       addPwdTableBlock();
                     }
                   }
                 }}
-                className="w-4.5 h-4.5 rounded text-green-600 focus:ring-green-500 border-slate-300 cursor-pointer accent-green-600"
+                className="w-4 h-4 rounded text-green-600 focus:ring-green-500 border-slate-300 cursor-pointer accent-green-600"
               />
               <span className="text-xs uppercase tracking-wider">
                 📊 Data Tables Studio
@@ -3717,12 +3963,12 @@ export default function NoticeForm({ notice }: NoticeFormProps) {
 
           {/* File Checkbox Switch */}
           <label
-            className={`flex items-center justify-between p-4 rounded-2xl border transition cursor-pointer shadow-xs select-none ${enableFile
+            className={`flex items-center justify-between px-3 py-2.5 rounded-xl border transition cursor-pointer shadow-xs select-none ${enableFile
               ? "bg-green-50/50 border-green-200 text-green-700 font-bold"
               : "bg-slate-50 border-slate-200 text-slate-500 hover:bg-slate-100/50"
               }`}
           >
-            <div className="flex items-center gap-2.5">
+            <div className="flex items-center gap-2">
               <input
                 type="checkbox"
                 checked={enableFile}
@@ -3732,9 +3978,12 @@ export default function NoticeForm({ notice }: NoticeFormProps) {
                   if (val) {
                     setEnableText(false);
                     setEnableTables(false);
+                    setShowTitleDropdown(false);
+                    setEditingTitleOption(null);
+                    setNewOptionInput("");
                   }
                 }}
-                className="w-4.5 h-4.5 rounded text-green-600 focus:ring-green-500 border-slate-300 cursor-pointer accent-green-600"
+                className="w-4 h-4 rounded text-green-600 focus:ring-green-500 border-slate-300 cursor-pointer accent-green-600"
               />
               <span className="text-xs uppercase tracking-wider">
                 📎 Attach File
@@ -3744,12 +3993,12 @@ export default function NoticeForm({ notice }: NoticeFormProps) {
 
           {/* Text Checkbox Switch */}
           <label
-            className={`flex items-center justify-between p-4 rounded-2xl border transition cursor-pointer shadow-xs select-none ${enableText
+            className={`flex items-center justify-between px-3 py-2.5 rounded-xl border transition cursor-pointer shadow-xs select-none ${enableText
               ? "bg-green-50/50 border-green-200 text-green-700 font-bold"
               : "bg-slate-50 border-slate-200 text-slate-500 hover:bg-slate-100/50"
               }`}
           >
-            <div className="flex items-center gap-2.5">
+            <div className="flex items-center gap-2">
               <input
                 type="checkbox"
                 checked={enableText}
@@ -3760,9 +4009,14 @@ export default function NoticeForm({ notice }: NoticeFormProps) {
                     setEnableFile(false);
                     setEnableTables(false);
                     setCategory("LTM");
+                    setShowTitleDropdown(false);
+                    setShowSubTitleDropdown(false);
+                    setEditingTitleOption(null);
+                    setNewOptionInput("");
+                    void fetchLatestSharedPresets(false);
                   }
                 }}
-                className="w-4.5 h-4.5 rounded text-green-600 focus:ring-green-500 border-slate-300 cursor-pointer accent-green-600"
+                className="w-4 h-4 rounded text-green-600 focus:ring-green-500 border-slate-300 cursor-pointer accent-green-600"
               />
               <span className="text-xs uppercase tracking-wider">
                 📝 Rich Description

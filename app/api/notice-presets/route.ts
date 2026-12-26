@@ -5,7 +5,9 @@ import {
   addNoticePreset,
   deleteNoticePreset,
   editNoticePreset,
+  NoticePresetType,
   readStoredNoticePresets,
+  StoredNoticePresets,
 } from "@/lib/noticePresetsStore";
 
 export const dynamic = "force-dynamic";
@@ -16,6 +18,25 @@ const NO_CACHE_HEADERS = {
   Pragma: "no-cache",
   Expires: "0",
 };
+
+function serializePresetsPayload(presets: StoredNoticePresets) {
+  return {
+    success: true,
+    titleOptions: presets.titleOptions,
+    ltmTitleOptions: presets.ltmTitleOptions,
+    otmTitleOptions: presets.otmTitleOptions,
+    subTitleOptions: presets.subTitleOptions,
+    richTitleOptions: presets.richTitleOptions,
+  };
+}
+
+function resolvePresetType(raw: unknown): NoticePresetType {
+  if (raw === "subtitle") return "subtitle";
+  if (raw === "rich_title") return "rich_title";
+  if (raw === "ltm_title") return "ltm_title";
+  if (raw === "otm_title") return "otm_title";
+  return "title";
+}
 
 export async function GET() {
   const session = await getServerSession(authOptions);
@@ -28,15 +49,9 @@ export async function GET() {
 
   try {
     const presets = await readStoredNoticePresets();
-    return NextResponse.json(
-      {
-        success: true,
-        titleOptions: presets.titleOptions,
-        subTitleOptions: presets.subTitleOptions,
-        richTitleOptions: presets.richTitleOptions,
-      },
-      { headers: NO_CACHE_HEADERS },
-    );
+    return NextResponse.json(serializePresetsPayload(presets), {
+      headers: NO_CACHE_HEADERS,
+    });
   } catch (err: any) {
     console.error("Failed to read notice presets:", err);
     return NextResponse.json(
@@ -57,12 +72,7 @@ export async function POST(request: NextRequest) {
 
   try {
     const body = await request.json();
-    const type =
-      body?.type === "subtitle"
-        ? "subtitle"
-        : body?.type === "rich_title"
-          ? "rich_title"
-          : "title";
+    const type = resolvePresetType(body?.type);
     const action = String(body?.action || "").trim();
 
     if (action === "add") {
@@ -74,15 +84,9 @@ export async function POST(request: NextRequest) {
         );
       }
       const saved = await addNoticePreset(type, value);
-      return NextResponse.json(
-        {
-          success: true,
-          titleOptions: saved.titleOptions,
-          subTitleOptions: saved.subTitleOptions,
-          richTitleOptions: saved.richTitleOptions,
-        },
-        { headers: NO_CACHE_HEADERS },
-      );
+      return NextResponse.json(serializePresetsPayload(saved), {
+        headers: NO_CACHE_HEADERS,
+      });
     }
 
     if (action === "edit") {
@@ -95,15 +99,9 @@ export async function POST(request: NextRequest) {
           { status: result.status || 400, headers: NO_CACHE_HEADERS },
         );
       }
-      return NextResponse.json(
-        {
-          success: true,
-          titleOptions: result.presets.titleOptions,
-          subTitleOptions: result.presets.subTitleOptions,
-          richTitleOptions: result.presets.richTitleOptions,
-        },
-        { headers: NO_CACHE_HEADERS },
-      );
+      return NextResponse.json(serializePresetsPayload(result.presets), {
+        headers: NO_CACHE_HEADERS,
+      });
     }
 
     if (action === "delete") {
@@ -115,15 +113,9 @@ export async function POST(request: NextRequest) {
         );
       }
       const saved = await deleteNoticePreset(type, value);
-      return NextResponse.json(
-        {
-          success: true,
-          titleOptions: saved.titleOptions,
-          subTitleOptions: saved.subTitleOptions,
-          richTitleOptions: saved.richTitleOptions,
-        },
-        { headers: NO_CACHE_HEADERS },
-      );
+      return NextResponse.json(serializePresetsPayload(saved), {
+        headers: NO_CACHE_HEADERS,
+      });
     }
 
     return NextResponse.json(

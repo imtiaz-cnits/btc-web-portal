@@ -899,13 +899,18 @@ export default function NoticeForm({ notice }: NoticeFormProps) {
   // Base Form Fields
   const [title, setTitle] = useState(notice?.title || "");
   // Title custom dropdown states (live shared across all dashboard users via /api/notice-presets)
-  const [titleOptions, setTitleOptions] = useState<string[]>(DEFAULT_TITLE_OPTIONS);
+  // Separated per category: LTM titles, OTM titles, and Rich Description titles
+  const [ltmTitleOptions, setLtmTitleOptions] = useState<string[]>(DEFAULT_TITLE_OPTIONS);
+  const [otmTitleOptions, setOtmTitleOptions] = useState<string[]>(DEFAULT_TITLE_OPTIONS);
   const [richTitleOptions, setRichTitleOptions] = useState<string[]>([]);
   const [newOptionInput, setNewOptionInput] = useState("");
   const [editingTitleOption, setEditingTitleOption] = useState<string | null>(null);
   const [editingTitleValue, setEditingTitleValue] = useState("");
   const [showTitleDropdown, setShowTitleDropdown] = useState(false);
   const [titleCounts, setTitleCounts] = useState<Record<string, number>>({});
+  const [ltmTitleCounts, setLtmTitleCounts] = useState<Record<string, number>>({});
+  const [otmTitleCounts, setOtmTitleCounts] = useState<Record<string, number>>({});
+  const [richTitleCounts, setRichTitleCounts] = useState<Record<string, number>>({});
   const dropdownRef = useRef<HTMLDivElement>(null);
   const formRef = useRef<HTMLFormElement>(null);
 
@@ -930,9 +935,16 @@ export default function NoticeForm({ notice }: NoticeFormProps) {
       const data = await res.json();
       if (!data?.success) return;
 
-      let loadedTitles: string[] = Array.isArray(data.titleOptions)
-        ? data.titleOptions
-        : DEFAULT_TITLE_OPTIONS;
+      let loadedLtmTitles: string[] = Array.isArray(data.ltmTitleOptions)
+        ? data.ltmTitleOptions
+        : Array.isArray(data.titleOptions)
+          ? data.titleOptions
+          : DEFAULT_TITLE_OPTIONS;
+      let loadedOtmTitles: string[] = Array.isArray(data.otmTitleOptions)
+        ? data.otmTitleOptions
+        : Array.isArray(data.titleOptions)
+          ? data.titleOptions
+          : DEFAULT_TITLE_OPTIONS;
       let loadedSubs: string[] = Array.isArray(data.subTitleOptions)
         ? data.subTitleOptions
         : DEFAULT_SUBTITLE_OPTIONS;
@@ -945,8 +957,12 @@ export default function NoticeForm({ notice }: NoticeFormProps) {
           if (!loadedRichTitles.includes(notice.title)) {
             loadedRichTitles = [...loadedRichTitles, notice.title];
           }
-        } else if (!loadedTitles.includes(notice.title)) {
-          loadedTitles = [...loadedTitles, notice.title];
+        } else if ((notice?.category || "").toUpperCase() === "OTM") {
+          if (!loadedOtmTitles.includes(notice.title)) {
+            loadedOtmTitles = [...loadedOtmTitles, notice.title];
+          }
+        } else if (!loadedLtmTitles.includes(notice.title)) {
+          loadedLtmTitles = [...loadedLtmTitles, notice.title];
         }
       }
 
@@ -971,7 +987,8 @@ export default function NoticeForm({ notice }: NoticeFormProps) {
         } catch {}
       }
 
-      setTitleOptions(loadedTitles);
+      setLtmTitleOptions(loadedLtmTitles);
+      setOtmTitleOptions(loadedOtmTitles);
       setSubTitleOptions(loadedSubs);
       setRichTitleOptions(loadedRichTitles);
     } catch (err) {
@@ -980,7 +997,7 @@ export default function NoticeForm({ notice }: NoticeFormProps) {
   };
 
   const syncPresetMutation = async (payload: {
-    type: "title" | "subtitle" | "rich_title";
+    type: "title" | "ltm_title" | "otm_title" | "subtitle" | "rich_title";
     action: "add" | "edit" | "delete";
     value?: string;
     oldValue?: string;
@@ -995,7 +1012,8 @@ export default function NoticeForm({ notice }: NoticeFormProps) {
       });
       const data = await res.json();
       if (data?.success) {
-        if (Array.isArray(data.titleOptions)) setTitleOptions(data.titleOptions);
+        if (Array.isArray(data.ltmTitleOptions)) setLtmTitleOptions(data.ltmTitleOptions);
+        if (Array.isArray(data.otmTitleOptions)) setOtmTitleOptions(data.otmTitleOptions);
         if (Array.isArray(data.subTitleOptions)) setSubTitleOptions(data.subTitleOptions);
         if (Array.isArray(data.richTitleOptions)) setRichTitleOptions(data.richTitleOptions);
       } else {
@@ -1065,16 +1083,24 @@ export default function NoticeForm({ notice }: NoticeFormProps) {
     });
   };
 
-  const handleAddTitleOption = (val: string) => {
+  const handleAddCategoryTitleOption = (
+    targetType: "ltm_title" | "otm_title",
+    val: string,
+  ) => {
     const trimmed = val.trim();
     if (!trimmed) return;
-    if (!titleOptions.some((o) => o.toLowerCase() === trimmed.toLowerCase())) {
-      setTitleOptions((prev) => [trimmed, ...prev]);
+    const setter =
+      targetType === "otm_title" ? setOtmTitleOptions : setLtmTitleOptions;
+    const currentList =
+      targetType === "otm_title" ? otmTitleOptions : ltmTitleOptions;
+    if (!currentList.some((o) => o.toLowerCase() === trimmed.toLowerCase())) {
+      setter((prev) => [trimmed, ...prev]);
     }
-    void syncPresetMutation({ type: "title", action: "add", value: trimmed });
+    void syncPresetMutation({ type: targetType, action: "add", value: trimmed });
   };
 
-  const handleSaveEditTitleOption = async (
+  const handleSaveEditCategoryTitleOption = async (
+    targetType: "ltm_title" | "otm_title",
     e: React.MouseEvent | React.KeyboardEvent,
     oldVal: string,
   ) => {
@@ -1085,7 +1111,9 @@ export default function NoticeForm({ notice }: NoticeFormProps) {
       setEditingTitleValue("");
       return;
     }
-    setTitleOptions((prev) => prev.map((o) => (o === oldVal ? trimmed : o)));
+    const setter =
+      targetType === "otm_title" ? setOtmTitleOptions : setLtmTitleOptions;
+    setter((prev) => prev.map((o) => (o === oldVal ? trimmed : o)));
     if (title === oldVal) {
       setTitle(trimmed);
       setTablesList((prev) =>
@@ -1095,25 +1123,28 @@ export default function NoticeForm({ notice }: NoticeFormProps) {
     setEditingTitleOption(null);
     setEditingTitleValue("");
     await syncPresetMutation({
-      type: "title",
+      type: targetType,
       action: "edit",
       oldValue: oldVal,
       newValue: trimmed,
     });
   };
 
-  const handleDeleteTitleOption = (
+  const handleDeleteCategoryTitleOption = (
+    targetType: "ltm_title" | "otm_title",
     e: React.MouseEvent,
     optionToDelete: string,
   ) => {
     e.stopPropagation();
-    setTitleOptions((prev) => prev.filter((o) => o !== optionToDelete));
+    const setter =
+      targetType === "otm_title" ? setOtmTitleOptions : setLtmTitleOptions;
+    setter((prev) => prev.filter((o) => o !== optionToDelete));
     if (editingTitleOption === optionToDelete) {
       setEditingTitleOption(null);
       setEditingTitleValue("");
     }
     void syncPresetMutation({
-      type: "title",
+      type: targetType,
       action: "delete",
       value: optionToDelete,
     });
@@ -1190,11 +1221,14 @@ export default function NoticeForm({ notice }: NoticeFormProps) {
     window.addEventListener("focus", handleWindowFocus);
     document.addEventListener("visibilitychange", handleVisibilityChange);
 
-    // Fetch dynamic counts grouped by title
+    // Fetch dynamic counts grouped by title & category
     async function fetchCounts() {
       const res = await getNoticeCountsByTitle();
       if (active && res.success) {
-        setTitleCounts(res.counts);
+        setTitleCounts(res.counts || {});
+        setLtmTitleCounts(res.ltmCounts || {});
+        setOtmTitleCounts(res.otmCounts || {});
+        setRichTitleCounts(res.richCounts || {});
       }
     }
     fetchCounts();
@@ -1756,6 +1790,12 @@ export default function NoticeForm({ notice }: NoticeFormProps) {
   const handleApplyCategoryExcel = (importData: CategoryNoticeImportData) => {
     const formUpdate = adaptCategoryImportToNoticeForm(importData, tablesList);
     setTitle(formUpdate.title);
+    if (formUpdate.title && formUpdate.title.trim()) {
+      handleAddCategoryTitleOption(
+        formUpdate.category === "OTM" ? "otm_title" : "ltm_title",
+        formUpdate.title,
+      );
+    }
     setSubTitle(formUpdate.subTitle);
     setCategory(formUpdate.category);
     setYear(normalizeFiscalYear(formUpdate.year, formUpdate.publishDate));
@@ -3145,7 +3185,35 @@ export default function NoticeForm({ notice }: NoticeFormProps) {
     { value: "OTM", label: "OTM" },
   ];
 
-  const activeTitleOptions = isRichDescriptionOnly ? richTitleOptions : titleOptions;
+  const isOtmCategory = !isRichDescriptionOnly && category === "OTM";
+  const activeCategoryTitleType: "ltm_title" | "otm_title" = isOtmCategory
+    ? "otm_title"
+    : "ltm_title";
+  const activeTitleOptions = isRichDescriptionOnly
+    ? richTitleOptions
+    : isOtmCategory
+      ? otmTitleOptions
+      : ltmTitleOptions;
+  const activeTitleCounts = isRichDescriptionOnly
+    ? richTitleCounts
+    : isOtmCategory
+      ? otmTitleCounts
+      : ltmTitleCounts;
+
+  const handleCategoryChange = (nextCategory: string) => {
+    if (nextCategory === category) return;
+    setCategory(nextCategory);
+    setShowTitleDropdown(false);
+    setEditingTitleOption(null);
+    setNewOptionInput("");
+    if (!isEdit && title) {
+      const nextList =
+        nextCategory === "OTM" ? otmTitleOptions : ltmTitleOptions;
+      if (!nextList.some((o) => o.toLowerCase() === title.trim().toLowerCase())) {
+        setTitle("");
+      }
+    }
+  };
 
   const handleSelectOrAddActiveTitle = (selectedTitle: string, isAddingNew: boolean) => {
     const cleanTitle = selectedTitle.trim();
@@ -3162,7 +3230,7 @@ export default function NoticeForm({ notice }: NoticeFormProps) {
     }
 
     if (isAddingNew) {
-      handleAddTitleOption(cleanTitle);
+      handleAddCategoryTitleOption(activeCategoryTitleType, cleanTitle);
     }
     setTitle(cleanTitle);
     const matchedSubRaw =
@@ -3257,7 +3325,7 @@ export default function NoticeForm({ notice }: NoticeFormProps) {
                       <>
                         <span className="truncate">{title}</span>
                         <span className="text-green-600 font-extrabold text-[10px] bg-green-50 px-1.5 py-0.5 rounded-full shrink-0">
-                          ({titleCounts[title] || 0})
+                          ({activeTitleCounts[title] || 0})
                         </span>
                       </>
                     ) : (
@@ -3369,7 +3437,7 @@ export default function NoticeForm({ notice }: NoticeFormProps) {
                                 <span className="truncate flex items-center gap-2">
                                   <span className="truncate">{opt}</span>
                                   <span className="text-green-600 font-extrabold text-[10px] bg-green-50 px-1.5 py-0.5 rounded-full shrink-0">
-                                    ({titleCounts[opt] || 0})
+                                    ({activeTitleCounts[opt] || 0})
                                   </span>
                                 </span>
                                 <div className="flex items-center gap-1 shrink-0">
@@ -3463,8 +3531,17 @@ export default function NoticeForm({ notice }: NoticeFormProps) {
             {/* ROW 1: 4 Compact Fields (Notice Title, Notice Sub-Title, Notice Category, Tender Year) */}
             <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
               <div ref={dropdownRef} className="space-y-1 relative min-w-0">
-                <label className="text-[11px] font-bold text-slate-500 uppercase tracking-wider block truncate">
-                  Notice Title
+                <label className="text-[11px] font-bold text-slate-500 uppercase tracking-wider flex items-center gap-1.5 truncate">
+                  <span>Notice Title</span>
+                  <span
+                    className={`text-[9.5px] font-extrabold px-1.5 py-0.2 rounded-full ${
+                      isOtmCategory
+                        ? "bg-teal-50 text-teal-700 border border-teal-200"
+                        : "bg-emerald-50 text-emerald-700 border border-emerald-200"
+                    }`}
+                  >
+                    {isOtmCategory ? "OTM" : "LTM"}
+                  </span>
                 </label>
                 <div className="relative">
                   <div
@@ -3480,11 +3557,15 @@ export default function NoticeForm({ notice }: NoticeFormProps) {
                         <>
                           <span className="truncate">{title}</span>
                           <span className="text-green-600 font-extrabold text-[10px] bg-green-50 px-1.5 py-0.5 rounded-full shrink-0">
-                            ({titleCounts[title] || 0})
+                            ({activeTitleCounts[title] || 0})
                           </span>
                         </>
                       ) : (
-                        <span className="text-slate-400 truncate">Select Notice Type...</span>
+                        <span className="text-slate-400 truncate">
+                          {isOtmCategory
+                            ? "Select OTM Notice Title..."
+                            : "Select LTM Notice Title..."}
+                        </span>
                       )}
                     </span>
                     <ChevronDown
@@ -3513,7 +3594,11 @@ export default function NoticeForm({ notice }: NoticeFormProps) {
                             }
                           }
                         }}
-                        placeholder="Type to search or add option..."
+                        placeholder={
+                          isOtmCategory
+                            ? "Search or add OTM title..."
+                            : "Search or add LTM title..."
+                        }
                         className="flex-1 bg-white border border-slate-250 rounded-lg px-2.5 py-1.5 text-xs font-semibold focus:border-[var(--primary-color)] outline-none"
                       />
                       <button
@@ -3529,9 +3614,9 @@ export default function NoticeForm({ notice }: NoticeFormProps) {
                       </button>
                     </div>
 
-                    {/* Options List */}
+                    {/* Options List (Strictly LTM or OTM based on selected Notice Category) */}
                     <div className="max-h-[220px] overflow-y-auto divide-y divide-slate-50">
-                      {titleOptions
+                      {activeTitleOptions
                         .filter((opt) =>
                           opt.toLowerCase().includes(newOptionInput.toLowerCase()),
                         )
@@ -3559,7 +3644,11 @@ export default function NoticeForm({ notice }: NoticeFormProps) {
                                     onKeyDown={(e) => {
                                       if (e.key === "Enter") {
                                         e.preventDefault();
-                                        void handleSaveEditTitleOption(e, opt);
+                                        void handleSaveEditCategoryTitleOption(
+                                          activeCategoryTitleType,
+                                          e,
+                                          opt,
+                                        );
                                       } else if (e.key === "Escape") {
                                         e.stopPropagation();
                                         setEditingTitleOption(null);
@@ -3570,7 +3659,13 @@ export default function NoticeForm({ notice }: NoticeFormProps) {
                                   />
                                   <button
                                     type="button"
-                                    onClick={(e) => void handleSaveEditTitleOption(e, opt)}
+                                    onClick={(e) =>
+                                      void handleSaveEditCategoryTitleOption(
+                                        activeCategoryTitleType,
+                                        e,
+                                        opt,
+                                      )
+                                    }
                                     className="bg-green-600 hover:bg-green-700 !text-white p-1 rounded-md border-0 cursor-pointer flex items-center justify-center shrink-0"
                                     title="Save"
                                   >
@@ -3594,7 +3689,7 @@ export default function NoticeForm({ notice }: NoticeFormProps) {
                                   <span className="truncate flex items-center gap-2">
                                     <span className="truncate">{opt}</span>
                                     <span className="text-green-600 font-extrabold text-[10px] bg-green-50 px-1.5 py-0.5 rounded-full shrink-0">
-                                      ({titleCounts[opt] || 0})
+                                      ({activeTitleCounts[opt] || 0})
                                     </span>
                                   </span>
                                   <div className="flex items-center gap-1 shrink-0">
@@ -3612,7 +3707,13 @@ export default function NoticeForm({ notice }: NoticeFormProps) {
                                     </button>
                                     <button
                                       type="button"
-                                      onClick={(e) => handleDeleteTitleOption(e, opt)}
+                                      onClick={(e) =>
+                                        handleDeleteCategoryTitleOption(
+                                          activeCategoryTitleType,
+                                          e,
+                                          opt,
+                                        )
+                                      }
                                       className="text-slate-400 hover:text-red-650 p-1 rounded-md border-0 bg-transparent transition opacity-100 md:opacity-0 group-hover:opacity-100 cursor-pointer flex items-center justify-center hover:bg-red-50"
                                       title="Delete Option"
                                     >
@@ -3625,11 +3726,11 @@ export default function NoticeForm({ notice }: NoticeFormProps) {
                           );
                         })}
 
-                      {titleOptions.filter((opt) =>
+                      {activeTitleOptions.filter((opt) =>
                         opt.toLowerCase().includes(newOptionInput.toLowerCase()),
                       ).length === 0 && (
                         <div className="px-3 py-3 text-xs text-slate-400 font-semibold italic text-center">
-                          No matching options. Type above and click Add!
+                          No matching {isOtmCategory ? "OTM" : "LTM"} titles. Type above and click Add!
                         </div>
                       )}
                     </div>
@@ -3846,7 +3947,7 @@ export default function NoticeForm({ notice }: NoticeFormProps) {
               <CustomSelect
                 label="Notice Category"
                 value={category}
-                onChange={setCategory}
+                onChange={handleCategoryChange}
                 options={categoryOptions}
                 isOpen={openSelect === "category"}
                 onToggle={() =>

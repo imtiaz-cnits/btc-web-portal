@@ -13,6 +13,7 @@ import { DEFAULT_LIGHT_LTM_HEADER_BG, LIGHT_WINNER_CELL_BG } from "@/lib/tableCo
 import { getUserAccessControl } from "@/lib/rbacServer";
 import { isStaffRole, normalizeAppRole } from "@/lib/rbacConfig";
 import { logActivity } from "@/lib/activityLogger";
+import { addNoticePreset } from "@/lib/noticePresetsStore";
 
 async function resolveNoticeActor(session: any) {
   const sessionUser = session?.user as any;
@@ -167,6 +168,19 @@ export async function createNotice(formData: FormData) {
         filePath: filePath || null,
       },
     });
+
+    // Guarantee newly created notice titles stay saved under their exact category preset
+    try {
+      const presetType =
+        (type || "").toUpperCase() === "TEXT"
+          ? "rich_title"
+          : (category || "").toUpperCase() === "OTM"
+            ? "otm_title"
+            : "ltm_title";
+      await addNoticePreset(presetType, title);
+    } catch {
+      // Non-fatal: notice creation succeeded
+    }
 
     const isScheduledCreate = Boolean(
       status === "active" &&
@@ -704,24 +718,48 @@ export async function uploadNoticePdf(id: string, pdfBase64: string) {
 
 export async function getNoticeCountsByTitle() {
   try {
-    const counts = await prisma.notice.groupBy({
-      by: ["title"],
+    const grouped = await prisma.notice.groupBy({
+      by: ["title", "category", "type"],
       _count: {
         id: true,
       },
     });
 
     const countsMap: Record<string, number> = {};
-    counts.forEach((item) => {
-      if (item.title) {
-        countsMap[item.title] = item._count.id;
+    const ltmCountsMap: Record<string, number> = {};
+    const otmCountsMap: Record<string, number> = {};
+    const richCountsMap: Record<string, number> = {};
+
+    grouped.forEach((item) => {
+      if (!item.title) return;
+      const cnt = item._count.id;
+      countsMap[item.title] = (countsMap[item.title] || 0) + cnt;
+
+      if ((item.type || "").toUpperCase() === "TEXT") {
+        richCountsMap[item.title] = (richCountsMap[item.title] || 0) + cnt;
+      } else if ((item.category || "").toUpperCase() === "OTM") {
+        otmCountsMap[item.title] = (otmCountsMap[item.title] || 0) + cnt;
+      } else {
+        ltmCountsMap[item.title] = (ltmCountsMap[item.title] || 0) + cnt;
       }
     });
 
-    return { success: true, counts: countsMap };
+    return {
+      success: true,
+      counts: countsMap,
+      ltmCounts: ltmCountsMap,
+      otmCounts: otmCountsMap,
+      richCounts: richCountsMap,
+    };
   } catch (error) {
     console.error("Failed to get notice counts by title:", error);
-    return { success: false, counts: {} };
+    return {
+      success: false,
+      counts: {},
+      ltmCounts: {},
+      otmCounts: {},
+      richCounts: {},
+    };
   }
 }
 

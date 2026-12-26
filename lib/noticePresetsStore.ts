@@ -28,10 +28,17 @@ export const DEFAULT_NOTICE_SUBTITLE_OPTIONS: string[] = [
   "Department of Public Health Engineering, Pabna (DPHE)",
 ];
 
-export type NoticePresetType = "title" | "subtitle" | "rich_title";
+export type NoticePresetType =
+  | "title"
+  | "ltm_title"
+  | "otm_title"
+  | "subtitle"
+  | "rich_title";
 
 export interface StoredNoticePresets {
   titleOptions: string[];
+  ltmTitleOptions: string[];
+  otmTitleOptions: string[];
   subTitleOptions: string[];
   richTitleOptions: string[];
 }
@@ -60,11 +67,14 @@ async function readLegacyJsonPresets(): Promise<StoredNoticePresets | null> {
   try {
     const raw = await readFile(getNoticePresetsFilePath(), "utf-8");
     const parsed = JSON.parse(raw);
+    const baseTitles = sanitizeOptionList(
+      parsed?.titleOptions,
+      DEFAULT_NOTICE_TITLE_OPTIONS,
+    );
     return {
-      titleOptions: sanitizeOptionList(
-        parsed?.titleOptions,
-        DEFAULT_NOTICE_TITLE_OPTIONS,
-      ),
+      titleOptions: baseTitles,
+      ltmTitleOptions: sanitizeOptionList(parsed?.ltmTitleOptions, baseTitles),
+      otmTitleOptions: sanitizeOptionList(parsed?.otmTitleOptions, baseTitles),
       subTitleOptions: sanitizeOptionList(
         parsed?.subTitleOptions,
         DEFAULT_NOTICE_SUBTITLE_OPTIONS,
@@ -83,6 +93,8 @@ let presetsTableReadyPromise: Promise<void> | null = null;
  * (no manual Prisma schema migration needed when deploying to live servers).
  * Persists permanently in the MySQL database so presets never auto-remove on deploy
  * and stay live-synced across all dashboard users.
+ * Maintains separate LTM (`ltm_title`), OTM (`otm_title`), and Rich Description (`rich_title`)
+ * title lists with a one-time lossless migration from legacy `title` presets.
  */
 async function ensureNoticePresetsTables(): Promise<void> {
   if (!presetsTableReadyPromise) {
@@ -103,15 +115,37 @@ async function ensureNoticePresetsTables(): Promise<void> {
         CREATE TABLE IF NOT EXISTS notice_presets_meta (
           id INT NOT NULL PRIMARY KEY,
           seeded TINYINT(1) NOT NULL DEFAULT 0,
-          seededAt DATETIME(3) NULL
+          seededAt DATETIME(3) NULL,
+          catTitleSplitSeeded TINYINT(1) NOT NULL DEFAULT 0
         ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci
       `);
 
+      // Upgrade existing installations safely by adding `catTitleSplitSeeded` if absent
+      const colRows = await prisma.$queryRaw<Array<{ cnt: bigint | number }>>`
+        SELECT COUNT(*) AS cnt
+        FROM INFORMATION_SCHEMA.COLUMNS
+        WHERE TABLE_SCHEMA = DATABASE()
+          AND TABLE_NAME = 'notice_presets_meta'
+          AND COLUMN_NAME = 'catTitleSplitSeeded'
+      `;
+      if (Number(colRows[0]?.cnt || 0) === 0) {
+        await prisma.$executeRawUnsafe(`
+          ALTER TABLE notice_presets_meta
+          ADD COLUMN catTitleSplitSeeded TINYINT(1) NOT NULL DEFAULT 0
+        `);
+      }
+
       const metaRows = await prisma.$queryRaw<
-        Array<{ id: number; seeded: number | boolean }>
-      >`SELECT id, seeded FROM notice_presets_meta WHERE id = 1 LIMIT 1`;
+        Array<{
+          id: number;
+          seeded: number | boolean;
+          catTitleSplitSeeded: number | boolean;
+        }>
+      >`SELECT id, seeded, catTitleSplitSeeded FROM notice_presets_meta WHERE id = 1 LIMIT 1`;
 
       const alreadySeeded = metaRows.length > 0 && Boolean(metaRows[0].seeded);
+      const alreadySplit =
+        metaRows.length > 0 && Boolean(metaRows[0].catTitleSplitSeeded);
 
       if (!alreadySeeded) {
         const countRows = await prisma.$queryRaw<Array<{ cnt: bigint | number }>>`
@@ -150,9 +184,93 @@ async function ensureNoticePresetsTables(): Promise<void> {
         }
 
         await prisma.$executeRaw`
-          INSERT INTO notice_presets_meta (id, seeded, seededAt)
-          VALUES (1, 1, NOW(3))
+          INSERT INTO notice_presets_meta (id, seeded, seededAt, catTitleSplitSeeded)
+          VALUES (1, 1, NOW(3), 0)
           ON DUPLICATE KEY UPDATE seeded = 1, seededAt = COALESCE(seededAt, NOW(3))
+        `;
+      }
+
+      // One-time migration splitting legacy `title` presets into dedicated `ltm_title` and `otm_title` lists
+      if (!alreadySplit) {
+        const existingSplitRows = await prisma.$queryRaw<
+          Array<{ cnt: bigint | number }>
+        >`
+          SELECT COUNT(*) AS cnt FROM notice_presets WHERE type IN ('ltm_title', 'otm_title')
+        `;
+
+        if (Number(existingSplitRows[0]?.cnt || 0) === 0) {
+          const legacyTitleRows = await prisma.$queryRaw<
+            Array<{ value: string; sortOrder: number }>
+          >`
+            SELECT value, sortOrder
+            FROM notice_presets
+            WHERE type = 'title'
+            ORDER BY sortOrder ASC, createdAt DESC
+          `;
+
+          const sourceTitles =
+            legacyTitleRows.length > 0
+              ? legacyTitleRows.map((r) => String(r.value || "").trim()).filter(Boolean)
+              : DEFAULT_NOTICE_TITLE_OPTIONS;
+
+          // Inspect existing notices to classify titles used exclusively in LTM vs OTM
+          const ltmUsedSet = new Set<string>();
+          const otmUsedSet = new Set<string>();
+          try {
+            const noticePairs = await prisma.notice.findMany({
+              where: { type: { not: "TEXT" } },
+              select: { title: true, category: true },
+            });
+            for (const np of noticePairs) {
+              const tKey = String(np.title || "").trim().toLowerCase();
+              if (!tKey) continue;
+              if ((np.category || "").toUpperCase() === "OTM") {
+                otmUsedSet.add(tKey);
+              } else {
+                ltmUsedSet.add(tKey);
+              }
+            }
+          } catch {
+            // Non-fatal; fallback places titles in both lists
+          }
+
+          let ltmOrder = 0;
+          let otmOrder = 0;
+          const seenLtm = new Set<string>();
+          const seenOtm = new Set<string>();
+
+          for (const rawVal of sourceTitles) {
+            const val = rawVal.trim();
+            if (!val) continue;
+            const key = val.toLowerCase();
+            const inLtm = ltmUsedSet.has(key);
+            const inOtm = otmUsedSet.has(key);
+
+            const includeInLtm = inLtm || !inOtm;
+            const includeInOtm = inOtm || !inLtm;
+
+            if (includeInLtm && !seenLtm.has(key)) {
+              seenLtm.add(key);
+              await prisma.$executeRaw`
+                INSERT INTO notice_presets (id, type, value, sortOrder)
+                VALUES (${uuidv4()}, ${"ltm_title"}, ${val}, ${ltmOrder++})
+              `;
+            }
+
+            if (includeInOtm && !seenOtm.has(key)) {
+              seenOtm.add(key);
+              await prisma.$executeRaw`
+                INSERT INTO notice_presets (id, type, value, sortOrder)
+                VALUES (${uuidv4()}, ${"otm_title"}, ${val}, ${otmOrder++})
+              `;
+            }
+          }
+        }
+
+        await prisma.$executeRaw`
+          INSERT INTO notice_presets_meta (id, seeded, seededAt, catTitleSplitSeeded)
+          VALUES (1, 1, NOW(3), 1)
+          ON DUPLICATE KEY UPDATE catTitleSplitSeeded = 1
         `;
       }
     })().catch((err) => {
@@ -176,9 +294,13 @@ export async function readStoredNoticePresets(): Promise<StoredNoticePresets> {
   `;
 
   const titleOptions: string[] = [];
+  const ltmTitleOptions: string[] = [];
+  const otmTitleOptions: string[] = [];
   const subTitleOptions: string[] = [];
   const richTitleOptions: string[] = [];
   const seenTitle = new Set<string>();
+  const seenLtmTitle = new Set<string>();
+  const seenOtmTitle = new Set<string>();
   const seenSub = new Set<string>();
   const seenRichTitle = new Set<string>();
 
@@ -196,6 +318,16 @@ export async function readStoredNoticePresets(): Promise<StoredNoticePresets> {
         seenRichTitle.add(key);
         richTitleOptions.push(trimmed);
       }
+    } else if (row.type === "ltm_title") {
+      if (!seenLtmTitle.has(key)) {
+        seenLtmTitle.add(key);
+        ltmTitleOptions.push(trimmed);
+      }
+    } else if (row.type === "otm_title") {
+      if (!seenOtmTitle.has(key)) {
+        seenOtmTitle.add(key);
+        otmTitleOptions.push(trimmed);
+      }
     } else {
       if (!seenTitle.has(key)) {
         seenTitle.add(key);
@@ -204,7 +336,13 @@ export async function readStoredNoticePresets(): Promise<StoredNoticePresets> {
     }
   }
 
-  return { titleOptions, subTitleOptions, richTitleOptions };
+  return {
+    titleOptions,
+    ltmTitleOptions,
+    otmTitleOptions,
+    subTitleOptions,
+    richTitleOptions,
+  };
 }
 
 export async function addNoticePreset(
@@ -331,6 +469,8 @@ export async function writeStoredNoticePresets(
       presets.titleOptions,
       DEFAULT_NOTICE_TITLE_OPTIONS,
     ),
+    ltmTitleOptions: sanitizeOptionList(presets.ltmTitleOptions, []),
+    otmTitleOptions: sanitizeOptionList(presets.otmTitleOptions, []),
     subTitleOptions: sanitizeOptionList(
       presets.subTitleOptions,
       DEFAULT_NOTICE_SUBTITLE_OPTIONS,
@@ -344,6 +484,20 @@ export async function writeStoredNoticePresets(
     await prisma.$executeRaw`
       INSERT INTO notice_presets (id, type, value, sortOrder)
       VALUES (${uuidv4()}, ${"title"}, ${normalized.titleOptions[i]}, ${i})
+    `;
+  }
+
+  for (let i = 0; i < normalized.ltmTitleOptions.length; i++) {
+    await prisma.$executeRaw`
+      INSERT INTO notice_presets (id, type, value, sortOrder)
+      VALUES (${uuidv4()}, ${"ltm_title"}, ${normalized.ltmTitleOptions[i]}, ${i})
+    `;
+  }
+
+  for (let i = 0; i < normalized.otmTitleOptions.length; i++) {
+    await prisma.$executeRaw`
+      INSERT INTO notice_presets (id, type, value, sortOrder)
+      VALUES (${uuidv4()}, ${"otm_title"}, ${normalized.otmTitleOptions[i]}, ${i})
     `;
   }
 
@@ -362,9 +516,9 @@ export async function writeStoredNoticePresets(
   }
 
   await prisma.$executeRaw`
-    INSERT INTO notice_presets_meta (id, seeded, seededAt)
-    VALUES (1, 1, NOW(3))
-    ON DUPLICATE KEY UPDATE seeded = 1
+    INSERT INTO notice_presets_meta (id, seeded, seededAt, catTitleSplitSeeded)
+    VALUES (1, 1, NOW(3), 1)
+    ON DUPLICATE KEY UPDATE seeded = 1, catTitleSplitSeeded = 1
   `;
 
   return readStoredNoticePresets();

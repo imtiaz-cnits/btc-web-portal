@@ -12,7 +12,7 @@ import {
   isSelectedWinnerValue,
   PENDING_WINNER_LABEL,
 } from "@/lib/tableEngine/sortRows";
-import { resolveNoticeFileUrl, buildNoticeDownloadFilename } from "@/lib/fileUrl";
+import { resolveNoticeFileUrl, buildNoticeDownloadFilename, resolveNoticeMethodTag } from "@/lib/fileUrl";
 import { getDynamicFiscalYear } from "@/lib/date";
 import { resolveDynamicPayOrderTo } from "@/lib/payOrder";
 import { stripNoticeDepartmentTag } from "@/lib/noticeDisplay";
@@ -379,6 +379,8 @@ export default function SingleNoticeClient({
     publishDate: notice.publishDate,
     lastDate: notice.lastDate,
     filePath: notice.filePath,
+    category: notice.category,
+    tableData: notice.tableData,
   });
   const attachedDownloadUrl = resolveNoticeFileUrl(
     notice.filePath,
@@ -501,7 +503,17 @@ export default function SingleNoticeClient({
         return acc + (t.rows || []).length;
       }, 0);
       const groupSuffix = totalDisplayedRows > 0 ? ` (${toBengaliDigits(totalDisplayedRows)} গ্রুপ)` : "";
-      const fileName = cleanDate ? `${sanitizedTitle}-${cleanDate}${groupSuffix}.pdf` : `${sanitizedTitle}${groupSuffix}.pdf`;
+      const methodTag = resolveNoticeMethodTag({
+        category: notice.category,
+        title: notice.title,
+        tableData: notice.tableData,
+      });
+      const methodSuffix = new RegExp(`\\(${methodTag}\\)`, "i").test(sanitizedTitle)
+        ? ""
+        : ` (${methodTag})`;
+      const fileName = cleanDate
+        ? `${sanitizedTitle}-${cleanDate}${groupSuffix}${methodSuffix}.pdf`
+        : `${sanitizedTitle}${groupSuffix}${methodSuffix}.pdf`;
 
       const sourceBlocks = printAreaRef.current.querySelectorAll(".pwd-table-block");
 

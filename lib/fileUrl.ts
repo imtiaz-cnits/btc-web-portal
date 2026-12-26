@@ -26,6 +26,41 @@ export function resolveNoticeFileUrl(
   return normalized;
 }
 
+export function resolveNoticeMethodTag(opts: {
+  category?: string | null;
+  title?: string | null;
+  tableData?: string | null;
+}): "LTM" | "OTM" {
+  const catUpper = String(opts.category || "").trim().toUpperCase();
+  if (catUpper === "OTM") return "OTM";
+  if (catUpper === "LTM") return "LTM";
+
+  if (opts.tableData) {
+    const raw = String(opts.tableData);
+    if (
+      /\(OTM\s+Method\)/i.test(raw) ||
+      /"type"\s*:\s*"pwd_otm"/i.test(raw) ||
+      /"OTM"/.test(raw) ||
+      /"TURN\s*OVER/i.test(raw) ||
+      /"Similar\s*Work/i.test(raw)
+    ) {
+      return "OTM";
+    }
+    if (
+      /\(LTM\s+Method\)/i.test(raw) ||
+      /"type"\s*:\s*"pwd_ltm"/i.test(raw) ||
+      /"LTM"/.test(raw)
+    ) {
+      return "LTM";
+    }
+  }
+
+  const titleUpper = String(opts.title || "").toUpperCase();
+  if (/\bOTM\b/.test(titleUpper)) return "OTM";
+
+  return "LTM";
+}
+
 export function buildNoticeDownloadFilename(opts: {
   title?: string | null;
   year?: string | null;
@@ -33,6 +68,8 @@ export function buildNoticeDownloadFilename(opts: {
   publishDate?: string | null;
   lastDate?: string | null;
   filePath?: string | null;
+  category?: string | null;
+  tableData?: string | null;
 }): string {
   const rawTitle = (opts.title || "notice")
     .replace(/[/\\:*?"<>|]/g, "-")
@@ -69,6 +106,14 @@ export function buildNoticeDownloadFilename(opts: {
     }
   }
 
+  const methodTag = resolveNoticeMethodTag({
+    category: opts.category,
+    title: rawTitle,
+    tableData: opts.tableData,
+  });
+
   const parts = [rawTitle, cleanYear, rawDate].filter(Boolean);
-  return `${parts.join("-")}${ext}`;
+  const baseName = parts.join("-");
+  const hasMethodAlready = new RegExp(`\\(${methodTag}\\)`, "i").test(baseName);
+  return `${baseName}${hasMethodAlready ? "" : ` (${methodTag})`}${ext}`;
 }

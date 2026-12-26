@@ -136,7 +136,8 @@ export default function EgpNoticeClient({
 }: EgpNoticeClientProps) {
   const [activeTab, setActiveTab] = useState("LTM");
   const [currentPage, setCurrentPage] = useState(1);
-  const itemsPerPage = 15;
+  const itemsPerPage =
+    activeTab.toLowerCase() === "lottery result" ? 12 : 15;
   const experienceCounterRef = useRef<HTMLDivElement>(null);
   const { isBn, t } = useLanguage();
 

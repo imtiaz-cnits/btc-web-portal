@@ -12,7 +12,7 @@ import {
   isSelectedWinnerValue,
   PENDING_WINNER_LABEL,
 } from "@/lib/tableEngine/sortRows";
-import { resolveNoticeFileUrl, buildNoticeDownloadFilename } from "@/lib/fileUrl";
+import { resolveNoticeFileUrl, buildNoticeDownloadFilename, resolveNoticeMethodTag } from "@/lib/fileUrl";
 import { getDynamicFiscalYear } from "@/lib/date";
 import { resolveDynamicPayOrderTo } from "@/lib/payOrder";
 import {
@@ -1174,7 +1174,17 @@ function TableDownloadButton({
       const sanitizedTitle = (notice.title || "notice").slice(0, 50).replace(/[/\\:*?"<>|]/g, "-").trim();
       const groupCount = getNoticeGroupCount(notice.tableData, notice.category);
       const groupSuffix = groupCount > 0 ? ` (${toBengaliDigits(groupCount)} গ্রুপ)` : "";
-      const fileName = cleanDate ? `${sanitizedTitle}-${cleanDate}${groupSuffix}.pdf` : `${sanitizedTitle}${groupSuffix}.pdf`;
+      const methodTag = resolveNoticeMethodTag({
+        category: notice.category,
+        title: notice.title,
+        tableData: notice.tableData,
+      });
+      const methodSuffix = new RegExp(`\\(${methodTag}\\)`, "i").test(sanitizedTitle)
+        ? ""
+        : ` (${methodTag})`;
+      const fileName = cleanDate
+        ? `${sanitizedTitle}-${cleanDate}${groupSuffix}${methodSuffix}.pdf`
+        : `${sanitizedTitle}${groupSuffix}${methodSuffix}.pdf`;
 
       const sourceBlocks = captureRef.current.querySelectorAll(".pwd-table-block");
       if (sourceBlocks.length === 0) {
@@ -1978,6 +1988,8 @@ const NoticeTable: React.FC<NoticeTableProps> = ({ notices, category }) => {
         date: notice.date,
         publishDate: notice.publishDate,
         filePath: notice.fileUrl,
+        category: notice.category,
+        tableData: notice.tableData,
       });
       const downloadHref = resolveNoticeFileUrl(notice.fileUrl, downloadName);
       return (
@@ -2005,6 +2017,8 @@ const NoticeTable: React.FC<NoticeTableProps> = ({ notices, category }) => {
         date: notice.date,
         publishDate: notice.publishDate,
         filePath: notice.fileUrl,
+        category: notice.category,
+        tableData: notice.tableData,
       });
       const downloadHref = resolveNoticeFileUrl(notice.fileUrl, downloadName);
       return (

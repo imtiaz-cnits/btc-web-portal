@@ -12,6 +12,15 @@ import {
   sortNoticesByDates,
 } from "@/lib/date";
 import NoticesTable from "@/components/dashboard/NoticesTable";
+import NoaAcceptTable from "@/components/dashboard/NoaAcceptTable";
+import {
+  NoaAcceptEditableFields,
+  NoaAcceptRow,
+  NoaAcceptSavedEntry,
+  buildNoaAcceptHeading,
+  buildNoaRowSearchHaystack,
+  extractNoaAcceptRows,
+} from "@/lib/noaAcceptHelpers";
 import {
   Plus,
   FileCheck2,
@@ -21,7 +30,6 @@ import {
   CalendarRange,
   Search,
   X,
-  Wrench,
 } from "lucide-react";
 
 export interface SerializedAdminNotice {
@@ -43,11 +51,13 @@ export interface SerializedAdminNotice {
 
 interface AdminNoticesClientProps {
   initialNotices: SerializedAdminNotice[];
+  initialNoaEntries?: Record<string, NoaAcceptSavedEntry>;
   initialFilter: string;
   initialSearch: string;
   initialYear: string;
   initialPage: number;
   initialLimit: number;
+  initialNoaLimit?: number | "all";
   now: string;
 }
 
@@ -63,6 +73,7 @@ const ALLOWED_FILTERS = new Set([
 ]);
 
 const LIMITS = [10, 30, 50, 100];
+const NOA_LIMITS: Array<number | "all"> = [20, 50, 100, "all"];
 
 /**
  * Extracts a flat lowercase searchable string covering EVERYTHING in a notice:
@@ -114,11 +125,13 @@ function buildNoticeSearchHaystack(
 
 export default function AdminNoticesClient({
   initialNotices,
+  initialNoaEntries = {},
   initialFilter,
   initialSearch,
   initialYear,
   initialPage,
   initialLimit,
+  initialNoaLimit = 20,
   now,
 }: AdminNoticesClientProps) {
   const searchParams = useSearchParams();
@@ -133,10 +146,171 @@ export default function AdminNoticesClient({
   const [currentLimit, setCurrentLimit] = useState<number>(
     LIMITS.includes(initialLimit) ? initialLimit : 10
   );
+  const [noaLimit, setNoaLimit] = useState<number | "all">(
+    NOA_LIMITS.includes(initialNoaLimit) ? initialNoaLimit : 20
+  );
+  const [noaEntriesMap, setNoaEntriesMap] = useState<Record<string, NoaAcceptSavedEntry>>(
+    initialNoaEntries
+  );
+  const noaEntriesRef = useRef<Record<string, NoaAcceptSavedEntry>>(initialNoaEntries);
+  const noaSavedSnapshotRef = useRef<Record<string, string>>({});
+  const [noaSaveStatus, setNoaSaveStatus] = useState<"idle" | "saving" | "saved" | "error">("idle");
+  const [noaSaveError, setNoaSaveError] = useState<string>("");
+  const noaSavedBadgeTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const [limitMenuOpen, setLimitMenuOpen] = useState(false);
   const [yearMenuOpen, setYearMenuOpen] = useState(false);
   const limitDropdownRef = useRef<HTMLDivElement>(null);
   const yearDropdownRef = useRef<HTMLDivElement>(null);
+
+  const serializeNoaFields = (entry?: Partial<NoaAcceptEditableFields>) =>
+    JSON.stringify({
+      projectName: entry?.projectName ?? "",
+      noaAcceptDate: entry?.noaAcceptDate ?? "",
+      pgLastDate: entry?.pgLastDate ?? "",
+      pgPaymentDateOk: entry?.pgPaymentDateOk ?? "",
+      sale: entry?.sale ?? "",
+    });
+
+  // Initialize snapshot map from preloaded entries
+  useEffect(() => {
+    const snapshots: Record<string, string> = {};
+    Object.entries(initialNoaEntries || {}).forEach(([k, v]) => {
+      snapshots[k] = serializeNoaFields(v);
+    });
+    noaSavedSnapshotRef.current = { ...snapshots, ...noaSavedSnapshotRef.current };
+  }, [initialNoaEntries]);
+
+  // Refresh NOA Accept entries live from MySQL when switching to NOA tab or returning to browser window
+  useEffect(() => {
+    if (filter !== "noa-accept") return;
+    let active = true;
+
+    const refreshLiveNoaEntries = async () => {
+      try {
+        const res = await fetch(`/api/noa-accept?_ts=${Date.now()}`, {
+          cache: "no-store",
+          headers: { "Cache-Control": "no-cache" },
+        });
+        const data = await res.json();
+        if (!active || !data?.success || !data?.entries) return;
+        const serverEntries = data.entries as Record<string, NoaAcceptSavedEntry>;
+        setNoaEntriesMap((prev) => {
+          const merged = { ...prev, ...serverEntries };
+          noaEntriesRef.current = merged;
+          return merged;
+        });
+        Object.entries(serverEntries).forEach(([k, v]) => {
+          noaSavedSnapshotRef.current[k] = serializeNoaFields(v);
+        });
+      } catch (err) {
+        console.error("Failed to sync live NOA Accept entries:", err);
+      }
+    };
+
+    void refreshLiveNoaEntries();
+    const onFocus = () => {
+      void refreshLiveNoaEntries();
+    };
+    window.addEventListener("focus", onFocus);
+    return () => {
+      active = false;
+      window.removeEventListener("focus", onFocus);
+    };
+  }, [filter]);
+
+  const handleNoaFieldChange = (
+    row: NoaAcceptRow,
+    field: keyof NoaAcceptEditableFields,
+    value: string
+  ) => {
+    setNoaEntriesMap((prev) => {
+      const current = prev[row.rowKey] || {
+        rowKey: row.rowKey,
+        noticeId: row.noticeId,
+        tenderId: row.tenderId,
+        projectName: "",
+        noaAcceptDate: "",
+        pgLastDate: "",
+        pgPaymentDateOk: "",
+        sale: "",
+      };
+      const updated: NoaAcceptSavedEntry = {
+        ...current,
+        noticeId: row.noticeId,
+        tenderId: row.tenderId,
+        [field]: value,
+      };
+      const next = { ...prev, [row.rowKey]: updated };
+      noaEntriesRef.current = next;
+      return next;
+    });
+  };
+
+  const handleNoaSaveRow = async (
+    row: NoaAcceptRow,
+    overrideField?: { field: keyof NoaAcceptEditableFields; value: string }
+  ) => {
+    const existing = noaEntriesRef.current[row.rowKey] || {
+      rowKey: row.rowKey,
+      noticeId: row.noticeId,
+      tenderId: row.tenderId,
+      projectName: "",
+      noaAcceptDate: "",
+      pgLastDate: "",
+      pgPaymentDateOk: "",
+      sale: "",
+    };
+
+    const payloadEntry: NoaAcceptSavedEntry = overrideField
+      ? { ...existing, [overrideField.field]: overrideField.value }
+      : existing;
+
+    const currentSerialized = serializeNoaFields(payloadEntry);
+    const lastSavedSerialized =
+      noaSavedSnapshotRef.current[row.rowKey] ?? serializeNoaFields({});
+
+    if (currentSerialized === lastSavedSerialized) {
+      return;
+    }
+
+    setNoaSaveStatus("saving");
+    setNoaSaveError("");
+
+    try {
+      const res = await fetch("/api/noa-accept", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        cache: "no-store",
+        body: JSON.stringify({
+          rowKey: row.rowKey,
+          noticeId: row.noticeId,
+          tenderId: row.tenderId,
+          projectName: payloadEntry.projectName,
+          noaAcceptDate: payloadEntry.noaAcceptDate,
+          pgLastDate: payloadEntry.pgLastDate,
+          pgPaymentDateOk: payloadEntry.pgPaymentDateOk,
+          sale: payloadEntry.sale,
+        }),
+      });
+      const data = await res.json();
+      if (!res.ok || !data?.success) {
+        throw new Error(data?.message || "Failed to save NOA Accept row.");
+      }
+
+      noaSavedSnapshotRef.current[row.rowKey] = currentSerialized;
+      setNoaSaveStatus("saved");
+      if (noaSavedBadgeTimerRef.current) {
+        clearTimeout(noaSavedBadgeTimerRef.current);
+      }
+      noaSavedBadgeTimerRef.current = setTimeout(() => {
+        setNoaSaveStatus("idle");
+      }, 2500);
+    } catch (err: any) {
+      console.error("Failed to save NOA Accept entry:", err);
+      setNoaSaveStatus("error");
+      setNoaSaveError(err?.message || "Failed to save changes.");
+    }
+  };
 
   // Sync topbar search parameter into local search when URL search changes
   const urlSearch = searchParams?.get("search");
@@ -159,9 +333,22 @@ export default function AdminNoticesClient({
     if (paramYear && paramYear !== selectedYear) {
       setSelectedYear(paramYear);
     }
-    const paramLimit = parseInt(searchParams?.get("limit") || "", 10);
-    if (LIMITS.includes(paramLimit) && paramLimit !== currentLimit) {
-      setCurrentLimit(paramLimit);
+    const rawParamLimit = (searchParams?.get("limit") || "").trim().toLowerCase();
+    const effectiveFilter = paramFilter && ALLOWED_FILTERS.has(paramFilter) ? paramFilter : filter;
+    if (effectiveFilter === "noa-accept") {
+      if (rawParamLimit === "all" && noaLimit !== "all") {
+        setNoaLimit("all");
+      } else {
+        const parsedNoaLimit = parseInt(rawParamLimit, 10);
+        if (NOA_LIMITS.includes(parsedNoaLimit) && parsedNoaLimit !== noaLimit) {
+          setNoaLimit(parsedNoaLimit);
+        }
+      }
+    } else {
+      const paramLimit = parseInt(rawParamLimit, 10);
+      if (LIMITS.includes(paramLimit) && paramLimit !== currentLimit) {
+        setCurrentLimit(paramLimit);
+      }
     }
     const paramPage = parseInt(searchParams?.get("page") || "", 10);
     if (Number.isFinite(paramPage) && paramPage > 0 && paramPage !== currentPage) {
@@ -194,7 +381,7 @@ export default function AdminNoticesClient({
   const syncUrl = (
     nextFilter: string,
     nextPage: number,
-    nextLimit: number,
+    nextLimit: number | "all",
     nextYear: string
   ) => {
     if (typeof window === "undefined") return;
@@ -219,14 +406,16 @@ export default function AdminNoticesClient({
   const handleTabChange = (nextFilter: string) => {
     setFilter(nextFilter);
     setCurrentPage(1);
-    syncUrl(nextFilter, 1, currentLimit, selectedYear);
+    const activeLimit = nextFilter === "noa-accept" ? noaLimit : currentLimit;
+    syncUrl(nextFilter, 1, activeLimit, selectedYear);
   };
 
   const handleYearChange = (nextYear: string) => {
     setSelectedYear(nextYear);
     setCurrentPage(1);
     setYearMenuOpen(false);
-    syncUrl(filter, 1, currentLimit, nextYear);
+    const activeLimit = filter === "noa-accept" ? noaLimit : currentLimit;
+    syncUrl(filter, 1, activeLimit, nextYear);
   };
 
   const handleLimitChange = (nextLimit: number) => {
@@ -236,9 +425,17 @@ export default function AdminNoticesClient({
     syncUrl(filter, 1, nextLimit, selectedYear);
   };
 
+  const handleNoaLimitChange = (nextLimit: number | "all") => {
+    setNoaLimit(nextLimit);
+    setCurrentPage(1);
+    setLimitMenuOpen(false);
+    syncUrl(filter, 1, nextLimit, selectedYear);
+  };
+
   const handlePageChange = (nextPage: number) => {
     setCurrentPage(nextPage);
-    syncUrl(filter, nextPage, currentLimit, selectedYear);
+    const activeLimit = filter === "noa-accept" ? noaLimit : currentLimit;
+    syncUrl(filter, nextPage, activeLimit, selectedYear);
   };
 
   const nowDate = useMemo(() => new Date(now), [now]);
@@ -434,6 +631,43 @@ export default function AdminNoticesClient({
     });
   }, [baseFiltered, filter, nowDate]);
 
+  // Dynamic NOA Accept rows extracted from ALL active Winner notices (sorted ascending by Tender ID)
+  const allNoaRows = useMemo(
+    () => extractNoaAcceptRows(initialNotices),
+    [initialNotices]
+  );
+
+  const filteredNoaRows = useMemo(() => {
+    const tokens = query ? query.split(/\s+/).filter(Boolean) : [];
+    return allNoaRows.filter((row) => {
+      if (selectedYear !== "all" && row.fiscalYear !== selectedYear) {
+        return false;
+      }
+      if (tokens.length > 0) {
+        const hay = buildNoaRowSearchHaystack(row, noaEntriesMap[row.rowKey]);
+        return tokens.every((tok) => hay.includes(tok));
+      }
+      return true;
+    });
+  }, [allNoaRows, selectedYear, query, noaEntriesMap]);
+
+  const noaHeading = useMemo(
+    () => buildNoaAcceptHeading(selectedYear, nowDate),
+    [selectedYear, nowDate]
+  );
+
+  const noaTotalPages =
+    noaLimit === "all"
+      ? 1
+      : Math.ceil(filteredNoaRows.length / noaLimit);
+  const activeNoaPage = Math.min(Math.max(1, currentPage), noaTotalPages || 1);
+  const noaStartIndex =
+    noaLimit === "all" ? 0 : (activeNoaPage - 1) * noaLimit;
+  const paginatedNoaRows =
+    noaLimit === "all"
+      ? filteredNoaRows
+      : filteredNoaRows.slice(noaStartIndex, activeNoaPage * noaLimit);
+
   const totalPages = Math.ceil(sortedNotices.length / currentLimit);
   const activePage = Math.min(Math.max(1, currentPage), totalPages || 1);
   const paginatedNotices = sortedNotices.slice(
@@ -455,7 +689,7 @@ export default function AdminNoticesClient({
     { key: "winners", label: "Winners", count: counts.winners, activeBadge: "bg-emerald-50 text-emerald-700" },
     { key: "draft", label: "Drafts", count: counts.draft, activeBadge: "bg-amber-50 text-amber-700" },
     { key: "scheduled", label: "Scheduled", count: counts.scheduled, activeBadge: "bg-blue-50 text-blue-700" },
-    { key: "noa-accept", label: "NOA ACCEPT", activeBadge: "bg-emerald-50 text-emerald-700" },
+    { key: "noa-accept", label: "NOA ACCEPT", count: filteredNoaRows.length, activeBadge: "bg-emerald-50 text-emerald-700" },
   ];
 
   const selectedYearCount =
@@ -497,14 +731,14 @@ export default function AdminNoticesClient({
                 onClick={() => handleTabChange(tab.key)}
                 className={`px-3 py-2 rounded-xl text-[11.5px] font-bold uppercase tracking-wider border transition-all duration-200 flex items-center gap-1.5 cursor-pointer active:scale-[0.98] ${
                   isActive
-                    ? "bg-[var(--primary-color)] border-[var(--primary-color)] !text-white shadow-sm shadow-emerald-600/25"
-                    : "bg-slate-50/95 hover:bg-emerald-50/80 border-slate-200/90 hover:border-emerald-300 text-slate-600 hover:text-emerald-800 shadow-2xs"
+                    ? "admin-notice-tab-active bg-[var(--primary-color)] border-[var(--primary-color)] !text-white shadow-sm shadow-emerald-600/25"
+                    : "admin-notice-tab-btn bg-slate-50/95 hover:bg-emerald-50/80 border-slate-200/90 hover:border-emerald-300 text-slate-600 hover:text-emerald-800 shadow-2xs"
                 }`}
               >
                 <span>{tab.label}</span>
                 {typeof tab.count === "number" && (
                   <span
-                    className={`text-[10px] px-1.5 py-0.5 rounded-md font-extrabold leading-none transition-all duration-200 ${
+                    className={`admin-notice-tab-count text-[10px] px-1.5 py-0.5 rounded-md font-extrabold leading-none transition-all duration-200 ${
                       isActive
                         ? "bg-white text-emerald-700"
                         : "bg-white border border-slate-200/90 text-slate-600"
@@ -527,7 +761,11 @@ export default function AdminNoticesClient({
               type="text"
               value={localSearch}
               onChange={(e) => setLocalSearch(e.target.value)}
-              placeholder="Search title, ID, date, year..."
+              placeholder={
+                filter === "noa-accept"
+                  ? "Search Tender ID, work, winner..."
+                  : "Search title, ID, date, year..."
+              }
               className="w-full bg-white border border-slate-200 focus:border-[var(--primary-color)] rounded-xl pl-8 pr-7 py-2 text-xs font-semibold text-slate-700 outline-none shadow-2xs transition"
             />
             {localSearch && (
@@ -606,14 +844,20 @@ export default function AdminNoticesClient({
             )}
           </div>
 
-          {/* Instant Limit Dropdown */}
+          {/* Instant Limit Dropdown (NOA Accept uses 20, 50, 100, All; other tabs stay 10, 30, 50, 100) */}
           <div className="relative inline-block text-left select-none" ref={limitDropdownRef}>
             <button
               type="button"
               onClick={() => setLimitMenuOpen((prev) => !prev)}
               className="inline-flex items-center justify-between gap-2 bg-slate-600 hover:bg-slate-700 border-0 rounded-xl px-3 py-2 text-xs font-bold text-white transition cursor-pointer min-w-[96px] shadow-xs active:scale-95"
             >
-              <span>Show {currentLimit}</span>
+              <span>
+                {filter === "noa-accept"
+                  ? noaLimit === "all"
+                    ? "Show All"
+                    : `Show ${noaLimit}`
+                  : `Show ${currentLimit}`}
+              </span>
               <ChevronDown
                 className={`w-3.5 h-3.5 text-white transition-transform duration-300 ${
                   limitMenuOpen ? "rotate-180" : ""
@@ -623,39 +867,107 @@ export default function AdminNoticesClient({
 
             {limitMenuOpen && (
               <div className="absolute right-0 mt-1.5 w-32 bg-white border border-slate-200 rounded-xl shadow-lg z-40 py-1 overflow-hidden">
-                {LIMITS.map((limit) => (
-                  <button
-                    key={limit}
-                    type="button"
-                    onClick={() => handleLimitChange(limit)}
-                    className={`w-full text-left px-3 py-2.5 text-xs font-bold transition cursor-pointer border-0 ${
-                      currentLimit === limit
-                        ? "bg-green-50 text-[var(--primary-color)]"
-                        : "bg-white text-slate-600 hover:bg-slate-50"
-                    }`}
-                  >
-                    {limit} items
-                  </button>
-                ))}
+                {filter === "noa-accept"
+                  ? NOA_LIMITS.map((limit) => (
+                      <button
+                        key={String(limit)}
+                        type="button"
+                        onClick={() => handleNoaLimitChange(limit)}
+                        className={`w-full text-left px-3 py-2.5 text-xs font-bold transition cursor-pointer border-0 ${
+                          noaLimit === limit
+                            ? "bg-green-50 text-[var(--primary-color)]"
+                            : "bg-white text-slate-600 hover:bg-slate-50"
+                        }`}
+                      >
+                        {limit === "all" ? "All" : `${limit} items`}
+                      </button>
+                    ))
+                  : LIMITS.map((limit) => (
+                      <button
+                        key={limit}
+                        type="button"
+                        onClick={() => handleLimitChange(limit)}
+                        className={`w-full text-left px-3 py-2.5 text-xs font-bold transition cursor-pointer border-0 ${
+                          currentLimit === limit
+                            ? "bg-green-50 text-[var(--primary-color)]"
+                            : "bg-white text-slate-600 hover:bg-slate-50"
+                        }`}
+                      >
+                        {limit} items
+                      </button>
+                    ))}
               </div>
             )}
           </div>
         </div>
       </div>
 
-      {/* Notices Table or NOA ACCEPT Under-Development Placeholder */}
+      {/* Notices Table or Dynamic NOA ACCEPT Table */}
       {filter === "noa-accept" ? (
-        <div className="bg-white rounded-2xl border border-slate-200 shadow-sm px-6 py-16 text-center">
-          <div className="w-14 h-14 rounded-2xl bg-emerald-50 border border-emerald-200/80 text-[var(--primary-color)] flex items-center justify-center mx-auto mb-4">
-            <Wrench className="w-7 h-7" />
-          </div>
-          <h2 className="text-lg font-extrabold text-slate-800 font-bangla mb-2">
-            NOA ACCEPT — ডেভেলপমেন্ট পর্যায়ে আছে
-          </h2>
-          <p className="text-sm font-semibold text-slate-600 font-bangla max-w-md mx-auto leading-relaxed">
-            এই সেকশনটি নিয়ে বর্তমানে কাজ চলছে, এটি এখনো ডেভেলপমেন্ট পর্যায়ে আছে। অনুগ্রহ করে একটু সময় নিয়ে অপেক্ষা করুন।
-          </p>
-        </div>
+        <>
+          <NoaAcceptTable
+            rows={paginatedNoaRows}
+            startIndex={noaStartIndex}
+            heading={noaHeading}
+            totalFilteredCount={filteredNoaRows.length}
+            entriesMap={noaEntriesMap}
+            onFieldChange={handleNoaFieldChange}
+            onSaveRow={handleNoaSaveRow}
+            saveStatus={noaSaveStatus}
+            saveError={noaSaveError}
+          />
+
+          {/* NOA Accept Pagination Controls (Default 20 rows/page; supports 20, 50, 100, All) */}
+          {filteredNoaRows.length > 0 && (
+            <div className="flex flex-col sm:flex-row justify-between items-center gap-4 bg-white p-4 rounded-2xl border border-slate-200 shadow-sm shrink-0">
+              <span className="text-xs font-bold text-slate-500">
+                {noaLimit === "all"
+                  ? `Showing all ${filteredNoaRows.length} winner entries`
+                  : `Showing ${Math.min(noaStartIndex + 1, filteredNoaRows.length)} to ${Math.min(
+                      activeNoaPage * noaLimit,
+                      filteredNoaRows.length
+                    )} of ${filteredNoaRows.length} winner entries`}
+              </span>
+
+              {noaTotalPages > 1 && (
+                <div className="flex flex-wrap items-center gap-1.5">
+                  <button
+                    type="button"
+                    onClick={() => handlePageChange(Math.max(1, activeNoaPage - 1))}
+                    disabled={activeNoaPage === 1}
+                    className="w-9 h-9 rounded-xl bg-slate-500 hover:bg-slate-600 text-white flex items-center justify-center font-bold transition-all border-0 cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed"
+                  >
+                    <ChevronLeft className="w-4 h-4 text-white" />
+                  </button>
+
+                  {Array.from({ length: noaTotalPages }, (_, i) => i + 1).map((page) => (
+                    <button
+                      key={page}
+                      type="button"
+                      onClick={() => handlePageChange(page)}
+                      className={`w-9 h-9 rounded-xl flex items-center justify-center font-extrabold text-xs transition-all border-0 cursor-pointer ${
+                        activeNoaPage === page
+                          ? "bg-[var(--primary-color)] text-white shadow-md shadow-green-600/10"
+                          : "bg-slate-400 hover:bg-slate-500 text-white"
+                      }`}
+                    >
+                      {page}
+                    </button>
+                  ))}
+
+                  <button
+                    type="button"
+                    onClick={() => handlePageChange(Math.min(noaTotalPages, activeNoaPage + 1))}
+                    disabled={activeNoaPage === noaTotalPages}
+                    className="w-9 h-9 rounded-xl bg-slate-500 hover:bg-slate-600 text-white flex items-center justify-center font-bold transition-all border-0 cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed"
+                  >
+                    <ChevronRight className="w-4 h-4 text-white" />
+                  </button>
+                </div>
+              )}
+            </div>
+          )}
+        </>
       ) : (
         <>
           <div className="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden">

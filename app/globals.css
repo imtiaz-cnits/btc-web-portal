@@ -618,6 +618,127 @@ html.hide-global-layout .main {
 .admin-layout.dark .custom-table-preview tr:nth-child(even) {
   background-color: #1e293b !important;
 }
+
+/* --- Admin EGP Notice Tab Buttons & NOA Accept Table Readable Black Text in Dark Mode --- */
+.admin-layout.dark .admin-notice-tab-btn {
+  background-color: #f8fafc !important;
+  color: #0f172a !important;
+  border-color: #cbd5e1 !important;
+}
+
+.admin-layout.dark .admin-notice-tab-btn:hover {
+  background-color: #ecfdf5 !important;
+  color: #065f46 !important;
+  border-color: #6ee7b7 !important;
+}
+
+.admin-layout.dark .admin-notice-tab-btn span {
+  color: #0f172a !important;
+}
+
+.admin-layout.dark .admin-notice-tab-btn .admin-notice-tab-count {
+  background-color: #e2e8f0 !important;
+  color: #0f172a !important;
+  border-color: #cbd5e1 !important;
+}
+
+.admin-layout.dark .admin-notice-tab-active {
+  color: #ffffff !important;
+}
+
+.admin-layout.dark .admin-notice-tab-active .admin-notice-tab-count {
+  background-color: #ffffff !important;
+  color: #047857 !important;
+}
+
+.admin-layout.dark .noa-accept-section .noa-accept-banner {
+  background-color: #fde2cc !important;
+  border-color: #cbd5e1 !important;
+}
+
+.admin-layout.dark .noa-accept-section .noa-accept-title,
+.admin-layout.dark .noa-accept-section .noa-accept-pill,
+.admin-layout.dark .noa-accept-section .noa-accept-pill span {
+  color: #0f172a !important;
+}
+
+.admin-layout.dark .noa-accept-section .noa-accept-pill {
+  background-color: #ffffff !important;
+  border-color: #fbbf24 !important;
+}
+
+.admin-layout.dark .noa-accept-table thead,
+.admin-layout.dark .noa-accept-table thead tr {
+  background-color: #f1f5f9 !important;
+}
+
+.admin-layout.dark .noa-accept-table thead th {
+  background-color: #f1f5f9 !important;
+  color: #0f172a !important;
+  border-color: #cbd5e1 !important;
+}
+
+.admin-layout.dark .noa-accept-table thead th.noa-th-project {
+  background-color: #fef3c7 !important;
+  color: #0f172a !important;
+}
+
+.admin-layout.dark .noa-accept-table thead th.noa-th-pglast {
+  background-color: #ecfdf5 !important;
+  color: #0f172a !important;
+}
+
+.admin-layout.dark .noa-accept-table thead th.noa-th-white {
+  background-color: #ffffff !important;
+  color: #0f172a !important;
+}
+
+.admin-layout.dark .noa-accept-table tbody tr.noa-row-even {
+  background-color: #cfe2a7 !important;
+}
+
+.admin-layout.dark .noa-accept-table tbody tr.noa-row-odd {
+  background-color: #d8e8b8 !important;
+}
+
+.admin-layout.dark .noa-accept-table tbody tr.noa-row-even:hover,
+.admin-layout.dark .noa-accept-table tbody tr.noa-row-odd:hover {
+  background-color: #c2da8f !important;
+}
+
+.admin-layout.dark .noa-accept-table tbody td {
+  color: #0f172a !important;
+  border-color: #94a3b8 !important;
+}
+
+.admin-layout.dark .noa-accept-table tbody td.noa-td-project {
+  background-color: #fef0c7 !important;
+}
+
+.admin-layout.dark .noa-accept-table tbody td.noa-td-white {
+  background-color: #ffffff !important;
+}
+
+.admin-layout.dark .noa-accept-table tbody td.noa-empty-cell {
+  background-color: #ffffff !important;
+  color: #0f172a !important;
+}
+
+.admin-layout.dark .noa-accept-table input.noa-editable-input[type="text"] {
+  background-color: #ffffff !important;
+  color: #0f172a !important;
+  border-color: #94a3b8 !important;
+}
+
+.admin-layout.dark .noa-accept-table input.noa-editable-input[type="text"]:focus {
+  background-color: #ffffff !important;
+  color: #0f172a !important;
+  border-color: #5aa469 !important;
+}
+
+.admin-layout.dark .noa-accept-table input.noa-editable-input[type="text"]::placeholder {
+  color: #64748b !important;
+}
 .admin-layout.dark .custom-table-preview tr:nth-child(odd) {
   background-color: #0f172a !important;
 }

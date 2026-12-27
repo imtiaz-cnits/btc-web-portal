@@ -2,6 +2,8 @@ import { Suspense } from "react";
 import { getNotices } from "@/app/actions/notices";
 import { enforceAdminMenuAccess } from "@/lib/rbacGuard";
 import { ensureLegacyNoticesFivePmOnce } from "@/lib/ensureDefaultSubmissionTime";
+import { readAllNoaAcceptEntries } from "@/lib/noaAcceptStore";
+import type { NoaAcceptSavedEntry } from "@/lib/noaAcceptHelpers";
 import AdminNoticesClient, { SerializedAdminNotice } from "./AdminNoticesClient";
 
 export const dynamic = "force-dynamic";
@@ -14,7 +16,13 @@ export default async function AdminNoticesPage({
 }) {
   await enforceAdminMenuAccess("egp-notices");
   await ensureLegacyNoticesFivePmOnce();
-  const allNotices = await getNotices();
+  const [allNotices, initialNoaEntries] = await Promise.all([
+    getNotices(),
+    readAllNoaAcceptEntries().catch((err) => {
+      console.error("Failed to preload NOA Accept entries:", err);
+      return {} as Record<string, NoaAcceptSavedEntry>;
+    }),
+  ]);
   const nowIso = new Date().toISOString();
 
   const serializedNotices: SerializedAdminNotice[] = allNotices.map((n: any) => ({
@@ -38,7 +46,16 @@ export default async function AdminNoticesPage({
   const initialSearch = searchParams?.search || "";
   const initialYear = searchParams?.year || "all";
   const initialPage = parseInt(searchParams?.page || "1", 10) || 1;
-  const initialLimit = parseInt(searchParams?.limit || "10", 10) || 10;
+  const rawLimitParam = (searchParams?.limit || "").trim().toLowerCase();
+  const initialLimit = parseInt(rawLimitParam || "10", 10) || 10;
+  const initialNoaLimit: number | "all" =
+    rawLimitParam === "all"
+      ? "all"
+      : rawLimitParam === "50"
+        ? 50
+        : rawLimitParam === "100"
+          ? 100
+          : 20;
 
   return (
     <Suspense
@@ -50,11 +67,13 @@ export default async function AdminNoticesPage({
     >
       <AdminNoticesClient
         initialNotices={serializedNotices}
+        initialNoaEntries={initialNoaEntries}
         initialFilter={initialFilter}
         initialSearch={initialSearch}
         initialYear={initialYear}
         initialPage={initialPage}
         initialLimit={initialLimit}
+        initialNoaLimit={initialNoaLimit}
         now={nowIso}
       />
     </Suspense>

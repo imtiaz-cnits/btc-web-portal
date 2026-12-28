@@ -18,6 +18,7 @@ import { resolveDynamicPayOrderTo } from "@/lib/payOrder";
 import {
   stripNoticeDepartmentTag,
   extractNoticeDepartmentWithPlace,
+  getNoticeLotteryPendingCount,
 } from "@/lib/noticeDisplay";
 import {
   DEFAULT_LIGHT_LTM_HEADER_BG,
@@ -2036,6 +2037,8 @@ const NoticeTable: React.FC<NoticeTableProps> = ({ notices, category }) => {
 
   const titleColWidthClass = "w-full min-w-[260px]";
 
+  const pendingColWidthClass = "w-[1%] min-w-[126px] whitespace-nowrap";
+
   const deptColWidthClass = "w-[1%] min-w-[130px] whitespace-nowrap";
 
   const dateColWidthClass = "w-[1%] min-w-[118px] whitespace-nowrap";
@@ -2043,7 +2046,7 @@ const NoticeTable: React.FC<NoticeTableProps> = ({ notices, category }) => {
   const actionColWidthClass = "w-[1%] min-w-[152px] whitespace-nowrap";
 
   const desktopEmptyColSpan =
-    5 + (showPublishDate ? 1 : 0) + (isLotteryResult ? 1 : 0);
+    5 + (showPublishDate ? 1 : 0) + (isLotteryResult ? 2 : 0);
 
   return (
     <div className="rounded-2xl border border-emerald-200/90 shadow-md shadow-emerald-950/5 bg-white/88 backdrop-blur-xs overflow-hidden">
@@ -2058,6 +2061,11 @@ const NoticeTable: React.FC<NoticeTableProps> = ({ notices, category }) => {
               <th className={`py-[7px] px-3 font-bold text-[14.5px] border-r border-emerald-200/80 ${titleColWidthClass} ${isBn ? "font-bangla" : "uppercase"}`}>
                 {isBn ? "প্রতিষ্ঠান / নোটিশের শিরোনাম" : "Procuring Entity / Title"}
               </th>
+              {isLotteryResult && (
+                <th className={`py-[7px] px-2.5 font-bold text-[14.5px] text-center border-r border-emerald-200/80 ${pendingColWidthClass} ${isBn ? "font-bangla" : "uppercase"}`}>
+                  {isBn ? "লটারী পেন্ডিং" : "Lottery Pending"}
+                </th>
+              )}
               <th className={`py-[7px] px-3 font-bold text-[14.5px] text-center border-r border-emerald-200/80 ${deptColWidthClass} ${isBn ? "font-bangla" : "uppercase"}`}>
                 {isBn ? "দপ্তর" : "Department"}
               </th>
@@ -2088,6 +2096,9 @@ const NoticeTable: React.FC<NoticeTableProps> = ({ notices, category }) => {
                   isBn,
                 );
                 const cleanTitle = stripNoticeDepartmentTag(notice.title);
+                const lotteryPendingCount = isLotteryResult
+                  ? getNoticeLotteryPendingCount(notice.tableData)
+                  : 0;
                 return (
                 <tr
                   key={notice.id}
@@ -2112,6 +2123,17 @@ const NoticeTable: React.FC<NoticeTableProps> = ({ notices, category }) => {
                       })()}
                     </h4>
                   </td>
+                  {isLotteryResult && (
+                    <td className="py-[4.5px] px-2.5 text-center whitespace-nowrap border-r border-emerald-200/70">
+                      {lotteryPendingCount > 0 ? (
+                        <span className={`inline-flex items-center justify-center px-2.5 py-[2px] rounded-md bg-rose-50 border border-rose-200/90 text-rose-700 font-bold text-[12px] lg:text-[12.5px] whitespace-nowrap leading-snug tracking-wide ${isBn ? "font-bangla" : "uppercase"}`}>
+                          {isBn
+                            ? `${toBengaliDigits(lotteryPendingCount)}টি পেন্ডিং`
+                            : `${lotteryPendingCount} Nos Pending`}
+                        </span>
+                      ) : null}
+                    </td>
+                  )}
                   <td className="py-[4.5px] px-3 text-center whitespace-nowrap border-r border-emerald-200/70">
                     <span className="inline-flex items-center justify-center px-2.5 py-[2px] rounded-md bg-emerald-50/95 border border-emerald-200/90 text-emerald-900 font-bold text-[12.5px] lg:text-[13px] whitespace-nowrap leading-snug tracking-wide font-bangla">
                       {deptLabel}
@@ -2191,6 +2213,9 @@ const NoticeTable: React.FC<NoticeTableProps> = ({ notices, category }) => {
             {notices.length > 0 ? (
               notices.map((notice, index) => {
                 const grpCount = getNoticeGroupCount(notice.tableData, notice.category);
+                const mobilePendingCount = isLotteryResult
+                  ? getNoticeLotteryPendingCount(notice.tableData)
+                  : 0;
                 const mobileDate = formatMobileDateParts(notice.date);
                 return (
                   <tr
@@ -2208,6 +2233,13 @@ const NoticeTable: React.FC<NoticeTableProps> = ({ notices, category }) => {
                         {grpCount > 0 ? (
                           <span className="ml-1 font-bold text-emerald-800">
                             {toBengaliDigits(grpCount)} গ্রুপ
+                          </span>
+                        ) : null}
+                        {mobilePendingCount > 0 ? (
+                          <span className={`ml-1.5 inline-flex items-center px-1.5 py-0.5 rounded bg-rose-50 border border-rose-200 text-rose-700 font-bold text-[10.5px] leading-none align-middle ${isBn ? "font-bangla" : "uppercase"}`}>
+                            {isBn
+                              ? `${toBengaliDigits(mobilePendingCount)}টি পেন্ডিং`
+                              : `${mobilePendingCount} Nos Pending`}
                           </span>
                         ) : null}
                       </span>

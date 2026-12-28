@@ -24,6 +24,7 @@ import { resolveDynamicPayOrderTo } from "@/lib/payOrder";
 import {
   stripNoticeDepartmentTag,
   extractNoticeDepartmentMeta,
+  getNoticeLotteryPendingCount,
 } from "@/lib/noticeDisplay";
 import {
   DEFAULT_LIGHT_LTM_HEADER_BG,
@@ -33,7 +34,7 @@ import {
   stripPointZeroZero,
   stripAmountDecimals,
 } from "@/lib/tableColors";
-import { resolveNoticeFileUrl } from "@/lib/fileUrl";
+import { resolveNoticeFileUrl, resolveNoticeMethodTag } from "@/lib/fileUrl";
 import jsPDF from "jspdf";
 import html2canvas from "html2canvas-pro";
 import DeleteButton from "@/components/dashboard/DeleteButton";
@@ -932,7 +933,10 @@ export default function NoticesTable({ notices, startIndex, now, activeFilter }:
   );
   const searchParams = useSearchParams();
   const filter = activeFilter || searchParams?.get("filter") || "live-ltm";
+  const isWinnersTab = filter === "winners";
   const showDepartmentColumn = filter !== "rich-description";
+  const showLotteryPendingColumn = isWinnersTab;
+  const showYearColumn = !isWinnersTab;
   const showLastDateColumn =
     filter === "all" ||
     filter === "live-ltm" ||
@@ -941,7 +945,7 @@ export default function NoticesTable({ notices, startIndex, now, activeFilter }:
     filter === "pending" ||
     filter === "winners" ||
     filter === "published";
-  const showWinnerDateColumn = filter === "winners";
+  const showWinnerDateColumn = isWinnersTab;
   const nowDate = new Date(now);
   const [quickViewNotice, setQuickViewNotice] = useState<Notice | null>(null);
 
@@ -1078,6 +1082,20 @@ export default function NoticesTable({ notices, startIndex, now, activeFilter }:
     setFileWinnerTable(null);
     setFileWinnerLotteryDate("");
     setShowPdfRefPreview(true);
+  };
+
+  const formatDateOnlyDhaka = (dateVal?: Date | string | null) => {
+    if (!dateVal) return "N/A";
+    const d = new Date(dateVal);
+    if (isNaN(d.getTime())) return "N/A";
+    return new Intl.DateTimeFormat("en-GB", {
+      timeZone: "Asia/Dhaka",
+      day: "2-digit",
+      month: "2-digit",
+      year: "numeric",
+    })
+      .format(d)
+      .replace(/\//g, "-");
   };
 
   const formatLastDate = (notice: Notice) => {
@@ -1716,11 +1734,16 @@ export default function NoticesTable({ notices, startIndex, now, activeFilter }:
           <tr>
             <th className="px-3 py-4 font-bold text-slate-500 uppercase tracking-wider text-xs w-12 text-center">SL</th>
             <th className="px-3 py-4 font-bold text-slate-500 uppercase tracking-wider text-xs">Title &amp; Type</th>
+            {showLotteryPendingColumn && (
+              <th className="px-3 py-4 font-bold text-slate-500 uppercase tracking-wider text-xs whitespace-nowrap">Lottery Pending</th>
+            )}
             {showDepartmentColumn && (
               <th className="px-3 py-4 font-bold text-slate-500 uppercase tracking-wider text-xs whitespace-nowrap">Department</th>
             )}
             <th className="px-3 py-4 font-bold text-slate-500 uppercase tracking-wider text-xs">Category</th>
-            <th className="px-3 py-4 font-bold text-slate-500 uppercase tracking-wider text-xs">Year</th>
+            {showYearColumn && (
+              <th className="px-3 py-4 font-bold text-slate-500 uppercase tracking-wider text-xs">Year</th>
+            )}
             <th className="px-3 py-4 font-bold text-slate-500 uppercase tracking-wider text-xs">Status</th>
             <th className="px-3 py-4 font-bold text-slate-500 uppercase tracking-wider text-xs whitespace-nowrap">Publish Date</th>
             {showLastDateColumn && (
@@ -1790,6 +1813,20 @@ export default function NoticesTable({ notices, startIndex, now, activeFilter }:
                   </div>
                 </td>
 
+                {/* Lottery Pending (Winners tab only — remaining unselected groups) */}
+                {showLotteryPendingColumn && (() => {
+                  const pendingCount = getNoticeLotteryPendingCount(notice.tableData);
+                  return (
+                    <td className="px-3 py-4 whitespace-nowrap">
+                      {pendingCount > 0 ? (
+                        <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full bg-rose-50 text-rose-700 border border-rose-200/90 text-[11px] font-extrabold uppercase tracking-wide shadow-2xs">
+                          {pendingCount} Nos Pending
+                        </span>
+                      ) : null}
+                    </td>
+                  );
+                })()}
+
                 {/* Department (Dynamic Icon Badge - hidden on Rich Description) */}
                 {showDepartmentColumn && (
                   <td className="px-3 py-4 whitespace-nowrap">
@@ -1804,17 +1841,38 @@ export default function NoticesTable({ notices, startIndex, now, activeFilter }:
                   </td>
                 )}
 
-                {/* Category */}
-                <td className="px-3 py-4">
-                  <span className="px-2.5 py-1 bg-green-50 text-green-700 text-xs rounded-full font-bold uppercase tracking-wider">
-                    {notice.type === "TEXT" ? "LTM" : notice.category.replace("_", " ")}
-                  </span>
+                {/* Category (Winners tab displays LTM/OTM dynamically) */}
+                <td className="px-3 py-4 whitespace-nowrap">
+                  {isWinnersTab ? (() => {
+                    const methodTag = resolveNoticeMethodTag({
+                      category: notice.category,
+                      title: notice.title,
+                      tableData: notice.tableData,
+                    });
+                    return (
+                      <span
+                        className={`px-2.5 py-1 text-xs rounded-full font-bold uppercase tracking-wider ${
+                          methodTag === "OTM"
+                            ? "bg-teal-50 text-teal-700"
+                            : "bg-green-50 text-green-700"
+                        }`}
+                      >
+                        {methodTag}
+                      </span>
+                    );
+                  })() : (
+                    <span className="px-2.5 py-1 bg-green-50 text-green-700 text-xs rounded-full font-bold uppercase tracking-wider">
+                      {notice.type === "TEXT" ? "LTM" : notice.category.replace("_", " ")}
+                    </span>
+                  )}
                 </td>
 
-                {/* Year (Dynamic Bangladesh Fiscal Year) */}
-                <td className="px-3 py-4 text-slate-600 text-sm font-semibold whitespace-nowrap">
-                  {normalizeFiscalYear(notice.year, notice.publishDate)}
-                </td>
+                {/* Year (Dynamic Bangladesh Fiscal Year — hidden on Winners tab) */}
+                {showYearColumn && (
+                  <td className="px-3 py-4 text-slate-600 text-sm font-semibold whitespace-nowrap">
+                    {normalizeFiscalYear(notice.year, notice.publishDate)}
+                  </td>
+                )}
 
                 {/* Status */}
                 <td className="px-3 py-4">
@@ -1823,15 +1881,19 @@ export default function NoticesTable({ notices, startIndex, now, activeFilter }:
                   </span>
                 </td>
 
-                {/* Publish Date */}
+                {/* Publish Date (date only on Winners tab) */}
                 <td className="px-3 py-4 text-xs font-semibold font-sans whitespace-nowrap">
                   <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-sky-50 text-sky-900 border border-sky-300/90 font-bold shadow-2xs">
                     <Calendar className="w-3.5 h-3.5 shrink-0 text-sky-600" />
-                    <span>{formatPublishDate(notice)}</span>
+                    <span>
+                      {isWinnersTab
+                        ? formatDateOnlyDhaka(notice.publishDate)
+                        : formatPublishDate(notice)}
+                    </span>
                   </span>
                 </td>
 
-                {/* Last Date */}
+                {/* Last Date (date only on Winners tab) */}
                 {showLastDateColumn && (() => {
                   const isExpiredDate = Boolean(
                     notice.lastDate && isNoticeExpired(notice.lastDate, nowDate)
@@ -1850,7 +1912,11 @@ export default function NoticesTable({ notices, startIndex, now, activeFilter }:
                             isExpiredDate ? "text-rose-600" : "text-amber-600"
                           }`}
                         />
-                        <span>{formatLastDate(notice)}</span>
+                        <span>
+                          {isWinnersTab
+                            ? formatDateOnlyDhaka(notice.lastDate)
+                            : formatLastDate(notice)}
+                        </span>
                       </span>
                     </td>
                   );
@@ -1947,7 +2013,7 @@ export default function NoticesTable({ notices, startIndex, now, activeFilter }:
 
           {notices.length === 0 && (
             <tr>
-              <td colSpan={7 + (showDepartmentColumn ? 1 : 0) + (showLastDateColumn ? 1 : 0) + (showWinnerDateColumn ? 1 : 0)} className="px-3 py-16 text-center text-slate-400 font-semibold text-sm">
+              <td colSpan={6 + (showLotteryPendingColumn ? 1 : 0) + (showDepartmentColumn ? 1 : 0) + (showYearColumn ? 1 : 0) + (showLastDateColumn ? 1 : 0) + (showWinnerDateColumn ? 1 : 0)} className="px-3 py-16 text-center text-slate-400 font-semibold text-sm">
                 No procurement notices found. Create one to get started!
               </td>
             </tr>

@@ -1,4 +1,5 @@
-import { parseNoticeTableData } from "@/lib/tableEngine/normalizer";
+import { parseNoticeTableData, tableSpecToRowsArray } from "@/lib/tableEngine/normalizer";
+import { isSelectedWinnerValue } from "@/lib/tableEngine/sortRows";
 
 const IGNORED_DEPT_PARENS = new Set([
   "LTM",
@@ -249,4 +250,37 @@ export function extractNoticeDepartmentWithPlace(
   isBn = true,
 ): string {
   return extractNoticeDepartmentMeta(title, tableData, isBn).fullLabel;
+}
+
+/**
+ * Counts how many groups/rows in a Winner notice still do NOT have a winner selected
+ * (i.e. winner cell is empty or marked "Lottery Pending").
+ * Example: 10 total groups with 5 winners selected => returns 5.
+ */
+export function getNoticeLotteryPendingCount(tableData?: string | null): number {
+  if (!tableData) return 0;
+  try {
+    const v3Data = parseNoticeTableData(tableData);
+    if (!v3Data.tables || v3Data.tables.length === 0) return 0;
+
+    return v3Data.tables.reduce((acc, table) => {
+      const { headers, rows } = tableSpecToRowsArray(table);
+      if (!Array.isArray(rows) || rows.length === 0) return acc;
+
+      const winnerColIdx = (headers || []).findIndex((h: string) =>
+        String(h || "")
+          .toUpperCase()
+          .replace(/\./g, "")
+          .includes("WINNER"),
+      );
+      if (winnerColIdx === -1) return acc;
+
+      const pendingInTable = rows.filter(
+        (r) => Array.isArray(r) && !isSelectedWinnerValue(r[winnerColIdx]),
+      ).length;
+      return acc + pendingInTable;
+    }, 0);
+  } catch {
+    return 0;
+  }
 }

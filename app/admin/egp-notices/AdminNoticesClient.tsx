@@ -20,10 +20,10 @@ import {
   buildNoaAcceptHeading,
   buildNoaRowSearchHaystack,
   extractNoaAcceptRows,
+  sortNoaAcceptRows,
 } from "@/lib/noaAcceptHelpers";
 import {
   Plus,
-  FileCheck2,
   ChevronLeft,
   ChevronRight,
   ChevronDown,
@@ -152,6 +152,17 @@ export default function AdminNoticesClient({
   const [noaEntriesMap, setNoaEntriesMap] = useState<Record<string, NoaAcceptSavedEntry>>(
     initialNoaEntries
   );
+  const [committedPgLastDateMap, setCommittedPgLastDateMap] = useState<Record<string, string>>(
+    () => {
+      const init: Record<string, string> = {};
+      Object.entries(initialNoaEntries || {}).forEach(([k, v]) => {
+        if (v?.pgLastDate && String(v.pgLastDate).trim()) {
+          init[k] = String(v.pgLastDate).trim();
+        }
+      });
+      return init;
+    }
+  );
   const noaEntriesRef = useRef<Record<string, NoaAcceptSavedEntry>>(initialNoaEntries);
   const noaSavedSnapshotRef = useRef<Record<string, string>>({});
   const [noaSaveStatus, setNoaSaveStatus] = useState<"idle" | "saving" | "saved" | "error">("idle");
@@ -174,10 +185,15 @@ export default function AdminNoticesClient({
   // Initialize snapshot map from preloaded entries
   useEffect(() => {
     const snapshots: Record<string, string> = {};
+    const pgMap: Record<string, string> = {};
     Object.entries(initialNoaEntries || {}).forEach(([k, v]) => {
       snapshots[k] = serializeNoaFields(v);
+      if (v?.pgLastDate && String(v.pgLastDate).trim()) {
+        pgMap[k] = String(v.pgLastDate).trim();
+      }
     });
     noaSavedSnapshotRef.current = { ...snapshots, ...noaSavedSnapshotRef.current };
+    setCommittedPgLastDateMap((prev) => ({ ...pgMap, ...prev }));
   }, [initialNoaEntries]);
 
   // Refresh NOA Accept entries live from MySQL when switching to NOA tab or returning to browser window
@@ -199,9 +215,14 @@ export default function AdminNoticesClient({
           noaEntriesRef.current = merged;
           return merged;
         });
+        const nextPgMap: Record<string, string> = {};
         Object.entries(serverEntries).forEach(([k, v]) => {
           noaSavedSnapshotRef.current[k] = serializeNoaFields(v);
+          if (v?.pgLastDate && String(v.pgLastDate).trim()) {
+            nextPgMap[k] = String(v.pgLastDate).trim();
+          }
         });
+        setCommittedPgLastDateMap(nextPgMap);
       } catch (err) {
         console.error("Failed to sync live NOA Accept entries:", err);
       }
@@ -298,6 +319,17 @@ export default function AdminNoticesClient({
       }
 
       noaSavedSnapshotRef.current[row.rowKey] = currentSerialized;
+      const trimmedPgDate = String(payloadEntry.pgLastDate || "").trim();
+      setCommittedPgLastDateMap((prev) => {
+        if ((prev[row.rowKey] || "") === trimmedPgDate) return prev;
+        const next = { ...prev };
+        if (trimmedPgDate) {
+          next[row.rowKey] = trimmedPgDate;
+        } else {
+          delete next[row.rowKey];
+        }
+        return next;
+      });
       setNoaSaveStatus("saved");
       if (noaSavedBadgeTimerRef.current) {
         clearTimeout(noaSavedBadgeTimerRef.current);
@@ -631,7 +663,7 @@ export default function AdminNoticesClient({
     });
   }, [baseFiltered, filter, nowDate]);
 
-  // Dynamic NOA Accept rows extracted from ALL active Winner notices (sorted ascending by Tender ID)
+  // Dynamic NOA Accept rows extracted ONLY from yellow-highlighted winner rows of active Winner notices
   const allNoaRows = useMemo(
     () => extractNoaAcceptRows(initialNotices),
     [initialNotices]
@@ -639,7 +671,7 @@ export default function AdminNoticesClient({
 
   const filteredNoaRows = useMemo(() => {
     const tokens = query ? query.split(/\s+/).filter(Boolean) : [];
-    return allNoaRows.filter((row) => {
+    const matched = allNoaRows.filter((row) => {
       if (selectedYear !== "all" && row.fiscalYear !== selectedYear) {
         return false;
       }
@@ -649,7 +681,8 @@ export default function AdminNoticesClient({
       }
       return true;
     });
-  }, [allNoaRows, selectedYear, query, noaEntriesMap]);
+    return sortNoaAcceptRows(matched, committedPgLastDateMap);
+  }, [allNoaRows, selectedYear, query, noaEntriesMap, committedPgLastDateMap]);
 
   const noaHeading = useMemo(
     () => buildNoaAcceptHeading(selectedYear, nowDate),
@@ -698,28 +731,8 @@ export default function AdminNoticesClient({
       : fiscalYearDropdownOptions.find((y) => y.value === selectedYear)?.count ?? 0;
 
   return (
-    <div className="space-y-6">
-      {/* Top action block */}
-      <div className="flex flex-col sm:flex-row justify-between sm:items-center gap-4 bg-white p-6 rounded-2xl border border-slate-200 shadow-sm shrink-0">
-        <div>
-          <h1 className="text-2xl font-bold text-slate-800 flex items-center gap-2">
-            <FileCheck2 className="w-6 h-6 text-[var(--primary-color)]" />
-            Tender Notices
-          </h1>
-          <p className="text-slate-500 text-sm mt-0.5">
-            Manage and track your active, inactive, file-based, or table-grid notices.
-          </p>
-        </div>
-        <Link
-          href="/admin/egp-notices/add"
-          className="bg-[var(--primary-color)] !text-white hover:bg-green-700 font-bold px-5 py-2.5 rounded-xl shadow-lg shadow-green-600/20 text-sm flex items-center gap-2 active:scale-95 transition-all shrink-0 cursor-pointer"
-        >
-          <Plus className="w-4 h-4 !text-white" />
-          Add Notice
-        </Link>
-      </div>
-
-      {/* Filter Tabs (Box/Button Style) + Dynamic Searchbar + Tender Fiscal Year Dropdown + Show Entry Dropdown */}
+    <div className="space-y-4">
+      {/* Filter Tabs (Box/Button Style) + Dynamic Searchbar + Tender Fiscal Year Dropdown + Show Entry Dropdown + Add Notice */}
       <div className="flex flex-col xl:flex-row justify-between xl:items-center gap-3 bg-white p-3 rounded-2xl border border-slate-200/90 shadow-xs shrink-0 select-none">
         <div className="flex flex-wrap items-center gap-1.5 w-full xl:flex-1 xl:min-w-0">
           {tabItems.map((tab) => {
@@ -899,6 +912,15 @@ export default function AdminNoticesClient({
               </div>
             )}
           </div>
+
+          {/* Add Notice Button placed directly right of Show Entry dropdown */}
+          <Link
+            href="/admin/egp-notices/add"
+            className="bg-[var(--primary-color)] !text-white hover:bg-green-700 font-bold px-3.5 py-2 rounded-xl shadow-sm shadow-green-600/20 text-xs flex items-center gap-1.5 active:scale-95 transition-all shrink-0 cursor-pointer whitespace-nowrap"
+          >
+            <Plus className="w-3.5 h-3.5 !text-white" />
+            Add Notice
+          </Link>
         </div>
       </div>
 

@@ -7,7 +7,7 @@ export interface NoaAcceptEditableFields {
   projectName: string;
   noaAcceptDate: string;
   pgLastDate: string;
-  pgPaymentDateOk: string;
+  pgPaymentDateOk: string; // Stored in DB column pgPaymentDateOk; displayed as "PG BANK NAME"
   sale: string;
 }
 
@@ -28,6 +28,7 @@ export interface NoaAcceptNoticeSource {
   lastDate?: string | null;
   lotteryDate?: string | null;
   createdAt?: string | null;
+  updatedAt?: string | null;
   type: string;
   tableData?: string | null;
 }
@@ -48,6 +49,8 @@ export interface NoaAcceptRow {
   pgSecurityAmount: number | null;
   lotteryDate: string;
   awardName: string;
+  recencyTimestamp: number;
+  sourceOrder: number;
 }
 
 const BENGALI_DIGITS = "০১২৩৪৫৬৭৮৯";
@@ -61,6 +64,106 @@ export function toAsciiDigits(input: string): string {
 
 export function roundTo2(val: number): number {
   return Math.round((val + Number.EPSILON) * 100) / 100;
+}
+
+const KNOWN_YELLOW_HEXES = new Set([
+  "#fef9c3", // WINNER_ROW_BG_PRESETS Light Yellow
+  "#fefce8", // LIGHT_CELL_BG_PRESETS Light Yellow
+  "#fef08a",
+  "#fde047",
+  "#facc15",
+  "#fff9c4",
+  "#fffde7",
+  "#ffffcc",
+  "#ffff99",
+  "#ffff00",
+  "#fdf6b2",
+  "#fcf3cf",
+  "#fef3c7",
+]);
+
+function parseRgbChannels(colorStr: string): { r: number; g: number; b: number } | null {
+  const clean = colorStr.trim().toLowerCase();
+  if (!clean) return null;
+
+  const hex8 = clean.match(/^#([0-9a-f]{8})$/);
+  if (hex8) {
+    const h = hex8[1];
+    const r = parseInt(h.slice(0, 2), 16);
+    const g = parseInt(h.slice(2, 4), 16);
+    const b = parseInt(h.slice(4, 6), 16);
+    const a = parseInt(h.slice(6, 8), 16) / 255;
+    return {
+      r: Math.round(r * a + 255 * (1 - a)),
+      g: Math.round(g * a + 255 * (1 - a)),
+      b: Math.round(b * a + 255 * (1 - a)),
+    };
+  }
+
+  const hex = clean.match(/^#([0-9a-f]{3}|[0-9a-f]{6})$/);
+  if (hex) {
+    let h = hex[1];
+    if (h.length === 3) {
+      h = h[0] + h[0] + h[1] + h[1] + h[2] + h[2];
+    }
+    return {
+      r: parseInt(h.slice(0, 2), 16),
+      g: parseInt(h.slice(2, 4), 16),
+      b: parseInt(h.slice(4, 6), 16),
+    };
+  }
+
+  const rgb = clean.match(/^rgba?\(\s*(\d+)\s*,\s*(\d+)\s*,\s*(\d+)/);
+  if (rgb) {
+    return {
+      r: parseInt(rgb[1], 10),
+      g: parseInt(rgb[2], 10),
+      b: parseInt(rgb[3], 10),
+    };
+  }
+
+  return null;
+}
+
+/**
+ * Checks whether a Winner List Name cell background color is Yellow (e.g. Light Yellow #fef9c3).
+ * Excludes white (#ffffff), orange (#ffedd5, hue ~34°), red, green, blue, and purple presets.
+ */
+export function isYellowWinnerBgColor(colorStr?: string | null): boolean {
+  const clean = String(colorStr || "").trim().toLowerCase();
+  if (!clean || clean === "transparent" || clean === "none" || clean === "#ffffff" || clean === "#fff") {
+    return false;
+  }
+  if (clean === "yellow" || clean === "lightyellow" || KNOWN_YELLOW_HEXES.has(clean)) {
+    return true;
+  }
+
+  const rgb = parseRgbChannels(clean);
+  if (!rgb) return false;
+
+  const r = rgb.r / 255;
+  const g = rgb.g / 255;
+  const b = rgb.b / 255;
+  const max = Math.max(r, g, b);
+  const min = Math.min(r, g, b);
+  const delta = max - min;
+  if (delta < 0.06) return false; // neutral gray / white
+
+  let hue = 0;
+  if (max === r) {
+    hue = (((g - b) / delta) % 6) * 60;
+  } else if (max === g) {
+    hue = ((b - r) / delta + 2) * 60;
+  } else {
+    hue = ((r - g) / delta + 4) * 60;
+  }
+  if (hue < 0) hue += 360;
+
+  const lightness = (max + min) / 2;
+  const saturation = delta / (1 - Math.abs(2 * lightness - 1));
+
+  // Pure yellow band: 45°..70° (Light Yellow #fef9c3 is ~55°, Light Orange #ffedd5 is ~34°)
+  return hue >= 45 && hue <= 70 && saturation >= 0.35 && lightness >= 0.4;
 }
 
 /**
@@ -106,7 +209,7 @@ export function calculateNoaFinancials(appEstimateCost: number | null): {
   quotedEstimateCost: number | null;
   pgSecurityAmount: number | null;
 } {
-  if (appEstimateCost === null || !Number.isFinite(appEstimateCost)) {
+  if (appEstimateCost === null || !Number.isFinite(appEstimateCost) || appEstimateCost <= 0) {
     return {
       appEstimateCost: null,
       quotedEstimateCost: null,
@@ -123,12 +226,50 @@ export function calculateNoaFinancials(appEstimateCost: number | null): {
   };
 }
 
+/**
+ * Formats NOA amounts with Bangladesh/Indian comma separation (`en-IN`).
+ * Removes zero (`0.00`) display completely (returns empty string) and strips trailing `.00`
+ * while keeping non-zero paisa digits when present (e.g. `33,43,167`, `31,76,008.65`).
+ */
 export function formatNoaAmount(val: number | null): string {
-  if (val === null || !Number.isFinite(val)) return "—";
+  if (val === null || !Number.isFinite(val) || Math.abs(val) < 0.005) return "";
+  const rounded = roundTo2(val);
+  const isWhole = Math.abs(rounded - Math.round(rounded)) < 0.0001;
   return new Intl.NumberFormat("en-IN", {
-    minimumFractionDigits: 2,
-    maximumFractionDigits: 2,
-  }).format(val);
+    minimumFractionDigits: isWhole ? 0 : 2,
+    maximumFractionDigits: isWhole ? 0 : 2,
+  }).format(rounded);
+}
+
+/**
+ * Formats text into a fixed maximum number of words per line
+ * while preserving explicit manual newlines.
+ */
+export function formatWordsPerLine(raw: string, wordsPerLine: number): string {
+  const input = String(raw || "");
+  if (!input.trim()) return "";
+  const limit = Math.max(1, Math.floor(wordsPerLine));
+
+  const segments = input.split(/\r?\n/);
+  const outLines: string[] = [];
+
+  for (const seg of segments) {
+    const words = seg.trim().split(/\s+/).filter(Boolean);
+    if (words.length === 0) continue;
+    for (let i = 0; i < words.length; i += limit) {
+      outLines.push(words.slice(i, i + limit).join(" "));
+    }
+  }
+
+  return outLines.join("\n");
+}
+
+/**
+ * Formats text into max 3 words per line (4th word wraps onto 2nd line, etc.)
+ * while preserving explicit manual newlines.
+ */
+export function formatThreeWordsPerLine(raw: string): string {
+  return formatWordsPerLine(raw, 3);
 }
 
 /**
@@ -177,6 +318,40 @@ export function formatNoaDateDot(dateInput?: Date | string | null): string {
 }
 
 /**
+ * Parses a NOA date string (DD.MM.YYYY, DD-MM-YYYY, DD/MM/YYYY, DD.MM.YY, YYYY-MM-DD)
+ * into a UTC day timestamp (ms) for accurate chronological sorting (e.g. 11, 12, 13...).
+ */
+export function parseNoaDateToTimestamp(raw?: string | null): number | null {
+  const trimmed = toAsciiDigits(String(raw || "")).trim();
+  if (!trimmed) return null;
+
+  // DD.MM.YYYY / DD-MM-YYYY / DD/MM/YYYY (also supports 2-digit year DD.MM.YY)
+  const dmy = trimmed.match(/^(\d{1,2})[-/.](\d{1,2})[-/.](\d{2}|\d{4})$/);
+  if (dmy) {
+    const day = parseInt(dmy[1], 10);
+    const month = parseInt(dmy[2], 10);
+    let year = parseInt(dmy[3], 10);
+    if (year < 100) year += 2000;
+    if (day >= 1 && day <= 31 && month >= 1 && month <= 12) {
+      return Date.UTC(year, month - 1, day);
+    }
+  }
+
+  // YYYY-MM-DD / YYYY.MM.DD
+  const ymd = trimmed.match(/^(\d{4})[-/.](\d{1,2})[-/.](\d{1,2})/);
+  if (ymd) {
+    const year = parseInt(ymd[1], 10);
+    const month = parseInt(ymd[2], 10);
+    const day = parseInt(ymd[3], 10);
+    if (day >= 1 && day <= 31 && month >= 1 && month <= 12) {
+      return Date.UTC(year, month - 1, day);
+    }
+  }
+
+  return null;
+}
+
+/**
  * Builds the dynamic NOA Accept banner heading from a Bangladesh Fiscal Year ("2026-2027" -> "NOA ACCEPT JULY 2026 TO JUNE 2027").
  */
 export function buildNoaAcceptHeading(
@@ -222,12 +397,32 @@ function findColumnIndex(headers: string[], fieldKey: string, fallbackMatcher: (
   return headers.findIndex((h) => fallbackMatcher((h || "").toLowerCase()));
 }
 
+function resolveNoticeRecencyTimestamp(notice: NoaAcceptNoticeSource, rowLotteryDateDot: string): number {
+  const lotteryDateParsed = parseDateSafe(notice.lotteryDate);
+  if (lotteryDateParsed && !isNaN(lotteryDateParsed.getTime())) {
+    return lotteryDateParsed.getTime();
+  }
+  const rowLotteryTs = parseNoaDateToTimestamp(rowLotteryDateDot);
+  if (rowLotteryTs !== null) {
+    return rowLotteryTs;
+  }
+  const updatedParsed = parseDateSafe(notice.updatedAt);
+  if (updatedParsed && !isNaN(updatedParsed.getTime())) {
+    return updatedParsed.getTime();
+  }
+  const pubParsed = parseDateSafe(notice.publishDate || notice.createdAt);
+  if (pubParsed && !isNaN(pubParsed.getTime())) {
+    return pubParsed.getTime();
+  }
+  return 0;
+}
+
 /**
- * Extracts all selected winner rows from active Winner (LOTTERY_RESULT) notices
- * and sorts them ascending by Tender ID (smallest ID first).
+ * Extracts ONLY yellow-highlighted winner rows (Winner List Name cell with yellow bg)
+ * from active Winner (LOTTERY_RESULT) notices.
  */
 export function extractNoaAcceptRows(notices: NoaAcceptNoticeSource[]): NoaAcceptRow[] {
-  const extracted: Array<NoaAcceptRow & { _order: number }> = [];
+  const extracted: NoaAcceptRow[] = [];
   let seq = 0;
 
   for (const notice of notices) {
@@ -254,11 +449,18 @@ export function extractNoaAcceptRows(notices: NoaAcceptNoticeSource[]): NoaAccep
     const usedKeyCount = new Map<string, number>();
 
     tables.forEach((table, tableIdx) => {
-      const { headers, rows } = tableSpecToRowsArray(table);
+      const { headers, rows, columnColors } = tableSpecToRowsArray(table);
       if (!headers.length || !rows.length) return;
 
       const winnerColIdx = findColumnIndex(headers, "winner_list_name", (l) => l.includes("winner"));
       if (winnerColIdx === -1) return;
+
+      const winnerRowColors: string[] = Array.isArray(table.extra?.winnerRowColors)
+        ? table.extra.winnerRowColors
+        : Array.isArray((table as any).winnerRowColors)
+          ? (table as any).winnerRowColors
+          : [];
+      const fallbackWinnerColBg = columnColors?.[winnerColIdx] || "";
 
       const tenderIdColIdx = findColumnIndex(
         headers,
@@ -283,7 +485,7 @@ export function extractNoaAcceptRows(notices: NoaAcceptNoticeSource[]): NoaAccep
       const sellingDateColIdx = findColumnIndex(
         headers,
         "selling_date",
-        (l) => l.includes("selling") || l.includes("last date") || l.includes("schedule"),
+        (l) => l.includes("selling") || l.includes("last date") || (l.includes("schedule") && !l.includes("price") && !l.includes("fee")),
       );
       const lotteryDateColIdx = findColumnIndex(
         headers,
@@ -301,6 +503,13 @@ export function extractNoaAcceptRows(notices: NoaAcceptNoticeSource[]): NoaAccep
         if (!Array.isArray(row)) return;
         const winnerVal = String(row[winnerColIdx] ?? "").trim();
         if (!isSelectedWinnerValue(winnerVal)) return;
+
+        // ONLY include rows whose Winner List Name cell has a yellow background highlight
+        const rowWinnerBg =
+          winnerRowColors[rowIdx] !== undefined
+            ? winnerRowColors[rowIdx]
+            : fallbackWinnerColBg;
+        if (!isYellowWinnerBgColor(rowWinnerBg)) return;
 
         const rawTenderId = tenderIdColIdx !== -1 ? String(row[tenderIdColIdx] ?? "").trim() : "";
         const normalizedTid = toAsciiDigits(rawTenderId).replace(/,/g, "").trim();
@@ -342,29 +551,61 @@ export function extractNoaAcceptRows(notices: NoaAcceptNoticeSource[]): NoaAccep
           pgSecurityAmount: financials.pgSecurityAmount,
           lotteryDate: rowLotteryDate || "—",
           awardName: winnerVal,
-          _order: seq++,
+          recencyTimestamp: resolveNoticeRecencyTimestamp(notice, rowLotteryDate),
+          sourceOrder: seq++,
         });
       });
     });
   }
 
-  // Strictly sort ascending by Tender ID (e.g. 1212, 1213, 1214, 1215 — smallest on top)
-  extracted.sort((a, b) => {
-    const aInf = !Number.isFinite(a.tenderIdSortNum);
-    const bInf = !Number.isFinite(b.tenderIdSortNum);
-    if (aInf && bInf) {
-      const cmp = a.tenderId.localeCompare(b.tenderId, undefined, { numeric: true, sensitivity: "base" });
-      return cmp !== 0 ? cmp : a._order - b._order;
-    }
-    if (aInf) return 1;
-    if (bInf) return -1;
-    if (a.tenderIdSortNum !== b.tenderIdSortNum) {
-      return a.tenderIdSortNum - b.tenderIdSortNum;
-    }
-    return a._order - b._order;
-  });
+  return extracted;
+}
 
-  return extracted.map(({ _order: _, ...row }) => row);
+/**
+ * Sorts NOA Accept rows:
+ * 1. Rows with a PG LAST DATE selected move to the TOP, sorted chronologically ascending (e.g. 11, 12, 13...).
+ * 2. Remaining rows appear below with current/newest rows on top and older rows toward the bottom.
+ */
+export function sortNoaAcceptRows(
+  rows: NoaAcceptRow[],
+  committedPgLastDateMap: Record<string, string>,
+): NoaAcceptRow[] {
+  return [...rows].sort((a, b) => {
+    const pgRawA = String(committedPgLastDateMap[a.rowKey] || "").trim();
+    const pgRawB = String(committedPgLastDateMap[b.rowKey] || "").trim();
+    const hasPgA = pgRawA.length > 0;
+    const hasPgB = pgRawB.length > 0;
+
+    // 1. Rows with PG LAST DATE always go to top
+    if (hasPgA && !hasPgB) return -1;
+    if (!hasPgA && hasPgB) return 1;
+
+    // 2. Both have PG LAST DATE -> sort ascending by date (11, 12, 13...)
+    if (hasPgA && hasPgB) {
+      const tsA = parseNoaDateToTimestamp(pgRawA);
+      const tsB = parseNoaDateToTimestamp(pgRawB);
+      if (tsA !== null && tsB !== null && tsA !== tsB) {
+        return tsA - tsB;
+      }
+      if (tsA !== null && tsB === null) return -1;
+      if (tsA === null && tsB !== null) return 1;
+      const cmp = pgRawA.localeCompare(pgRawB, undefined, { numeric: true, sensitivity: "base" });
+      if (cmp !== 0) return cmp;
+    }
+
+    // 3. No PG LAST DATE (or tie) -> current/newest rows on top, older rows at bottom
+    if (b.recencyTimestamp !== a.recencyTimestamp) {
+      return b.recencyTimestamp - a.recencyTimestamp;
+    }
+
+    const aFin = Number.isFinite(a.tenderIdSortNum);
+    const bFin = Number.isFinite(b.tenderIdSortNum);
+    if (aFin && bFin && a.tenderIdSortNum !== b.tenderIdSortNum) {
+      return b.tenderIdSortNum - a.tenderIdSortNum;
+    }
+
+    return a.sourceOrder - b.sourceOrder;
+  });
 }
 
 export function buildNoaRowSearchHaystack(
@@ -382,11 +623,11 @@ export function buildNoaRowSearchHaystack(
     editable?.projectName || "",
     row.openingDate,
     formatNoaAmount(row.appEstimateCost),
-    row.appEstimateCost !== null ? row.appEstimateCost.toFixed(2) : "",
+    row.appEstimateCost !== null ? String(row.appEstimateCost) : "",
     formatNoaAmount(row.quotedEstimateCost),
-    row.quotedEstimateCost !== null ? row.quotedEstimateCost.toFixed(2) : "",
+    row.quotedEstimateCost !== null ? String(row.quotedEstimateCost) : "",
     formatNoaAmount(row.pgSecurityAmount),
-    row.pgSecurityAmount !== null ? row.pgSecurityAmount.toFixed(2) : "",
+    row.pgSecurityAmount !== null ? String(row.pgSecurityAmount) : "",
     row.lotteryDate,
     editable?.noaAcceptDate || "",
     editable?.pgLastDate || "",

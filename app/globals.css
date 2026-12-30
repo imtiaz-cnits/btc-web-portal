@@ -694,16 +694,19 @@ html.hide-global-layout .main {
 }
 
 .admin-layout.dark .noa-accept-table tbody tr.noa-row-even {
-  background-color: #cfe2a7 !important;
+  background-color: #ffffff !important;
 }
 
 .admin-layout.dark .noa-accept-table tbody tr.noa-row-odd {
-  background-color: #d8e8b8 !important;
+  background-color: #f1f5e3 !important;
 }
 
-.admin-layout.dark .noa-accept-table tbody tr.noa-row-even:hover,
+.admin-layout.dark .noa-accept-table tbody tr.noa-row-even:hover {
+  background-color: #f7fae8 !important;
+}
+
 .admin-layout.dark .noa-accept-table tbody tr.noa-row-odd:hover {
-  background-color: #c2da8f !important;
+  background-color: #e8efd3 !important;
 }
 
 .admin-layout.dark .noa-accept-table tbody td {
@@ -724,19 +727,22 @@ html.hide-global-layout .main {
   color: #0f172a !important;
 }
 
-.admin-layout.dark .noa-accept-table input.noa-editable-input[type="text"] {
+.admin-layout.dark .noa-accept-table input.noa-editable-input[type="text"],
+.admin-layout.dark .noa-accept-table textarea.noa-editable-textarea {
   background-color: #ffffff !important;
   color: #0f172a !important;
   border-color: #94a3b8 !important;
 }
 
-.admin-layout.dark .noa-accept-table input.noa-editable-input[type="text"]:focus {
+.admin-layout.dark .noa-accept-table input.noa-editable-input[type="text"]:focus,
+.admin-layout.dark .noa-accept-table textarea.noa-editable-textarea:focus {
   background-color: #ffffff !important;
   color: #0f172a !important;
   border-color: #5aa469 !important;
 }
 
-.admin-layout.dark .noa-accept-table input.noa-editable-input[type="text"]::placeholder {
+.admin-layout.dark .noa-accept-table input.noa-editable-input[type="text"]::placeholder,
+.admin-layout.dark .noa-accept-table textarea.noa-editable-textarea::placeholder {
   color: #64748b !important;
 }
 .admin-layout.dark .custom-table-preview tr:nth-child(odd) {

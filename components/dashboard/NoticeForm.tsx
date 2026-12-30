@@ -596,6 +596,9 @@ const getLastDateColIdx = (headers: string[]) => {
   if (!Array.isArray(headers)) return -1;
   return headers.findIndex((h) => {
     const lower = (h || "").toLowerCase();
+    if (lower.includes("price") || lower.includes("fee") || lower.includes("cost") || lower.includes("security")) {
+      return false;
+    }
     return (
       lower.includes("selling") ||
       lower.includes("last date & time") ||
@@ -1737,28 +1740,23 @@ export default function NoticeForm({ notice }: NoticeFormProps) {
           moreInfo:
             "Engr. Md. Shah Alom B.Sc. Engr.(Civil)\nMobile No: 01711-805086\nL M B Market 1st Floor, Pabna.\nWeb: www.egpbtc.com",
           bottomWarning: "ব্যাংক স্টেটমেন্ট অথবা ক্রেডিট কমিটমেন্ট দিতে হবে।",
-          headers: [
-            "Tender ID",
-            "Description",
-            "Location",
-            "AppCost (Tk)",
-            "Solvency (Tk)",
-            "Security (Tk)",
-            "Doc Fees (Tk)",
-            "Last Date & Time",
-          ],
+          headers: [...HEADERS_MAP.LTM],
           rows: [
             [
-              "1251464",
-              "Necessary repair works...",
-              "Pabna sadar",
-              "2,72,184",
-              "2,00,000",
-              "7,000",
-              "500",
+              "",
+              "",
+              "",
+              "LTM",
+              "",
+              "",
+              "",
+              "",
               "",
             ],
           ],
+          columnColors: HEADERS_MAP.LTM.map(() => "#ffffff"),
+          winnerRowColors: ["#ffffff"],
+          headerBgColor: DEFAULT_LIGHT_LTM_HEADER_BG,
         },
       ],
   );
@@ -2793,8 +2791,23 @@ export default function NoticeForm({ notice }: NoticeFormProps) {
     )
     .join("|");
 
-  // Re-initialize and bind Flatpickr to table inputs dynamically
+  // Re-initialize and bind Flatpickr to table inputs dynamically (cleaning up any non-date inputs)
   useEffect(() => {
+    // Always destroy any stale Flatpickr instance attached to non-date table inputs (e.g. Document Price. Tk)
+    document
+      .querySelectorAll(".studio-table input")
+      .forEach((el: any) => {
+        if (
+          el._flatpickr &&
+          !el.classList.contains("flatpickr-date-field") &&
+          !el.classList.contains("flatpickr-datetime-field")
+        ) {
+          el._flatpickr.destroy();
+        }
+      });
+
+    const boundEls: any[] = [];
+
     if ((window as any).flatpickr) {
       // 1. Standard custom columns datepicker binding
       const dateFields = document.querySelectorAll(".flatpickr-date-field");
@@ -2827,6 +2840,7 @@ export default function NoticeForm({ notice }: NoticeFormProps) {
             }
           },
         });
+        boundEls.push(el);
       });
 
       // 2. Table cells & PWD rows date-time calendar picker binding
@@ -2869,8 +2883,17 @@ export default function NoticeForm({ notice }: NoticeFormProps) {
             }
           },
         });
+        boundEls.push(el);
       });
     }
+
+    return () => {
+      boundEls.forEach((el) => {
+        if (el._flatpickr) {
+          el._flatpickr.destroy();
+        }
+      });
+    };
   }, [flatpickrBindKey, enableTables, flatpickrReady]);
 
   // ----------------------------------------------------
@@ -4728,6 +4751,7 @@ export default function NoticeForm({ notice }: NoticeFormProps) {
 
                                         return (
                                           <input
+                                            key={`${cIdx}-${isLastDateCol || isDateField ? "dt" : "txt"}`}
                                             type="text"
                                             required
                                             data-tidx={tIdx}

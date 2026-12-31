@@ -300,7 +300,7 @@ export default function NoaAcceptTable({
                 <br />
                 ID
               </th>
-              <th className="px-[3px] py-1.5 text-center font-extrabold uppercase tracking-tight border-r border-slate-300 min-w-[205px]">
+              <th className="px-[3px] py-1.5 text-center font-extrabold uppercase tracking-tight border-r border-slate-300 min-w-[265px] xl:min-w-[295px]">
                 BRIEF DESCRIPTION OF WORK
               </th>
               <th className="px-[3px] py-1.5 text-center font-extrabold uppercase tracking-tight border-r border-slate-300 w-[1%] whitespace-nowrap">
@@ -308,10 +308,10 @@ export default function NoaAcceptTable({
                 <br />
                 NAME
               </th>
-              <th className="px-[3px] py-1.5 text-center font-extrabold uppercase tracking-tight border-r border-slate-300 w-[1%] min-w-[68px]">
+              <th className="px-[3px] py-1.5 text-center font-extrabold uppercase tracking-tight border-r border-slate-300 w-[1%] min-w-[64px]">
                 LOCATION
               </th>
-              <th className="noa-th-project px-[3px] py-1.5 text-center font-extrabold uppercase tracking-tight border-r border-slate-300 w-[116px] min-w-[108px] bg-amber-100/80">
+              <th className="noa-th-project px-[3px] py-1.5 text-center font-extrabold uppercase tracking-tight border-r border-slate-300 w-[82px] min-w-[78px] bg-amber-100/80">
                 PROJECT
                 <br />
                 NAME
@@ -362,12 +362,12 @@ export default function NoaAcceptTable({
                 <br />
                 AWARD NAME
               </th>
-              <th className="noa-th-white px-[3px] py-1.5 text-center font-extrabold uppercase tracking-tight border-r border-slate-300 w-[122px] min-w-[114px] whitespace-nowrap bg-white">
+              <th className="noa-th-white px-[3px] py-1.5 text-center font-extrabold uppercase tracking-tight border-r border-slate-300 w-[112px] min-w-[104px] whitespace-nowrap bg-white">
                 PG BANK
                 <br />
                 NAME
               </th>
-              <th className="noa-th-white px-[3px] py-1.5 text-center font-extrabold tracking-tight w-[122px] min-w-[114px] whitespace-nowrap bg-white">
+              <th className="noa-th-white px-[3px] py-1.5 text-center font-extrabold tracking-tight w-[112px] min-w-[104px] whitespace-nowrap bg-white">
                 Sale
               </th>
             </tr>
@@ -408,11 +408,11 @@ export default function NoaAcceptTable({
                       {row.tenderId || "—"}
                     </td>
 
-                    {/* 3. BRIEF DESCRIPTION OF WORK (6 words per line) */}
-                    <td className="px-[3px] py-1 text-left font-medium leading-[1.25] border-r border-slate-300 align-middle min-w-[205px]">
+                    {/* 3. BRIEF DESCRIPTION OF WORK (10 words per line) */}
+                    <td className="px-[3px] py-1 text-left font-medium leading-[1.25] border-r border-slate-300 align-middle min-w-[265px] xl:min-w-[295px]">
                       <div className="whitespace-pre-line break-words">
                         {row.briefDescription
-                          ? formatWordsPerLine(row.briefDescription, 6)
+                          ? formatWordsPerLine(row.briefDescription, 10)
                           : "—"}
                       </div>
                     </td>
@@ -427,8 +427,8 @@ export default function NoaAcceptTable({
                       {row.location}
                     </td>
 
-                    {/* 6. PROJECT NAME (Expanded Editable Field — shows full project name) */}
-                    <td className="noa-td-project px-[3px] py-1 border-r border-slate-300 align-middle bg-[#fef0c7] w-[116px] min-w-[108px]">
+                    {/* 6. PROJECT NAME (Compact Editable Field) */}
+                    <td className="noa-td-project px-[3px] py-1 border-r border-slate-300 align-middle bg-[#fef0c7] w-[82px] min-w-[78px]">
                       <textarea
                         rows={1}
                         value={projectName}
@@ -531,7 +531,7 @@ export default function NoaAcceptTable({
                     </td>
 
                     {/* 15. PG BANK NAME (Expanded multi-line input — max 3 words/line, fully visible) */}
-                    <td className="noa-td-white px-[3px] py-1 border-r border-slate-300 align-middle bg-[#f9faf7] w-[122px] min-w-[114px]">
+                    <td className="noa-td-white px-[3px] py-1 border-r border-slate-300 align-middle bg-[#f9faf7] w-[112px] min-w-[104px]">
                       <textarea
                         rows={1}
                         value={pgBankName}
@@ -558,7 +558,7 @@ export default function NoaAcceptTable({
                     </td>
 
                     {/* 16. Sale (Expanded multi-line input — max 3 words/line, fully visible) */}
-                    <td className="noa-td-white px-[3px] py-1 align-middle bg-[#f9faf7] w-[122px] min-w-[114px] relative">
+                    <td className="noa-td-white px-[3px] py-1 align-middle bg-[#f9faf7] w-[112px] min-w-[104px] relative">
                       <div className="flex items-center gap-0.5">
                         <textarea
                           rows={1}

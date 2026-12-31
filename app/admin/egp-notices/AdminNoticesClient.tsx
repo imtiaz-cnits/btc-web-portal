@@ -734,7 +734,7 @@ export default function AdminNoticesClient({
   }> = [
     { key: "live-ltm", label: "Live LTM", count: counts.liveLtm, activeBadge: "bg-green-50 text-green-700" },
     { key: "live-otm", label: "Live OTM", count: counts.liveOtm, activeBadge: "bg-teal-50 text-teal-700" },
-    { key: "rich-description", label: "Rich Description", count: counts.richDescription, activeBadge: "bg-amber-50 text-amber-700" },
+    { key: "rich-description", label: "Description", count: counts.richDescription, activeBadge: "bg-amber-50 text-amber-700" },
     { key: "pending", label: "Pending", count: counts.pending, activeBadge: "bg-purple-50 text-purple-700" },
     { key: "winners", label: "Winners", count: counts.winners, activeBadge: "bg-emerald-50 text-emerald-700" },
     { key: "draft", label: "Drafts", count: counts.draft, activeBadge: "bg-amber-50 text-amber-700" },
@@ -749,9 +749,9 @@ export default function AdminNoticesClient({
 
   return (
     <div className="space-y-4">
-      {/* Filter Tabs (Box/Button Style) + Dynamic Searchbar + Tender Fiscal Year Dropdown + Show Entry Dropdown + Add Notice */}
-      <div className="flex flex-col xl:flex-row justify-between xl:items-center gap-3 bg-white p-3 rounded-2xl border border-slate-200/90 shadow-xs shrink-0 select-none">
-        <div className="flex flex-wrap items-center gap-1.5 w-full xl:flex-1 xl:min-w-0">
+      {/* Filter Tabs (Compact Single-Line Box/Button Style) + Dynamic Searchbar + Tender Fiscal Year Dropdown + Show Entry Dropdown + Add Notice */}
+      <div className="flex flex-col xl:flex-row justify-between xl:items-center gap-2 bg-white px-2.5 py-2 rounded-2xl border border-slate-200/90 shadow-xs shrink-0 select-none">
+        <div className="flex flex-wrap xl:flex-nowrap items-center gap-1 w-full xl:w-auto xl:min-w-0">
           {tabItems.map((tab) => {
             const isActive = filter === tab.key;
             return (
@@ -759,7 +759,7 @@ export default function AdminNoticesClient({
                 key={tab.key}
                 type="button"
                 onClick={() => handleTabChange(tab.key)}
-                className={`px-3 py-2 rounded-xl text-[11.5px] font-bold uppercase tracking-wider border transition-all duration-200 flex items-center gap-1.5 cursor-pointer active:scale-[0.98] ${
+                className={`px-2 py-1.5 rounded-lg text-[10.5px] font-bold uppercase tracking-tight border transition-all duration-200 flex items-center gap-1 cursor-pointer active:scale-[0.98] whitespace-nowrap shrink-0 ${
                   isActive
                     ? "admin-notice-tab-active bg-[var(--primary-color)] border-[var(--primary-color)] !text-white shadow-sm shadow-emerald-600/25"
                     : "admin-notice-tab-btn bg-slate-50/95 hover:bg-emerald-50/80 border-slate-200/90 hover:border-emerald-300 text-slate-600 hover:text-emerald-800 shadow-2xs"
@@ -768,7 +768,7 @@ export default function AdminNoticesClient({
                 <span>{tab.label}</span>
                 {typeof tab.count === "number" && (
                   <span
-                    className={`admin-notice-tab-count text-[10px] px-1.5 py-0.5 rounded-md font-extrabold leading-none transition-all duration-200 ${
+                    className={`admin-notice-tab-count text-[9.5px] px-1 py-0.5 rounded font-extrabold leading-none transition-all duration-200 ${
                       isActive
                         ? "bg-white text-emerald-700"
                         : "bg-white border border-slate-200/90 text-slate-600"
@@ -782,11 +782,11 @@ export default function AdminNoticesClient({
           })}
         </div>
 
-        {/* Right Controls: Dynamic Universal Searchbar + Tender Fiscal Year Custom Dropdown + Show Limit */}
-        <div className="flex flex-wrap items-center justify-start sm:justify-end gap-2 w-full xl:w-auto xl:ml-auto xl:shrink-0">
+        {/* Right Controls: Dynamic Universal Searchbar + Tender Fiscal Year Custom Dropdown + Show Limit + Add Notice */}
+        <div className="flex flex-wrap items-center justify-start sm:justify-end gap-1.5 w-full xl:w-auto xl:ml-auto xl:shrink-0">
           {/* Dynamic Universal Searchbar */}
-          <div className="relative w-full max-w-[260px] sm:w-[215px] sm:max-w-none shrink-0">
-            <Search className="w-3.5 h-3.5 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" />
+          <div className="relative w-full max-w-[220px] sm:w-[168px] 2xl:w-[195px] sm:max-w-none shrink-0">
+            <Search className="w-3.5 h-3.5 text-slate-400 absolute left-2.5 top-1/2 -translate-y-1/2 pointer-events-none" />
             <input
               type="text"
               value={localSearch}
@@ -796,13 +796,13 @@ export default function AdminNoticesClient({
                   ? "Search Tender ID, work, winner..."
                   : "Search title, ID, date, year..."
               }
-              className="w-full bg-white border border-slate-200 focus:border-[var(--primary-color)] rounded-xl pl-8 pr-7 py-2 text-xs font-semibold text-slate-700 outline-none shadow-2xs transition"
+              className="w-full bg-white border border-slate-200 focus:border-[var(--primary-color)] rounded-lg pl-7 pr-6 py-1.5 text-[11.5px] font-semibold text-slate-700 outline-none shadow-2xs transition"
             />
             {localSearch && (
               <button
                 type="button"
                 onClick={() => setLocalSearch("")}
-                className="absolute right-2.5 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-600 bg-transparent border-0 p-0 cursor-pointer"
+                className="absolute right-2 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-600 bg-transparent border-0 p-0 cursor-pointer"
                 title="Clear search"
               >
                 <X className="w-3.5 h-3.5" />
@@ -815,9 +815,9 @@ export default function AdminNoticesClient({
             <button
               type="button"
               onClick={() => setYearMenuOpen((prev) => !prev)}
-              className="inline-flex items-center justify-between gap-2 bg-white hover:bg-emerald-50/70 border border-emerald-200 rounded-xl px-3 py-2 text-xs font-bold text-slate-700 transition cursor-pointer min-w-[148px] shadow-2xs active:scale-95"
+              className="inline-flex items-center justify-between gap-1.5 bg-white hover:bg-emerald-50/70 border border-emerald-200 rounded-lg px-2.5 py-1.5 text-[11.5px] font-bold text-slate-700 transition cursor-pointer min-w-[126px] shadow-2xs active:scale-95"
             >
-              <span className="inline-flex items-center gap-1.5 whitespace-nowrap">
+              <span className="inline-flex items-center gap-1 whitespace-nowrap">
                 <CalendarRange className="w-3.5 h-3.5 text-[var(--primary-color)] shrink-0" />
                 <span>
                   {selectedYear === "all"
@@ -879,7 +879,7 @@ export default function AdminNoticesClient({
             <button
               type="button"
               onClick={() => setLimitMenuOpen((prev) => !prev)}
-              className="inline-flex items-center justify-between gap-2 bg-slate-600 hover:bg-slate-700 border-0 rounded-xl px-3 py-2 text-xs font-bold text-white transition cursor-pointer min-w-[96px] shadow-xs active:scale-95"
+              className="inline-flex items-center justify-between gap-1.5 bg-slate-600 hover:bg-slate-700 border-0 rounded-lg px-2.5 py-1.5 text-[11.5px] font-bold text-white transition cursor-pointer min-w-[82px] shadow-xs active:scale-95 whitespace-nowrap"
             >
               <span>
                 {filter === "noa-accept"
@@ -933,7 +933,7 @@ export default function AdminNoticesClient({
           {/* Add Notice Button placed directly right of Show Entry dropdown */}
           <Link
             href="/admin/egp-notices/add"
-            className="bg-[var(--primary-color)] !text-white hover:bg-green-700 font-bold px-3.5 py-2 rounded-xl shadow-sm shadow-green-600/20 text-xs flex items-center gap-1.5 active:scale-95 transition-all shrink-0 cursor-pointer whitespace-nowrap"
+            className="bg-[var(--primary-color)] !text-white hover:bg-green-700 font-bold px-2.5 py-1.5 rounded-lg shadow-sm shadow-green-600/20 text-[11.5px] flex items-center gap-1 active:scale-95 transition-all shrink-0 cursor-pointer whitespace-nowrap"
           >
             <Plus className="w-3.5 h-3.5 !text-white" />
             Add Notice

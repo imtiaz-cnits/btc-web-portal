@@ -10,7 +10,7 @@ import path from "path";
 import { formatDateDhaka, isDateBeforeDhaka, parseDateSafe, parseLastSubmissionDateDhaka } from "@/lib/date";
 import { normalizeNoticeTableData, serializeNoticeTableData } from "@/lib/tableEngine/normalizer";
 import { DEFAULT_LIGHT_LTM_HEADER_BG, LIGHT_WINNER_CELL_BG } from "@/lib/tableColors";
-import { getUserAccessControl } from "@/lib/rbacServer";
+import { getAllUserAccessControlsMap, getUserAccessControl } from "@/lib/rbacServer";
 import { isStaffRole, normalizeAppRole } from "@/lib/rbacConfig";
 import { logActivity } from "@/lib/activityLogger";
 import { addNoticePreset } from "@/lib/noticePresetsStore";
@@ -765,16 +765,29 @@ export async function getNoticeCountsByTitle() {
 
 export async function getSystemEmailRecipients() {
   try {
-    const users = await prisma.user.findMany({
-      select: {
-        id: true,
-        name: true,
-        email: true,
-        role: true,
-      },
-      orderBy: { createdAt: "desc" },
-    });
-    return { success: true, users };
+    const session = await getServerSession(authOptions);
+    const actor = session ? await resolveNoticeActor(session) : null;
+    const [users, accessMap] = await Promise.all([
+      prisma.user.findMany({
+        select: {
+          id: true,
+          name: true,
+          email: true,
+          role: true,
+        },
+        orderBy: { createdAt: "desc" },
+      }),
+      getAllUserAccessControlsMap(),
+    ]);
+
+    const visibleUsers = actor?.isSuperAdmin
+      ? users
+      : users.filter((u) => {
+          const rec = accessMap.get(u.id);
+          return !rec?.isSuperAdmin && rec?.accessRole !== "SUPER_ADMIN";
+        });
+
+    return { success: true, users: visibleUsers };
   } catch (error: any) {
     console.error("Failed to fetch system emails:", error);
     return { success: false, users: [] };

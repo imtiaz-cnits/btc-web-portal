@@ -290,20 +290,32 @@ export async function updatePassword(userId: string, formData: FormData) {
 }
 
 export async function getAllUsers() {
-  const session = await getServerSession(authOptions);
-  if (!session?.user) {
+  const authCtx = await getAuthenticatedUserContext();
+  if (!authCtx) {
     throw new Error("Unauthorized");
   }
-  return await prisma.user.findMany({
-    orderBy: { createdAt: "desc" },
-    select: {
-      id: true,
-      name: true,
-      email: true,
-      role: true,
-      createdAt: true,
-      image: true,
-    },
+  const [rawUsers, accessMap] = await Promise.all([
+    prisma.user.findMany({
+      orderBy: { createdAt: "desc" },
+      select: {
+        id: true,
+        name: true,
+        email: true,
+        role: true,
+        createdAt: true,
+        image: true,
+      },
+    }),
+    getAllUserAccessControlsMap(),
+  ]);
+
+  if (authCtx.access.isSuperAdmin) {
+    return rawUsers;
+  }
+
+  return rawUsers.filter((u) => {
+    const rec = accessMap.get(u.id);
+    return !rec?.isSuperAdmin && rec?.accessRole !== "SUPER_ADMIN";
   });
 }
 
@@ -349,9 +361,16 @@ export async function getUsersWithAccessData() {
     };
   });
 
+  // Super Admin account is strictly hidden from all non-Super-Admin users
+  const visibleUsers = authCtx.access.isSuperAdmin
+    ? users
+    : users.filter((u) => !u.isSuperAdmin && u.accessRole !== "SUPER_ADMIN");
+
   return {
-    users,
-    bootstrapState,
+    users: visibleUsers,
+    bootstrapState: authCtx.access.isSuperAdmin
+      ? bootstrapState
+      : { ...bootstrapState, superAdminUserId: null },
     currentUser: {
       id: authCtx.dbUser.id,
       dbRole: authCtx.dbUser.role,

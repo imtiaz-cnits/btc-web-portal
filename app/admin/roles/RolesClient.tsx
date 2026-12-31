@@ -466,7 +466,12 @@ export default function RolesClient({
     });
   };
 
-  const filteredUsers = users.filter(
+  // Hide Super Admin account from all non-Super-Admin sessions
+  const visibleUsers = isCurrentUserSuperAdmin
+    ? users
+    : users.filter((u) => !u.isSuperAdmin && u.accessRole !== "SUPER_ADMIN");
+
+  const filteredUsers = visibleUsers.filter(
     (u) =>
       (u.name && u.name.toLowerCase().includes(searchQuery)) ||
       u.email.toLowerCase().includes(searchQuery) ||
@@ -600,11 +605,11 @@ export default function RolesClient({
         <div className="flex flex-wrap items-center gap-3">
           {searchQuery && (
             <span className="text-xs bg-green-50 border border-green-100 text-green-700 px-3 py-1.5 rounded-lg font-bold">
-              Filtered: {filteredUsers.length} of {users.length}
+              Filtered: {filteredUsers.length} of {visibleUsers.length}
             </span>
           )}
           <div className="px-3 py-2 bg-slate-100 rounded-xl text-xs font-bold text-slate-600 uppercase tracking-wide">
-            Total Users: {users.length}
+            Total Users: {visibleUsers.length}
           </div>
 
           {/* Add User Button: Visible to Super Admin & Admin */}

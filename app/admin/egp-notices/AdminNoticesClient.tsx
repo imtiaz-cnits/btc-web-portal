@@ -14,6 +14,7 @@ import {
 import NoticesTable from "@/components/dashboard/NoticesTable";
 import NoaAcceptTable from "@/components/dashboard/NoaAcceptTable";
 import {
+  CommittedNoaDates,
   NoaAcceptEditableFields,
   NoaAcceptRow,
   NoaAcceptSavedEntry,
@@ -152,17 +153,19 @@ export default function AdminNoticesClient({
   const [noaEntriesMap, setNoaEntriesMap] = useState<Record<string, NoaAcceptSavedEntry>>(
     initialNoaEntries
   );
-  const [committedPgLastDateMap, setCommittedPgLastDateMap] = useState<Record<string, string>>(
-    () => {
-      const init: Record<string, string> = {};
-      Object.entries(initialNoaEntries || {}).forEach(([k, v]) => {
-        if (v?.pgLastDate && String(v.pgLastDate).trim()) {
-          init[k] = String(v.pgLastDate).trim();
-        }
-      });
-      return init;
-    }
-  );
+  const [committedNoaDatesMap, setCommittedNoaDatesMap] = useState<
+    Record<string, CommittedNoaDates>
+  >(() => {
+    const init: Record<string, CommittedNoaDates> = {};
+    Object.entries(initialNoaEntries || {}).forEach(([k, v]) => {
+      const noaDate = String(v?.noaAcceptDate || "").trim();
+      const pgDate = String(v?.pgLastDate || "").trim();
+      if (noaDate || pgDate) {
+        init[k] = { noaAcceptDate: noaDate, pgLastDate: pgDate };
+      }
+    });
+    return init;
+  });
   const noaEntriesRef = useRef<Record<string, NoaAcceptSavedEntry>>(initialNoaEntries);
   const noaSavedSnapshotRef = useRef<Record<string, string>>({});
   const [noaSaveStatus, setNoaSaveStatus] = useState<"idle" | "saving" | "saved" | "error">("idle");
@@ -185,15 +188,17 @@ export default function AdminNoticesClient({
   // Initialize snapshot map from preloaded entries
   useEffect(() => {
     const snapshots: Record<string, string> = {};
-    const pgMap: Record<string, string> = {};
+    const datesMap: Record<string, CommittedNoaDates> = {};
     Object.entries(initialNoaEntries || {}).forEach(([k, v]) => {
       snapshots[k] = serializeNoaFields(v);
-      if (v?.pgLastDate && String(v.pgLastDate).trim()) {
-        pgMap[k] = String(v.pgLastDate).trim();
+      const noaDate = String(v?.noaAcceptDate || "").trim();
+      const pgDate = String(v?.pgLastDate || "").trim();
+      if (noaDate || pgDate) {
+        datesMap[k] = { noaAcceptDate: noaDate, pgLastDate: pgDate };
       }
     });
     noaSavedSnapshotRef.current = { ...snapshots, ...noaSavedSnapshotRef.current };
-    setCommittedPgLastDateMap((prev) => ({ ...pgMap, ...prev }));
+    setCommittedNoaDatesMap((prev) => ({ ...datesMap, ...prev }));
   }, [initialNoaEntries]);
 
   // Refresh NOA Accept entries live from MySQL when switching to NOA tab or returning to browser window
@@ -215,14 +220,16 @@ export default function AdminNoticesClient({
           noaEntriesRef.current = merged;
           return merged;
         });
-        const nextPgMap: Record<string, string> = {};
+        const nextDatesMap: Record<string, CommittedNoaDates> = {};
         Object.entries(serverEntries).forEach(([k, v]) => {
           noaSavedSnapshotRef.current[k] = serializeNoaFields(v);
-          if (v?.pgLastDate && String(v.pgLastDate).trim()) {
-            nextPgMap[k] = String(v.pgLastDate).trim();
+          const noaDate = String(v?.noaAcceptDate || "").trim();
+          const pgDate = String(v?.pgLastDate || "").trim();
+          if (noaDate || pgDate) {
+            nextDatesMap[k] = { noaAcceptDate: noaDate, pgLastDate: pgDate };
           }
         });
-        setCommittedPgLastDateMap(nextPgMap);
+        setCommittedNoaDatesMap(nextDatesMap);
       } catch (err) {
         console.error("Failed to sync live NOA Accept entries:", err);
       }
@@ -319,12 +326,22 @@ export default function AdminNoticesClient({
       }
 
       noaSavedSnapshotRef.current[row.rowKey] = currentSerialized;
+      const trimmedNoaDate = String(payloadEntry.noaAcceptDate || "").trim();
       const trimmedPgDate = String(payloadEntry.pgLastDate || "").trim();
-      setCommittedPgLastDateMap((prev) => {
-        if ((prev[row.rowKey] || "") === trimmedPgDate) return prev;
+      setCommittedNoaDatesMap((prev) => {
+        const prevEntry = prev[row.rowKey];
+        if (
+          (prevEntry?.noaAcceptDate || "") === trimmedNoaDate &&
+          (prevEntry?.pgLastDate || "") === trimmedPgDate
+        ) {
+          return prev;
+        }
         const next = { ...prev };
-        if (trimmedPgDate) {
-          next[row.rowKey] = trimmedPgDate;
+        if (trimmedNoaDate || trimmedPgDate) {
+          next[row.rowKey] = {
+            noaAcceptDate: trimmedNoaDate,
+            pgLastDate: trimmedPgDate,
+          };
         } else {
           delete next[row.rowKey];
         }
@@ -681,8 +698,8 @@ export default function AdminNoticesClient({
       }
       return true;
     });
-    return sortNoaAcceptRows(matched, committedPgLastDateMap);
-  }, [allNoaRows, selectedYear, query, noaEntriesMap, committedPgLastDateMap]);
+    return sortNoaAcceptRows(matched, committedNoaDatesMap);
+  }, [allNoaRows, selectedYear, query, noaEntriesMap, committedNoaDatesMap]);
 
   const noaHeading = useMemo(
     () => buildNoaAcceptHeading(selectedYear, nowDate),

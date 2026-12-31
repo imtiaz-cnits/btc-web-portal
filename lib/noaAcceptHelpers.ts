@@ -227,18 +227,16 @@ export function calculateNoaFinancials(appEstimateCost: number | null): {
 }
 
 /**
- * Formats NOA amounts with Bangladesh/Indian comma separation (`en-IN`).
- * Removes zero (`0.00`) display completely (returns empty string) and strips trailing `.00`
- * while keeping non-zero paisa digits when present (e.g. `33,43,167`, `31,76,008.65`).
+ * Formats NOA amounts with Bangladesh/Indian comma separation (`en-IN`) as whole Taka only
+ * (no decimal point like `.51`, `.23`, `.26`, `.00`, and no `0.00` display).
  */
 export function formatNoaAmount(val: number | null): string {
-  if (val === null || !Number.isFinite(val) || Math.abs(val) < 0.005) return "";
-  const rounded = roundTo2(val);
-  const isWhole = Math.abs(rounded - Math.round(rounded)) < 0.0001;
+  if (val === null || !Number.isFinite(val)) return "";
+  const whole = Math.trunc(val + 1e-9);
+  if (whole <= 0) return "";
   return new Intl.NumberFormat("en-IN", {
-    minimumFractionDigits: isWhole ? 0 : 2,
-    maximumFractionDigits: isWhole ? 0 : 2,
-  }).format(rounded);
+    maximumFractionDigits: 0,
+  }).format(whole);
 }
 
 /**
@@ -449,18 +447,19 @@ export function extractNoaAcceptRows(notices: NoaAcceptNoticeSource[]): NoaAccep
     const usedKeyCount = new Map<string, number>();
 
     tables.forEach((table, tableIdx) => {
-      const { headers, rows, columnColors } = tableSpecToRowsArray(table);
+      const { headers, rows } = tableSpecToRowsArray(table);
       if (!headers.length || !rows.length) return;
 
       const winnerColIdx = findColumnIndex(headers, "winner_list_name", (l) => l.includes("winner"));
       if (winnerColIdx === -1) return;
 
+      // Match Quick View / Print / PDF strictly: ONLY per-row winnerRowColors defines a yellow winner cell
+      // (never fall back to legacy columnColors which older notices stored before per-row coloring existed)
       const winnerRowColors: string[] = Array.isArray(table.extra?.winnerRowColors)
         ? table.extra.winnerRowColors
         : Array.isArray((table as any).winnerRowColors)
           ? (table as any).winnerRowColors
           : [];
-      const fallbackWinnerColBg = columnColors?.[winnerColIdx] || "";
 
       const tenderIdColIdx = findColumnIndex(
         headers,
@@ -504,11 +503,8 @@ export function extractNoaAcceptRows(notices: NoaAcceptNoticeSource[]): NoaAccep
         const winnerVal = String(row[winnerColIdx] ?? "").trim();
         if (!isSelectedWinnerValue(winnerVal)) return;
 
-        // ONLY include rows whose Winner List Name cell has a yellow background highlight
-        const rowWinnerBg =
-          winnerRowColors[rowIdx] !== undefined
-            ? winnerRowColors[rowIdx]
-            : fallbackWinnerColBg;
+        // ONLY include rows whose Winner List Name cell is explicitly highlighted yellow
+        const rowWinnerBg = winnerRowColors[rowIdx] || "";
         if (!isYellowWinnerBgColor(rowWinnerBg)) return;
 
         const rawTenderId = tenderIdColIdx !== -1 ? String(row[tenderIdColIdx] ?? "").trim() : "";
@@ -561,39 +557,53 @@ export function extractNoaAcceptRows(notices: NoaAcceptNoticeSource[]): NoaAccep
   return extracted;
 }
 
+export interface CommittedNoaDates {
+  noaAcceptDate?: string;
+  pgLastDate?: string;
+}
+
 /**
  * Sorts NOA Accept rows:
- * 1. Rows with a PG LAST DATE selected move to the TOP, sorted chronologically ascending (e.g. 11, 12, 13...).
- * 2. Remaining rows appear below with current/newest rows on top and older rows toward the bottom.
+ * 1. Undated rows (neither NOA ACCEPT DATE nor PG LAST DATE filled) stay at the TOP,
+ *    with current/newest rows on top and older rows below.
+ * 2. Rows with NOA ACCEPT DATE or PG LAST DATE filled move to the BOTTOM,
+ *    ordered chronologically by PG LAST DATE (falling back to NOA ACCEPT DATE).
  */
 export function sortNoaAcceptRows(
   rows: NoaAcceptRow[],
-  committedPgLastDateMap: Record<string, string>,
+  committedDatesMap: Record<string, CommittedNoaDates>,
 ): NoaAcceptRow[] {
   return [...rows].sort((a, b) => {
-    const pgRawA = String(committedPgLastDateMap[a.rowKey] || "").trim();
-    const pgRawB = String(committedPgLastDateMap[b.rowKey] || "").trim();
-    const hasPgA = pgRawA.length > 0;
-    const hasPgB = pgRawB.length > 0;
+    const datesA = committedDatesMap[a.rowKey];
+    const datesB = committedDatesMap[b.rowKey];
+    const noaRawA = String(datesA?.noaAcceptDate || "").trim();
+    const pgRawA = String(datesA?.pgLastDate || "").trim();
+    const noaRawB = String(datesB?.noaAcceptDate || "").trim();
+    const pgRawB = String(datesB?.pgLastDate || "").trim();
 
-    // 1. Rows with PG LAST DATE always go to top
-    if (hasPgA && !hasPgB) return -1;
-    if (!hasPgA && hasPgB) return 1;
+    const hasDateA = noaRawA.length > 0 || pgRawA.length > 0;
+    const hasDateB = noaRawB.length > 0 || pgRawB.length > 0;
 
-    // 2. Both have PG LAST DATE -> sort ascending by date (11, 12, 13...)
-    if (hasPgA && hasPgB) {
-      const tsA = parseNoaDateToTimestamp(pgRawA);
-      const tsB = parseNoaDateToTimestamp(pgRawB);
+    // 1. Undated current rows stay at TOP; dated rows (NOA ACCEPT DATE / PG LAST DATE) move to BOTTOM
+    if (!hasDateA && hasDateB) return -1;
+    if (hasDateA && !hasDateB) return 1;
+
+    // 2. Both have dates (bottom section) -> sort chronologically by PG LAST DATE (or NOA ACCEPT DATE)
+    if (hasDateA && hasDateB) {
+      const primaryA = pgRawA || noaRawA;
+      const primaryB = pgRawB || noaRawB;
+      const tsA = parseNoaDateToTimestamp(primaryA);
+      const tsB = parseNoaDateToTimestamp(primaryB);
       if (tsA !== null && tsB !== null && tsA !== tsB) {
         return tsA - tsB;
       }
       if (tsA !== null && tsB === null) return -1;
       if (tsA === null && tsB !== null) return 1;
-      const cmp = pgRawA.localeCompare(pgRawB, undefined, { numeric: true, sensitivity: "base" });
+      const cmp = primaryA.localeCompare(primaryB, undefined, { numeric: true, sensitivity: "base" });
       if (cmp !== 0) return cmp;
     }
 
-    // 3. No PG LAST DATE (or tie) -> current/newest rows on top, older rows at bottom
+    // 3. Undated current rows (or tie) -> newest/current on top, older rows below
     if (b.recencyTimestamp !== a.recencyTimestamp) {
       return b.recencyTimestamp - a.recencyTimestamp;
     }

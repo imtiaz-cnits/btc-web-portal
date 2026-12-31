@@ -694,19 +694,19 @@ html.hide-global-layout .main {
 }
 
 .admin-layout.dark .noa-accept-table tbody tr.noa-row-even {
-  background-color: #ffffff !important;
+  background-color: #f8f9f5 !important;
 }
 
 .admin-layout.dark .noa-accept-table tbody tr.noa-row-odd {
-  background-color: #f1f5e3 !important;
+  background-color: #e3ecc9 !important;
 }
 
 .admin-layout.dark .noa-accept-table tbody tr.noa-row-even:hover {
-  background-color: #f7fae8 !important;
+  background-color: #eef2e2 !important;
 }
 
 .admin-layout.dark .noa-accept-table tbody tr.noa-row-odd:hover {
-  background-color: #e8efd3 !important;
+  background-color: #d8e5b6 !important;
 }
 
 .admin-layout.dark .noa-accept-table tbody td {
@@ -719,7 +719,7 @@ html.hide-global-layout .main {
 }
 
 .admin-layout.dark .noa-accept-table tbody td.noa-td-white {
-  background-color: #ffffff !important;
+  background-color: #f9faf7 !important;
 }
 
 .admin-layout.dark .noa-accept-table tbody td.noa-empty-cell {

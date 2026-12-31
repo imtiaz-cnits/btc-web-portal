@@ -184,8 +184,8 @@ export default function NoaAcceptTable({
     if (debounceTimersRef.current[row.rowKey]) {
       clearTimeout(debounceTimersRef.current[row.rowKey]);
     }
-    // For PG LAST DATE manual typing, defer sorting commit slightly longer so user finishes typing cleanly
-    const delay = field === "pgLastDate" ? 1100 : 650;
+    // For date manual typing, defer sorting commit slightly longer so user finishes typing cleanly
+    const delay = field === "pgLastDate" || field === "noaAcceptDate" ? 1100 : 650;
     debounceTimersRef.current[row.rowKey] = setTimeout(() => {
       void triggerSave(row, { field, value });
     }, delay);
@@ -387,11 +387,11 @@ export default function NoaAcceptTable({
                 // Descending serial number (e.g. 10, 9, 8, 7... lowest at bottom)
                 const displaySlNo = Math.max(1, totalFilteredCount - (startIndex + idx));
 
-                // Alternating pure white and very light olive row tint
+                // Alternating soft off-white and deeper light olive row tint (easy on the eyes)
                 const rowTintClass =
                   idx % 2 === 0
-                    ? "noa-row-even bg-white hover:bg-[#f7fae8]"
-                    : "noa-row-odd bg-[#f1f5e3] hover:bg-[#e8efd3]";
+                    ? "noa-row-even bg-[#f8f9f5] hover:bg-[#eef2e2]"
+                    : "noa-row-odd bg-[#e3ecc9] hover:bg-[#d8e5b6]";
 
                 return (
                   <tr
@@ -525,13 +525,13 @@ export default function NoaAcceptTable({
                       />
                     </td>
 
-                    {/* 14. NOTIFICATION OF AWARD NAME (Dynamic width, max 3 words per line) */}
-                    <td className="px-[3px] py-1 text-left font-extrabold border-r border-slate-300 align-middle text-slate-950 leading-[1.25] w-[1%] whitespace-pre">
+                    {/* 14. NOTIFICATION OF AWARD NAME (Dynamic width, centered, max 3 words per line) */}
+                    <td className="px-[3px] py-1 text-center font-extrabold border-r border-slate-300 align-middle text-slate-950 leading-[1.25] w-[1%] whitespace-pre">
                       {formatThreeWordsPerLine(row.awardName)}
                     </td>
 
                     {/* 15. PG BANK NAME (Expanded multi-line input — max 3 words/line, fully visible) */}
-                    <td className="noa-td-white px-[3px] py-1 border-r border-slate-300 align-middle bg-white w-[122px] min-w-[114px]">
+                    <td className="noa-td-white px-[3px] py-1 border-r border-slate-300 align-middle bg-[#f9faf7] w-[122px] min-w-[114px]">
                       <textarea
                         rows={1}
                         value={pgBankName}
@@ -558,7 +558,7 @@ export default function NoaAcceptTable({
                     </td>
 
                     {/* 16. Sale (Expanded multi-line input — max 3 words/line, fully visible) */}
-                    <td className="noa-td-white px-[3px] py-1 align-middle bg-white w-[122px] min-w-[114px] relative">
+                    <td className="noa-td-white px-[3px] py-1 align-middle bg-[#f9faf7] w-[122px] min-w-[114px] relative">
                       <div className="flex items-center gap-0.5">
                         <textarea
                           rows={1}
